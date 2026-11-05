@@ -1,0 +1,55 @@
+package com.blink.launcher.core.data.launch
+
+import com.blink.launcher.core.data.db.LaunchEventDao
+import com.blink.launcher.core.data.db.LaunchEventEntity
+import com.blink.launcher.core.data.db.QueryChoiceDao
+import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.prediction.LaunchRecord
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LaunchLogRepository
+    @Inject
+    constructor(
+        private val launches: LaunchEventDao,
+        private val choices: QueryChoiceDao,
+    ) {
+        /** Launches per app (flattened [AppKey]) over the last 28 days. */
+        fun recentLaunchCounts(): Flow<Map<String, Int>> {
+            val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(FREQUENCY_WINDOW_DAYS)
+            return launches.countsSince(since).map { rows -> rows.associate { it.appKey to it.count } }
+        }
+
+        /** The last 28 days of launches, oldest first: the prediction engine's training data. */
+        suspend fun history(): List<LaunchRecord> {
+            val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(FREQUENCY_WINDOW_DAYS)
+            return launches.historySince(since).map { LaunchRecord(it.appKey, it.timestamp) }
+        }
+
+        /** typed query → (flattened app key → times chosen). */
+        fun learnedChoices(): Flow<Map<String, Map<String, Int>>> =
+            choices.all().map { rows ->
+                rows.groupBy { it.typed }.mapValues { (_, picks) -> picks.associate { it.appKey to it.count } }
+            }
+
+        /** [normalizedQuery] is the search text already folded by the search normalizer, if launched from search. */
+        suspend fun record(
+            key: AppKey,
+            source: LaunchSource,
+            timeToLaunchMs: Long?,
+            normalizedQuery: String?,
+        ) {
+            val now = System.currentTimeMillis()
+            launches.insert(LaunchEventEntity(appKey = key.flatten(), source = source.name, timestamp = now, timeToLaunchMs = timeToLaunchMs))
+            if (!normalizedQuery.isNullOrEmpty()) choices.increment(normalizedQuery, key.flatten(), now)
+        }
+
+        private companion object {
+            const val FREQUENCY_WINDOW_DAYS = 28L
+        }
+    }

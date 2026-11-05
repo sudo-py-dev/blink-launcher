@@ -1,0 +1,126 @@
+package com.blink.launcher.feature.launcher.home
+
+import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.blink.launcher.core.model.WidgetProvider
+import com.blink.launcher.core.ui.BlinkTheme
+import com.blink.launcher.feature.launcher.R
+
+/** Edit mode's bar: widgets, wallpaper, settings, done. Replaces the dock while editing. */
+@Composable
+fun EditToolbar(
+    onWidgets: () -> Unit,
+    onSettings: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val wallpaperTitle = stringResource(R.string.edit_wallpaper)
+    Row(
+        modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        FilledTonalButton(onClick = onWidgets) { Text(stringResource(R.string.edit_widgets)) }
+        FilledTonalButton(onClick = {
+            runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), wallpaperTitle)) }
+        }) { Text(wallpaperTitle) }
+        FilledTonalButton(onClick = onSettings) { Text(stringResource(R.string.edit_settings)) }
+        FilledTonalButton(onClick = onDone) { Text(stringResource(R.string.edit_done)) }
+    }
+}
+
+/** Every widget installed apps offer, grouped by app, with previews. Tap one to add it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WidgetPicker(
+    providers: suspend () -> List<WidgetProvider>,
+    preview: suspend (WidgetProvider, Int) -> ImageBitmap?,
+    onPick: (WidgetProvider) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val list by produceState<List<WidgetProvider>?>(null) { value = providers() }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        Text(
+            stringResource(R.string.edit_widgets),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL),
+        )
+        val groups = list.orEmpty().groupBy { it.appLabel }
+        LazyColumn(Modifier.fillMaxWidth().padding(bottom = BlinkTheme.tokens.spaceXl)) {
+            groups.forEach { (app, widgets) ->
+                item(key = "h-$app") {
+                    Text(
+                        app,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = BlinkTheme.tokens.spaceL, top = BlinkTheme.tokens.spaceL),
+                    )
+                }
+                items(widgets, key = { "${it.provider}#${it.userSerial}" }) { w -> WidgetRow(w, preview) { onPick(w) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetRow(
+    provider: WidgetProvider,
+    preview: suspend (WidgetProvider, Int) -> ImageBitmap?,
+    onClick: () -> Unit,
+) {
+    val tokens = BlinkTheme.tokens
+    val px = with(LocalDensity.current) { PREVIEW.roundToPx() }
+    val image by produceState<ImageBitmap?>(null, provider) { value = preview(provider, px) }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(PREVIEW).clip(RoundedCornerShape(tokens.radiusS)), contentAlignment = Alignment.Center) {
+            image?.let { Image(it, contentDescription = null) }
+        }
+        Spacer(Modifier.width(tokens.spaceL))
+        Column {
+            Text(provider.label, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                stringResource(R.string.widget_size, provider.spanX, provider.spanY),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val PREVIEW = 96.dp

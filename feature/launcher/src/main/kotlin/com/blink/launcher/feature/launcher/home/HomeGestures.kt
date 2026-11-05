@@ -1,0 +1,174 @@
+package com.blink.launcher.feature.launcher.home
+
+import android.appwidget.AppWidgetHostView
+import android.content.Context
+import android.view.View
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.IntSize
+import com.blink.launcher.core.model.HomeItem
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Where touchable things sit on home (root coordinates), so the arc never opens on top of them. */
+@Stable
+class HitRegistry {
+    private val bounds = mutableStateMapOf<Any, Rect>()
+
+    fun put(
+        key: Any,
+        rect: Rect,
+    ) {
+        bounds[key] = rect
+    }
+
+    fun remove(key: Any) {
+        bounds.remove(key)
+    }
+
+    fun hits(point: Offset): Boolean = bounds.values.any { it.contains(point) }
+}
+
+/** The item being dragged on home, in root coordinates. */
+@Stable
+class DragState {
+    var item: HomeItem? by mutableStateOf(null)
+        private set
+    var pointer by mutableStateOf(Offset.Zero)
+        private set
+
+    /** Pointer minus the tile's top-left when the drag began. */
+    var grab: Offset = Offset.Zero
+        private set
+    var tileSize by mutableStateOf(IntSize.Zero)
+        private set
+    var moved by mutableStateOf(false)
+        private set
+    private var travelled = 0f
+
+    fun start(
+        item: HomeItem,
+        pointerRoot: Offset,
+        grab: Offset,
+        size: IntSize,
+    ) {
+        this.item = item
+        pointer = pointerRoot
+        this.grab = grab
+        tileSize = size
+        moved = false
+        travelled = 0f
+    }
+
+    fun move(
+        delta: Offset,
+        slop: Float,
+    ) {
+        pointer += delta
+        travelled += delta.getDistance()
+        if (travelled > slop) moved = true
+    }
+
+    fun clear() {
+        item = null
+        moved = false
+    }
+}
+
+/** Bridges widget host views into Compose; null in previews. */
+class WidgetBridge(
+    val create: (Context, Int) -> View?,
+    val report: (AppWidgetHostView, Float, Float) -> Unit,
+)
+
+val LocalWidgetBridge = staticCompositionLocalOf<WidgetBridge?> { null }
+
+/**
+ * Tap, long-press and long-press-then-drag for one home item. Before the long-press timeout a
+ * move past touch slop gives the touch away (to the pager or the drawer swipe).
+ */
+fun Modifier.itemGestures(
+    key: Any,
+    onTap: () -> Unit,
+    onLongPress: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onRelease: () -> Unit,
+): Modifier =
+    pointerInput(key) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            val slop = viewConfiguration.touchSlop
+            val outcome =
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull MOVED
+                        if (change.isConsumed) return@withTimeoutOrNull MOVED
+                        if (!change.pressed) return@withTimeoutOrNull TAPPED
+                        if ((change.position - down.position).getDistance() > slop) return@withTimeoutOrNull MOVED
+                    }
+                    @Suppress("UNREACHABLE_CODE")
+                    MOVED
+                }
+            when (outcome) {
+                TAPPED -> onTap()
+                MOVED -> Unit
+                else -> {
+                    onLongPress(down.position)
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        val delta = change.positionChange()
+                        change.consume()
+                        if (!change.pressed) break
+                        onDrag(delta)
+                    }
+                    onRelease()
+                }
+            }
+        }
+    }
+
+/** Two-finger pinch in: enters edit mode. Never consumes until it fires. */
+fun Modifier.pinchIn(
+    enabled: Boolean,
+    onPinchIn: () -> Unit,
+): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                var start = 0f
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.isEmpty()) break
+                    if (pressed.size >= 2) {
+                        val d = (pressed[0].position - pressed[1].position).getDistance()
+                        if (start == 0f) {
+                            start = d
+                        } else if (d / start < PINCH_RATIO) {
+                            event.changes.forEach { it.consume() }
+                            onPinchIn()
+                            break
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+private const val TAPPED = 1
+private const val MOVED = 2
+private const val PINCH_RATIO = 0.75f

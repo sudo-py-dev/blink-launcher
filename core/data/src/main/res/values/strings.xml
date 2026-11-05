@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dots_service_label">Blink notification dots</string>
+</resources>

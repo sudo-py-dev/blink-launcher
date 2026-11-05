@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["before 6am on the first day of the month"],
+  "packageRules": [
+    { "groupName": "Compose", "matchPackageNames": ["androidx.compose{/,}**"] },
+    { "groupName": "AndroidX", "matchPackageNames": ["androidx{/,}**", "!androidx.compose{/,}**"] },
+    { "groupName": "Kotlin", "matchPackageNames": ["org.jetbrains.kotlin{/,}**", "org.jetbrains.kotlinx{/,}**", "com.google.devtools.ksp{/,}**"] },
+    { "groupName": "Tooling", "matchPackageNames": ["com.android.tools.build{/,}**", "com.diffplug.spotless{/,}**", "com.google.dagger{/,}**", "gradle"] }
+  ]
+}

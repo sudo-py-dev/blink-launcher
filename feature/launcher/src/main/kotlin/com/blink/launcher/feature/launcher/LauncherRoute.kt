@@ -1,0 +1,353 @@
+package com.blink.launcher.feature.launcher
+
+import android.app.Activity
+import android.graphics.Rect
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blink.launcher.core.data.launch.LaunchOrigin
+import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.feature.launcher.arc.ArcGeometry
+import com.blink.launcher.feature.launcher.arc.ArcGestureState
+import com.blink.launcher.feature.launcher.arc.ArcOverlay
+import com.blink.launcher.feature.launcher.arc.ArcResult
+import com.blink.launcher.feature.launcher.arc.ArcSnapshot
+import com.blink.launcher.feature.launcher.arc.blinkGesture
+import com.blink.launcher.feature.launcher.common.LocalIconCache
+import com.blink.launcher.feature.launcher.drawer.DrawerAction
+import com.blink.launcher.feature.launcher.drawer.DrawerScreen
+import com.blink.launcher.feature.launcher.drawer.DrawerViewModel
+import com.blink.launcher.feature.launcher.home.DragState
+import com.blink.launcher.feature.launcher.home.HitRegistry
+import com.blink.launcher.feature.launcher.home.HomeAction
+import com.blink.launcher.feature.launcher.home.HomeScreen
+import com.blink.launcher.feature.launcher.home.HomeViewModel
+import com.blink.launcher.feature.launcher.home.ItemCallbacks
+import com.blink.launcher.feature.launcher.home.LocalWidgetBridge
+import com.blink.launcher.feature.launcher.home.WidgetBridge
+import com.blink.launcher.feature.launcher.home.WidgetPicker
+import com.blink.launcher.feature.launcher.home.WidgetRequest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** Signals from the activity that Compose cannot see by itself. */
+enum class HomeEvent {
+    /** Home pressed while Blink was already in front: toggles the drawer (or leaves edit mode). */
+    HomePressedOnHome,
+}
+
+/**
+ * Home with the drawer sheet over it. Swipe up opens the sheet and asks for the keyboard on the
+ * first upward drag frame, so keyboard and sheet arrive together. Swipe down pulls the shade.
+ * Press and hold empty space for the Blink arc.
+ */
+@Composable
+fun LauncherRoute(
+    homeEvents: Flow<HomeEvent>,
+    onOpenSettings: () -> Unit,
+    homeViewModel: HomeViewModel = hiltViewModel(),
+    drawerViewModel: DrawerViewModel = hiltViewModel(),
+) {
+    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val drawerState by drawerViewModel.uiState.collectAsStateWithLifecycle()
+
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(0f) }
+    val isOpen by remember { derivedStateOf { progress.value > 0f } }
+    var heightPx by remember { mutableFloatStateOf(1f) }
+    var rootSize by remember { mutableStateOf(IntSize.Zero) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var editMode by rememberSaveable { mutableStateOf(false) }
+    var widgetPickerOpen by remember { mutableStateOf(false) }
+    val drag = remember { DragState() }
+    val hits = remember { HitRegistry() }
+    val arcState = remember { ArcGestureState() }
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+    val activity = LocalActivity.current
+    val density = LocalDensity.current
+    val mirrored = (LocalLayoutDirection.current == LayoutDirection.Rtl) xor homeState.settings.leftHanded
+    val shadeThresholdPx = with(density) { SHADE_THRESHOLD.toPx() }
+    val geometry = remember(density) { arcGeometry(density) }
+    val slotPx = with(density) { ArcGeometry.SlotSize.roundToPx() }
+    val suggestionFormat = stringResource(R.string.a11y_open_suggestion)
+    var keyboardRequested by remember { mutableStateOf(false) }
+    var downwardDrag by remember { mutableFloatStateOf(0f) }
+    val pager =
+        rememberPagerState(pageCount = { homeState.pageCount + if (editMode || drag.item != null) 1 else 0 })
+
+    fun requestKeyboard() {
+        if (keyboardRequested) return
+        keyboardRequested = true
+        runCatching { focusRequester.requestFocus() }
+        keyboard?.show()
+    }
+
+    fun open(initialVelocity: Float = 0f) {
+        requestKeyboard()
+        scope.launch { progress.animateTo(1f, SheetSpring, initialVelocity) }
+    }
+
+    fun close(
+        animate: Boolean = true,
+        initialVelocity: Float = 0f,
+    ) {
+        keyboardRequested = false
+        focusManager.clearFocus()
+        keyboard?.hide()
+        query = ""
+        drawerViewModel.onAction(DrawerAction.QueryChanged(""))
+        scope.launch { if (animate) progress.animateTo(0f, SheetSpring, initialVelocity) else progress.snapTo(0f) }
+    }
+
+    fun settle(velocity: Float) {
+        val fraction = -velocity / heightPx
+        val opening =
+            when {
+                velocity < -FLING_VELOCITY -> true
+                velocity > FLING_VELOCITY -> false
+                else -> progress.value > 0.5f
+            }
+        if (opening) open(fraction) else close(initialVelocity = fraction)
+    }
+
+    val sheetDrag =
+        rememberDraggableState { delta ->
+            if (progress.value == 0f && delta > 0f) {
+                downwardDrag += delta
+            } else {
+                if (delta < 0f) requestKeyboard()
+                scope.launch { progress.snapTo((progress.value - delta / heightPx).coerceIn(0f, 1f)) }
+            }
+        }
+
+    val roleLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            homeViewModel.onAction(HomeAction.Resumed)
+        }
+    val bindLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            homeViewModel.onBindResult(result.resultCode == Activity.RESULT_OK)
+        }
+    LaunchedEffect(homeViewModel) { homeViewModel.launchRequests.collect(roleLauncher::launch) }
+    LaunchedEffect(homeViewModel) {
+        homeViewModel.widgetRequests.collect { request ->
+            when (request) {
+                is WidgetRequest.Bind -> bindLauncher.launch(request.intent)
+                WidgetRequest.Configure -> activity?.let(homeViewModel::configurePending)
+            }
+        }
+    }
+    LaunchedEffect(homeEvents) {
+        homeEvents.collect {
+            when {
+                editMode -> editMode = false
+                progress.targetValue > 0f -> close()
+                else -> open()
+            }
+        }
+    }
+    LifecycleResumeEffect(homeViewModel) {
+        homeViewModel.onAction(HomeAction.Resumed)
+        onPauseOrDispose { }
+    }
+    LifecycleStartEffect(homeViewModel) {
+        homeViewModel.startWidgetHost()
+        onStopOrDispose { homeViewModel.stopWidgetHost() }
+    }
+    // Back from a launched app always lands on a calm home.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { close(animate = false) }
+    // A launcher never finishes on Back; Back only closes the sheet.
+    BackHandler(enabled = true) { if (isOpen) close() }
+
+    val callbacks =
+        remember(homeViewModel) {
+            ItemCallbacks(homeViewModel::onAction, { app -> homeViewModel.shortcutsFor(app.key) }) { }
+        }
+    val bridge =
+        remember(homeViewModel) {
+            WidgetBridge(homeViewModel::createWidgetView, homeViewModel::reportWidgetSize)
+        }
+
+    CompositionLocalProvider(LocalIconCache provides homeViewModel.icons, LocalWidgetBridge provides bridge) {
+        Box(
+            Modifier.fillMaxSize().onSizeChanged {
+                rootSize = it
+                heightPx = it.height.toFloat().coerceAtLeast(1f)
+            },
+        ) {
+            HomeScreen(
+                state = homeState,
+                callbacks = callbacks,
+                pager = pager,
+                editMode = editMode,
+                onEditModeChange = { editMode = it },
+                drag = drag,
+                hits = hits,
+                onOpenWidgets = { widgetPickerOpen = true },
+                onOpenSettings = {
+                    editMode = false
+                    onOpenSettings()
+                },
+                modifier =
+                    Modifier
+                        .draggable(
+                            state = sheetDrag,
+                            orientation = Orientation.Vertical,
+                            enabled = !editMode && drag.item == null,
+                            onDragStarted = { downwardDrag = 0f },
+                            onDragStopped = { velocity ->
+                                if (progress.value == 0f && downwardDrag > shadeThresholdPx) {
+                                    if (!homeViewModel.expandNotifications()) open()
+                                } else if (progress.value > 0f || abs(velocity) > 0f) {
+                                    settle(velocity)
+                                }
+                            },
+                        ).blinkGesture(
+                            state = arcState,
+                            geometry = { geometry },
+                            mirrored = mirrored,
+                            view = view,
+                            holdMillis = HOLD_MILLIS,
+                            enabled = { !editMode && !isOpen && drag.item == null },
+                            blocked = hits::hits,
+                            snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots, drawerState.sections) },
+                            onResult = { result ->
+                                when (result) {
+                                    is ArcResult.Pin -> homeViewModel.onAction(HomeAction.TogglePin(result.slot, result.app))
+                                    is ArcResult.Slot -> launchFromArc(homeViewModel, view, result.app, result.center, slotPx, LaunchSource.Gesture)
+                                    is ArcResult.Rail -> launchFromArc(homeViewModel, view, result.app, result.center, slotPx, LaunchSource.LetterRail)
+                                }
+                            },
+                        ).semantics {
+                            // The gesture is invisible to TalkBack; expose the same five suggestions as actions.
+                            customActions =
+                                homeState.slots.mapIndexed { i, app ->
+                                    CustomAccessibilityAction(String.format(suggestionFormat, i + 1, app.label)) {
+                                        homeViewModel.onAction(HomeAction.Launch(app, null, LaunchSource.Gesture))
+                                        true
+                                    }
+                                }
+                        },
+            )
+            ArcOverlay(state = arcState, geometry = geometry, size = rootSize)
+            Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * progress.value) })
+            DrawerScreen(
+                state = drawerState,
+                query = query,
+                onQueryChange = {
+                    query = it
+                    drawerViewModel.onAction(DrawerAction.QueryChanged(it))
+                },
+                focusRequester = focusRequester,
+                onAction = drawerViewModel::onAction,
+                handleModifier =
+                    Modifier.draggable(
+                        state = sheetDrag,
+                        orientation = Orientation.Vertical,
+                        onDragStopped = { settle(it) },
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { translationY = (1f - progress.value) * size.height }
+                        .then(if (isOpen) Modifier else Modifier.clearAndSetSemantics { }),
+            )
+            if (widgetPickerOpen) {
+                WidgetPicker(
+                    providers = homeViewModel::widgetProviders,
+                    preview = homeViewModel::widgetPreview,
+                    onPick = { provider ->
+                        widgetPickerOpen = false
+                        homeViewModel.onAction(HomeAction.AddWidget(provider, pager.currentPage))
+                    },
+                    onDismiss = { widgetPickerOpen = false },
+                )
+            }
+        }
+    }
+}
+
+private fun launchFromArc(
+    vm: HomeViewModel,
+    view: android.view.View,
+    app: com.blink.launcher.core.model.App,
+    center: androidx.compose.ui.geometry.Offset,
+    slotPx: Int,
+    source: LaunchSource,
+) {
+    val half = slotPx / 2
+    val bounds = Rect(center.x.toInt() - half, center.y.toInt() - half, center.x.toInt() + half, center.y.toInt() + half)
+    vm.onAction(HomeAction.Launch(app, LaunchOrigin(view, bounds), source))
+}
+
+private fun arcGeometry(density: androidx.compose.ui.unit.Density) =
+    with(density) {
+        ArcGeometry(
+            radiusPx = ArcGeometry.Radius.toPx(),
+            slotRadiusPx = ArcGeometry.SlotSize.toPx() / 2,
+            minGlidePx = ArcGeometry.MinGlide.toPx(),
+            railWidthPx = ArcGeometry.RailWidth.toPx(),
+            railItemPx = ArcGeometry.RailItem.toPx(),
+            railColumnWidthPx = ArcGeometry.RailColumnWidth.toPx(),
+            edgeInsetPx = ArcGeometry.EdgeInset.toPx(),
+        )
+    }
+
+private val SheetSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+private val SHADE_THRESHOLD = 48.dp
+private const val FLING_VELOCITY = 1_200f
+private const val SCRIM_ALPHA = 0.4f
+
+/** Hold before the arc opens; tuned on device. Shorter than long-press, so the two never compete. */
+private const val HOLD_MILLIS = 120L

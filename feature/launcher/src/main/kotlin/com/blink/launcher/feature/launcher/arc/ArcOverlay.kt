@@ -1,0 +1,190 @@
+package com.blink.launcher.feature.launcher.arc
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.blink.launcher.core.ui.BlinkTheme
+import androidx.compose.ui.res.stringResource
+import com.blink.launcher.feature.launcher.R
+import com.blink.launcher.feature.launcher.common.AppIcon
+import kotlin.math.roundToInt
+
+/** Draws the arc slots, or the letter rail with its app column, for an active [ArcGestureState]. */
+@Composable
+fun ArcOverlay(
+    state: ArcGestureState,
+    geometry: ArcGeometry,
+    size: IntSize,
+) {
+    if (!state.visible) return
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.25f) }) {
+        if (state.railActive) Rail(state, geometry, size) else Slots(state, geometry)
+    }
+}
+
+@Composable
+private fun Slots(
+    state: ArcGestureState,
+    g: ArcGeometry,
+) {
+    val density = LocalDensity.current
+    val slotSize = ArcGeometry.SlotSize
+    state.slots.forEachIndexed { i, app ->
+        val center = state.slotCenters.getOrNull(i) ?: return@forEachIndexed
+        // Scale in from the touch point, staggered by 15 ms; the slot under the finger grows 15%.
+        val appear = remember(app.key) { Animatable(0f) }
+        LaunchedEffect(app.key) { appear.animateTo(1f, tween(durationMillis = 120, delayMillis = 15 * i)) }
+        val grow by animateFloatAsState(
+            if (state.highlighted == i) 1.15f else 1f,
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
+            label = "slot-grow",
+        )
+        val half = with(density) { slotSize.toPx() / 2 }
+        Box(
+            Modifier
+                .absoluteOffset { IntOffset((center.x - half).roundToInt(), (center.y - half).roundToInt()) }
+                .size(slotSize)
+                .graphicsLayer {
+                    val s = appear.value * grow
+                    scaleX = s
+                    scaleY = s
+                    alpha = appear.value
+                },
+        ) {
+            AppIcon(app.key, slotSize)
+        }
+    }
+    PinBadge(state, g)
+    val label = state.slots.getOrNull(state.highlighted)?.label
+    if (label != null) {
+        val top = state.slotCenters.minOf { it.y } - with(density) { (slotSize + 28.dp).toPx() }
+        Text(
+            text = label,
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.fillMaxWidth().absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun PinBadge(
+    state: ArcGestureState,
+    g: ArcGeometry,
+) {
+    val center = state.pinBadgeCenter(g) ?: return
+    val density = LocalDensity.current
+    val half = with(density) { (ArcGeometry.SlotSize / 2).toPx() }
+    val pinned = state.pinBadge in state.pinned
+    Box(
+        Modifier
+            .absoluteOffset { IntOffset((center.x - half).roundToInt(), (center.y - half).roundToInt()) }
+            .size(ArcGeometry.SlotSize)
+            .clip(CircleShape)
+            .background(if (state.pinBadgeHot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(if (pinned) R.string.arc_unpin else R.string.arc_pin),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (state.pinBadgeHot) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+}
+
+@Composable
+private fun Rail(
+    state: ArcGestureState,
+    g: ArcGeometry,
+    size: IntSize,
+) {
+    val rtl = state.mirrored
+    val tokens = BlinkTheme.tokens
+    Box(Modifier.fillMaxSize()) {
+        // The rail itself.
+        Column(
+            Modifier
+                .align(if (rtl) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                .width(ArcGeometry.RailWidth)
+                .padding(vertical = ArcGeometry.EdgeInset)
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            state.sections.forEachIndexed { i, section ->
+                Text(
+                    section.index.letter,
+                    fontSize = if (i == state.railLetter) 16.sp else 11.sp,
+                    color = if (i == state.railLetter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // Apps of the chosen letter, centred on it.
+        val section = state.sections.getOrNull(state.railLetter) ?: return@Box
+        val top = railColumnTop(state.railLetterY, section.apps.size, size, g)
+        Column(
+            Modifier
+                .align(if (rtl) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
+                .absoluteOffset { IntOffset(0, top.roundToInt()) }
+                .absolutePadding(left = if (rtl) ArcGeometry.RailWidth else 0.dp, right = if (rtl) 0.dp else ArcGeometry.RailWidth)
+                .width(ArcGeometry.RailColumnWidth),
+        ) {
+            section.apps.forEachIndexed { i, app ->
+                val selected = i == state.railApp
+                Row(
+                    Modifier
+                        .height(ArcGeometry.RailItem)
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                        ).padding(horizontal = tokens.spaceM),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppIcon(app.key, tokens.iconS, Modifier.clip(CircleShape))
+                    Spacer(Modifier.width(tokens.spaceM))
+                    Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,57 @@
+package com.blink.launcher.feature.launcher.common
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.blink.launcher.core.data.apps.IconCache
+import com.blink.launcher.core.model.AppKey
+
+/** Null in previews and tests: icons then render as empty space. */
+val LocalIconCache = staticCompositionLocalOf<IconCache?> { null }
+
+/** Decorative: the row or button around it carries the app's name. */
+@Composable
+fun AppIcon(
+    key: AppKey,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val cache = LocalIconCache.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val bitmap by produceState(cache?.peek(key, px), cache, key, px) {
+        if (value == null && cache != null) value = cache.load(key, px)
+    }
+    val image = bitmap
+    if (image != null) {
+        Image(bitmap = image, contentDescription = null, modifier = modifier.size(size))
+    } else {
+        Box(modifier.size(size))
+    }
+}
+
+/** A shortcut's own icon (pinned or published), drawn with the same shape as app icons. */
+@Composable
+fun ShortcutIcon(
+    key: com.blink.launcher.core.model.ShortcutKey,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val cache = LocalIconCache.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val bitmap by produceState(cache?.peekShortcut(key, px), cache, key, px) {
+        if (value == null && cache != null) value = cache.loadShortcut(key, px)
+    }
+    val image = bitmap
+    if (image != null) {
+        Image(bitmap = image, contentDescription = null, modifier = modifier.size(size))
+    } else {
+        Box(modifier.size(size))
+    }
+}
