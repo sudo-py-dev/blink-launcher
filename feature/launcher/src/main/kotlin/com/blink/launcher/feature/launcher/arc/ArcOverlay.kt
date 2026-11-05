@@ -177,16 +177,23 @@ private fun Rail(
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            state.sections.forEachIndexed { i, section ->
+            state.railEntries.forEachIndexed { i, entry ->
                 Text(
-                    section.index.letter,
-                    fontSize = if (i == state.railLetter) 16.sp else 11.sp,
-                    color = if (i == state.railLetter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    entry.letter,
+                    fontSize = if (i == state.railLetter) 16.sp else 10.sp,
+                    lineHeight = 10.sp,
+                    color =
+                        when {
+                            i == state.railLetter -> MaterialTheme.colorScheme.primary
+                            entry.hasApps -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        },
                 )
             }
         }
         // Apps of the chosen letter, centred on it.
-        val section = state.sections.getOrNull(state.railLetter) ?: return@Box
+        val entry = state.railEntries.getOrNull(state.railLetter) ?: return@Box
+        val section = state.sections.getOrNull(entry.section) ?: return@Box
         val top = railColumnTop(state.railLetterY, section.apps.size, size, g)
         Column(
             Modifier

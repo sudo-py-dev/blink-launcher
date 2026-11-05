@@ -17,7 +17,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.blink.launcher.core.model.AlphabetRail
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.RailEntry
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.feature.launcher.drawer.DrawerSection
 import kotlinx.collections.immutable.ImmutableList
@@ -72,6 +74,10 @@ class ArcGestureState {
         private set
     var sections: ImmutableList<DrawerSection> by mutableStateOf(persistentListOf())
         private set
+
+    /** The full alphabet shown on the rail; each entry points at a section. */
+    var railEntries: List<RailEntry> by mutableStateOf(emptyList())
+        private set
     var railLetter by mutableStateOf(-1)
         private set
     var railLocked by mutableStateOf(false)
@@ -100,6 +106,7 @@ class ArcGestureState {
     ) {
         slots = snapshot.slots
         sections = snapshot.sections
+        railEntries = AlphabetRail.build(snapshot.sections.map { it.index })
         pinned = snapshot.pinned
         pinBadge = -1
         pinBadgeHot = false
@@ -305,19 +312,20 @@ private fun trackRail(
     view: View,
 ): ArcResult? {
     val sections = state.sections
+    val entries = state.railEntries
     val onRail = if (rtl) pos.x <= g.railWidthPx else pos.x >= size.width - g.railWidthPx
     val top = g.edgeInsetPx
     val usable = (size.height - 2 * g.edgeInsetPx).coerceAtLeast(1f)
 
     if (!state.railLocked && onRail) {
-        val letter = (((pos.y - top) / usable) * sections.size).toInt().coerceIn(0, sections.lastIndex)
+        val letter = (((pos.y - top) / usable) * entries.size).toInt().coerceIn(0, entries.lastIndex)
         if (letter != state.railLetter) tick(view)
         state.setRail(active = true, letter = letter, letterY = pos.y, app = -1)
         return null
     }
     if (state.railLetter < 0) return null
     // Finger left the rail toward the app column: lock the letter, pick apps by height.
-    val apps = sections[state.railLetter].apps
+    val apps = sections[entries[state.railLetter].section].apps
     val columnTop = railColumnTop(state.railLetterY, apps.size, size, g)
     val index = ((pos.y - columnTop) / g.railItemPx).toInt()
     val inColumn = index in apps.indices

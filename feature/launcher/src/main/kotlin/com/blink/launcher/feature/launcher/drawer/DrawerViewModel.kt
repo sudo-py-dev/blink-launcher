@@ -10,6 +10,7 @@ import com.blink.launcher.core.data.dock.DockRepository
 import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.data.launch.LaunchUseCase
+import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.data.settingslinks.SettingsLink
 import com.blink.launcher.core.data.settingslinks.SettingsLinks
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
@@ -110,6 +111,8 @@ data class DrawerUiState(
     val topActions: ImmutableList<AppShortcut> = persistentListOf(),
     /** The arc's predicted targets, shown above the list and before typing. */
     val suggestions: ImmutableList<SlotTarget> = persistentListOf(),
+    /** Contacts in search is on but Blink was never allowed to read contacts: offer it in results. */
+    val contactsPermissionNeeded: Boolean = false,
 )
 
 sealed interface DrawerAction {
@@ -133,6 +136,10 @@ sealed interface DrawerAction {
     data class AppInfo(
         val app: App,
         val origin: LaunchOrigin?,
+    ) : DrawerAction
+
+    data class AppNotifications(
+        val app: App,
     ) : DrawerAction
 
     data class AddToDock(
@@ -178,6 +185,12 @@ sealed interface DrawerAction {
         val target: SlotTarget,
         val origin: LaunchOrigin?,
     ) : DrawerAction
+
+    data class ContactsPermissionResult(
+        val granted: Boolean,
+    ) : DrawerAction
+
+    data object DismissContactsPrompt : DrawerAction
 
     data class ContactTap(
         val contact: Contact,
@@ -225,6 +238,7 @@ private data class Side(
     val extras: Extras,
     val contacts: List<Contact>,
     val suggestions: List<SlotTarget>,
+    val contactsPermissionNeeded: Boolean,
 )
 
 /**
@@ -246,6 +260,7 @@ class DrawerViewModel
         private val launcher: LaunchUseCase,
         private val settingsLinks: SettingsLinks,
         private val arcSlots: ArcSlotsRepository,
+        private val settings: SettingsRepository,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
 
@@ -270,8 +285,7 @@ class DrawerViewModel
         /** Contact matches from the provider, re-queried as you type (debounced, latest wins). */
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private val contactResults =
-            query
-                .debounce(CONTACT_DEBOUNCE_MS)
+            combine(query.debounce(CONTACT_DEBOUNCE_MS), contacts.permissionTick, settings.settings) { q, _, _ -> q }
                 .mapLatest { q -> contacts.search(q) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -308,9 +322,13 @@ class DrawerViewModel
                 ::Extras,
             ).stateIn(viewModelScope, SharingStarted.Eagerly, Extras())
 
+        private val contactsPrompt =
+            combine(settings.settings, contacts.permissionTick) { s, _ -> s.contactsInSearch && !contacts.hasPermission() }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
         private val side =
-            combine(extras, contactResults, arcSlots.slots) { x, c, s -> Side(x, c, s.items) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList()))
+            combine(extras, contactResults, arcSlots.slots, contactsPrompt) { x, c, s, prompt -> Side(x, c, s.items, prompt) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
             combine(query, index, sections, learning, side) { q, idx, (personal, work, private), l, sd ->
@@ -333,6 +351,7 @@ class DrawerViewModel
                         }
                             ?: persistentListOf(),
                     suggestions = sd.suggestions.toImmutableList(),
+                    contactsPermissionNeeded = sd.contactsPermissionNeeded,
                     sections = personal,
                     workSections = work,
                     work = workProfile?.let { WorkProfileUi(it.userSerial, it.paused) },
@@ -374,6 +393,10 @@ class DrawerViewModel
 
                 DrawerAction.LaunchTopResult -> {
                     launchTop()
+                }
+
+                is DrawerAction.AppNotifications -> {
+                    launcher.openAppNotifications(action.app.key)
                 }
 
                 is DrawerAction.AppInfo -> {
@@ -421,6 +444,15 @@ class DrawerViewModel
                         is SlotTarget.AppTarget -> launcher.launch(t.app.key, LaunchSource.PredictionRow, action.origin)
                         is SlotTarget.ShortcutTarget -> launcher.launchShortcut(t.shortcut.key, LaunchSource.PredictionRow, action.origin)
                     }
+                }
+
+                is DrawerAction.ContactsPermissionResult -> {
+                    contacts.onPermissionChanged()
+                    if (!action.granted) io { settings.update { it.copy(contactsInSearch = false) } }
+                }
+
+                DrawerAction.DismissContactsPrompt -> {
+                    io { settings.update { it.copy(contactsInSearch = false) } }
                 }
 
                 is DrawerAction.ContactTap -> {

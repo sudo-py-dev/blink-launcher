@@ -124,6 +124,13 @@ class LaunchUseCase
             }.isSuccess
         }
 
+        /** The app's own notification settings page. */
+        fun openAppNotifications(key: AppKey): Boolean =
+            start(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, key.packageName),
+            )
+
         fun searchWeb(query: String): Boolean = start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
 
         fun searchPlayStore(query: String): Boolean = start(Intent(Intent.ACTION_VIEW, "market://search?q=${Uri.encode(query)}".toUri()))

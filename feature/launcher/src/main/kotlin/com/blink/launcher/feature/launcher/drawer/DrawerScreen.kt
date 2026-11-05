@@ -1,6 +1,9 @@
 package com.blink.launcher.feature.launcher.drawer
 
+import android.Manifest
 import android.text.BidiFormatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,23 +38,55 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Accessibility
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeveloperMode
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shop
+import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -76,6 +113,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -94,16 +132,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blink.launcher.core.model.AlphabetRail
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.Contact
+import com.blink.launcher.core.model.RailEntry
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.core.ui.GoogleColors
@@ -115,6 +159,7 @@ import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * The drawer/search sheet, Google style: a rounded sheet, results grouped in cards with the best
@@ -356,6 +401,7 @@ private fun Results(
                 }
             }
         }
+        if (state.contactsPermissionNeeded) item(key = "contacts-prompt") { ContactsPrompt(onAction) }
         if (state.contacts.isNotEmpty()) {
             item(key = "contacts") {
                 ResultCard(R.string.search_section_contacts) {
@@ -379,8 +425,9 @@ private fun Results(
                         key(s.link.id) {
                             ActionRow(
                                 s.link.label,
-                                Icons.Rounded.Settings,
+                                settingIcon(s.link.id),
                                 GoogleColors.Blue,
+                                subtitle = if (s.link.panel) stringResource(R.string.search_setting_panel) else null,
                             ) { onAction(DrawerAction.OpenSetting(s.link)) }
                         }
                     }
@@ -388,6 +435,28 @@ private fun Results(
             }
         }
         item(key = "web") { WebActions(query, onAction) }
+    }
+}
+
+/** Contacts in search needs one permission: ask right where it is useful. */
+@Composable
+private fun ContactsPrompt(onAction: (DrawerAction) -> Unit) {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            onAction(DrawerAction.ContactsPermissionResult(granted))
+        }
+    ResultCard(R.string.search_section_contacts) {
+        Text(
+            stringResource(R.string.contacts_prompt),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL),
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceS), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { onAction(DrawerAction.DismissContactsPrompt) }) { Text(stringResource(R.string.usage_reask_no)) }
+            FilledTonalButton(
+                onClick = { launcher.launch(Manifest.permission.READ_CONTACTS) },
+            ) { Text(stringResource(R.string.usage_reask_yes)) }
+        }
     }
 }
 
@@ -403,13 +472,17 @@ private fun BestMatch(
         when (best) {
             is SearchResult.AppResult -> {
                 AppRow(best.app, menu, large = true)
-                if (state.topActions.isNotEmpty()) {
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL),
-                        horizontalArrangement = Arrangement.spacedBy(BlinkTheme.tokens.spaceS),
-                    ) {
-                        state.topActions.forEach { action -> key(action.key) { ActionChip(action, onAction) } }
-                    }
+                // The app's own shortcuts, then its system pages: one tap to exactly where you want to go.
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL),
+                    horizontalArrangement = Arrangement.spacedBy(BlinkTheme.tokens.spaceS),
+                ) {
+                    state.topActions.forEach { action -> key(action.key) { ActionChip(action, onAction) } }
+                    SystemChip(Icons.Rounded.Info, R.string.menu_app_info) { onAction(DrawerAction.AppInfo(best.app, null)) }
+                    SystemChip(
+                        Icons.Rounded.Notifications,
+                        R.string.chip_notifications,
+                    ) { onAction(DrawerAction.AppNotifications(best.app)) }
                 }
             }
 
@@ -420,8 +493,9 @@ private fun BestMatch(
             is SearchResult.SettingResult -> {
                 ActionRow(
                     best.link.label,
-                    Icons.Rounded.Settings,
+                    settingIcon(best.link.id),
                     GoogleColors.Blue,
+                    subtitle = if (best.link.panel) stringResource(R.string.search_setting_panel) else null,
                 ) { onAction(DrawerAction.OpenSetting(best.link)) }
             }
 
@@ -592,6 +666,7 @@ private fun ActionRow(
     text: String,
     icon: ImageVector,
     tint: Color,
+    subtitle: String? = null,
     onClick: () -> Unit,
 ) {
     val tokens = BlinkTheme.tokens
@@ -611,9 +686,66 @@ private fun ActionRow(
             Icon(icon, contentDescription = null, tint = tint)
         }
         Spacer(Modifier.width(tokens.spaceM))
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column {
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
+
+@Composable
+private fun SystemChip(
+    icon: ImageVector,
+    label: Int,
+    onClick: () -> Unit,
+) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(label)) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        shape = CircleShape,
+    )
+}
+
+/** An icon that says what the setting is, like the Settings app's own. */
+private fun settingIcon(id: String): ImageVector =
+    when (id) {
+        "internet", "mobile", "data_usage" -> Icons.Rounded.SignalCellularAlt
+        "wifi" -> Icons.Rounded.Wifi
+        "volume", "sound" -> Icons.AutoMirrored.Rounded.VolumeUp
+        "nfc" -> Icons.Rounded.Nfc
+        "bluetooth" -> Icons.Rounded.Bluetooth
+        "hotspot" -> Icons.Rounded.WifiTethering
+        "airplane" -> Icons.Rounded.AirplanemodeActive
+        "vpn" -> Icons.Rounded.VpnKey
+        "cast" -> Icons.Rounded.Cast
+        "display" -> Icons.Rounded.BrightnessMedium
+        "dark_mode" -> Icons.Rounded.DarkMode
+        "night_light" -> Icons.Rounded.Nightlight
+        "font_size" -> Icons.Rounded.FormatSize
+        "wallpaper" -> Icons.Rounded.Wallpaper
+        "dnd" -> Icons.Rounded.DoNotDisturbOn
+        "notifications" -> Icons.Rounded.Notifications
+        "battery", "battery_saver" -> Icons.Rounded.BatteryStd
+        "storage" -> Icons.Rounded.Storage
+        "apps", "default_apps" -> Icons.Rounded.Apps
+        "home_app" -> Icons.Rounded.Home
+        "location" -> Icons.Rounded.LocationOn
+        "security" -> Icons.Rounded.Security
+        "privacy" -> Icons.Rounded.PrivacyTip
+        "accounts" -> Icons.Rounded.AccountCircle
+        "date" -> Icons.Rounded.Schedule
+        "language" -> Icons.Rounded.Language
+        "keyboard" -> Icons.Rounded.Keyboard
+        "accessibility" -> Icons.Rounded.Accessibility
+        "print" -> Icons.Rounded.Print
+        "update" -> Icons.Rounded.SystemUpdate
+        "about" -> Icons.Rounded.PhoneAndroid
+        "developer" -> Icons.Rounded.DeveloperMode
+        else -> Icons.Rounded.Settings
+    }
 
 private enum class DrawerTab { Personal, Work, Private }
 
@@ -749,67 +881,133 @@ private fun SectionList(
             var position = 0
             sections.map { section -> position.also { position += section.apps.size + 1 } }
         }
-    Row(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
-            sections.forEach { section ->
-                item(key = "header-${section.index}", contentType = "header") {
-                    Text(
-                        text = section.index.letter,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = BlinkTheme.tokens.spaceL, top = BlinkTheme.tokens.spaceM),
-                    )
+    val rail = remember(sections) { AlphabetRail.build(sections.map { it.index }) }
+    var bubble by remember { mutableStateOf<String?>(null) }
+    var bubbleY by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                sections.forEach { section ->
+                    item(key = "header-${section.index}", contentType = "header") {
+                        Text(
+                            text = section.index.letter,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = BlinkTheme.tokens.spaceL, top = BlinkTheme.tokens.spaceM),
+                        )
+                    }
+                    items(section.apps, key = { it.key.flatten() }, contentType = { "app" }) { app -> AppRow(app, menu) }
                 }
-                items(section.apps, key = { it.key.flatten() }, contentType = { "app" }) { app -> AppRow(app, menu) }
             }
+            FastScrollRail(
+                entries = rail,
+                onSelect = { entry, y ->
+                    bubble = entry.letter
+                    bubbleY = y
+                    scope.launch { listState.scrollToItem(headerPositions[entry.section]) }
+                },
+                onRelease = { bubble = null },
+            )
         }
-        val scope = rememberCoroutineScope()
-        FastScrollRail(
-            letters = remember(sections) { sections.map { it.index.letter } },
-            onSelect = { i -> scope.launch { listState.scrollToItem(headerPositions[i]) } },
-        )
+        bubble?.let { LetterBubble(it, bubbleY) }
     }
 }
 
+/** The big letter next to the finger while scrubbing the rail. */
+@Composable
+private fun BoxScope.LetterBubble(
+    letter: String,
+    y: Float,
+) {
+    val density = LocalDensity.current
+    val half = with(density) { (BUBBLE_SIZE / 2).roundToPx() }
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .offset { IntOffset(0, (y.roundToInt() - half).coerceAtLeast(0)) }
+            .padding(end = RAIL_WIDTH + BlinkTheme.tokens.spaceM)
+            .size(BUBBLE_SIZE)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letter, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+/**
+ * Every letter of the alphabet (and the Hebrew alphabet), evenly spaced; letters without apps
+ * are dimmed and jump to the next letter that has some. Tap or slide; a tick per letter.
+ */
 @Composable
 private fun FastScrollRail(
-    letters: List<String>,
-    onSelect: (Int) -> Unit,
+    entries: List<RailEntry>,
+    onSelect: (RailEntry, Float) -> Unit,
+    onRelease: () -> Unit,
 ) {
-    if (letters.isEmpty()) return
+    if (entries.isEmpty()) return
     val haptics = LocalHapticFeedback.current
     var last by remember { mutableIntStateOf(-1) }
+    var current by remember { mutableIntStateOf(-1) }
+    var top by remember { mutableFloatStateOf(0f) }
 
     fun select(
         y: Float,
         height: Int,
     ) {
-        val i = (y / height * letters.size).toInt().coerceIn(0, letters.lastIndex)
+        val i = (y / height * entries.size).toInt().coerceIn(0, entries.lastIndex)
+        current = i
         if (i != last) {
             last = i
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onSelect(i)
+            onSelect(entries[i], top + y)
         }
+    }
+
+    fun release() {
+        last = -1
+        current = -1
+        onRelease()
     }
     Column(
         modifier =
             Modifier
                 .fillMaxHeight()
-                .width(28.dp)
+                .width(RAIL_WIDTH)
                 .padding(vertical = BlinkTheme.tokens.spaceS)
-                .pointerInput(letters) {
-                    detectTapGestures { select(it.y, size.height) }
-                }.pointerInput(letters) {
+                .onGloballyPositioned { top = it.positionInParent().y }
+                .pointerInput(entries) {
+                    detectTapGestures(
+                        onPress = {
+                            select(it.y, size.height)
+                            tryAwaitRelease()
+                            release()
+                        },
+                    )
+                }.pointerInput(entries) {
                     detectVerticalDragGestures(
                         onDragStart = { select(it.y, size.height) },
-                        onDragEnd = { last = -1 },
-                        onDragCancel = { last = -1 },
+                        onDragEnd = ::release,
+                        onDragCancel = ::release,
                     ) { change, _ -> select(change.position.y, size.height) }
                 },
         verticalArrangement = Arrangement.SpaceEvenly,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        letters.forEach { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        entries.forEachIndexed { i, entry ->
+            Text(
+                entry.letter,
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+                color =
+                    when {
+                        i == current -> MaterialTheme.colorScheme.primary
+                        entry.hasApps -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DIMMED)
+                    },
+            )
+        }
     }
 }
 
@@ -926,3 +1124,6 @@ private const val SHEET_ALPHA = 0.97f
 private val SHEET_CORNER = 32.dp
 private val TILE_WIDTH = 76.dp
 private const val MAX_APP_TILES = 8
+private val RAIL_WIDTH = 24.dp
+private val BUBBLE_SIZE = 64.dp
+private const val DIMMED = 0.35f

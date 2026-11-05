@@ -160,4 +160,7 @@
         <item quantity="two">%1$d פתיחות</item>
         <item quantity="other">%1$d פתיחות</item>
     </plurals>
+    <string name="contacts_prompt">למצוא גם אנשים: אפשר ל-Blink לחפש באנשי הקשר. הם נשארים בטלפון.</string>
+    <string name="search_setting_panel">חלונית מהירה, נפתחת מעל מסך הבית</string>
+    <string name="chip_notifications">התראות</string>
 </resources>

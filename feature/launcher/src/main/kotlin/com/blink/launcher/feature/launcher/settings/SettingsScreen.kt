@@ -92,6 +92,7 @@ fun SettingsScreen(
     val contactsPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             vm.update { it.copy(contactsInSearch = granted) }
+            vm.onContactsPermissionResult()
         }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val scope = rememberCoroutineScope()

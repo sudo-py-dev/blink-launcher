@@ -23,10 +23,14 @@ import com.blink.launcher.core.model.Contact
 import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.model.MessengerHandle
+import com.blink.launcher.core.prediction.search.KeyboardLayout
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,6 +61,15 @@ class ContactsRepository
                     }.toMap()
             }
 
+        private val _permissionTick = MutableStateFlow(0)
+
+        /** Bumps when contacts access may have changed, so a visible search re-runs. */
+        val permissionTick: StateFlow<Int> = _permissionTick.asStateFlow()
+
+        fun onPermissionChanged() {
+            _permissionTick.value++
+        }
+
         fun hasPermission(): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
                 PackageManager.PERMISSION_GRANTED
@@ -86,7 +99,10 @@ class ContactsRepository
                             phone = true,
                         )
                     } else {
-                        matches(Contacts.CONTENT_FILTER_URI, q, phone = false)
+                        // Also try the other keyboard layout: a Hebrew name typed on English keys, or the reverse.
+                        val swapped = KeyboardLayout.swap(q)
+                        matches(Contacts.CONTENT_FILTER_URI, q, phone = false) +
+                            swapped?.let { matches(Contacts.CONTENT_FILTER_URI, it, phone = false) }.orEmpty()
                     }
                 val top = heads.distinctBy { it.id }.sortedByDescending { it.starred }.take(limit)
                 if (top.isEmpty()) return@withContext emptyList()
@@ -193,7 +209,7 @@ class ContactsRepository
                 context.contentResolver
                     .query(
                         Data.CONTENT_URI,
-                        arrayOf(Data._ID, Data.CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.TIMES_USED),
+                        arrayOf(Data._ID, Data.CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.IS_SUPER_PRIMARY),
                         selection,
                         args,
                         null,

@@ -22,4 +22,20 @@
     <string name="link_cast">Cast</string>
     <string name="link_about">About phone</string>
     <string name="link_developer">Developer options</string>
+    <string name="link_internet">Internet</string>
+    <string name="link_volume">Volume</string>
+    <string name="link_hotspot">Hotspot &amp; tethering</string>
+    <string name="link_data_usage">Data usage</string>
+    <string name="link_dark_mode">Dark theme</string>
+    <string name="link_night_light">Night Light</string>
+    <string name="link_font_size">Font &amp; display size</string>
+    <string name="link_wallpaper">Wallpaper</string>
+    <string name="link_dnd">Do Not Disturb</string>
+    <string name="link_notifications">Notifications</string>
+    <string name="link_battery_saver">Battery Saver</string>
+    <string name="link_home_app">Default home app</string>
+    <string name="link_accounts">Accounts</string>
+    <string name="link_keyboard">Keyboard</string>
+    <string name="link_print">Printing</string>
+    <string name="link_update">System update</string>
 </resources>

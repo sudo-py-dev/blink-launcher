@@ -22,4 +22,20 @@
     <string name="link_cast">העברה (Cast)</string>
     <string name="link_about">מידע על הטלפון</string>
     <string name="link_developer">אפשרויות למפתחים</string>
+    <string name="link_internet">אינטרנט</string>
+    <string name="link_volume">עוצמת קול</string>
+    <string name="link_hotspot">נקודה חמה ושיתוף אינטרנט</string>
+    <string name="link_data_usage">שימוש בנתונים</string>
+    <string name="link_dark_mode">עיצוב כהה</string>
+    <string name="link_night_light">תאורת לילה</string>
+    <string name="link_font_size">גודל גופן ותצוגה</string>
+    <string name="link_wallpaper">טפט</string>
+    <string name="link_dnd">נא לא להפריע</string>
+    <string name="link_notifications">התראות</string>
+    <string name="link_battery_saver">חיסכון בסוללה</string>
+    <string name="link_home_app">אפליקציית בית</string>
+    <string name="link_accounts">חשבונות</string>
+    <string name="link_keyboard">מקלדת</string>
+    <string name="link_print">הדפסה</string>
+    <string name="link_update">עדכון מערכת</string>
 </resources>

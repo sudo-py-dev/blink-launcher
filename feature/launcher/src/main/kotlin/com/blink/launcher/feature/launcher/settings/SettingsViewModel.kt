@@ -99,6 +99,8 @@ class SettingsViewModel
             viewModelScope.launch { overrides.resetLearning() }
         }
 
+        fun onContactsPermissionResult() = contacts.onPermissionChanged()
+
         fun dotsAccessGranted(): Boolean = dots.isAccessGranted()
 
         fun dotsAccessIntent(): Intent = dots.accessSettingsIntent()

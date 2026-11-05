@@ -158,4 +158,7 @@
         <item quantity="one">%1$d launch</item>
         <item quantity="other">%1$d launches</item>
     </plurals>
+    <string name="contacts_prompt">Find people too: allow Blink to search your contacts. They stay on this phone.</string>
+    <string name="search_setting_panel">Quick panel, opens over home</string>
+    <string name="chip_notifications">Notifications</string>
 </resources>
