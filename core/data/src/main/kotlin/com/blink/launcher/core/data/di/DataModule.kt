@@ -8,14 +8,15 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.room.Room
 import com.blink.launcher.core.data.db.BlinkDatabase
-import com.blink.launcher.core.data.db.LaunchEventDao
-import com.blink.launcher.core.data.db.QueryChoiceDao
-import com.blink.launcher.core.data.dock.DockConfig
 import com.blink.launcher.core.data.db.ContactPrefDao
+import com.blink.launcher.core.data.db.LaunchEventDao
 import com.blink.launcher.core.data.db.OverrideDao
+import com.blink.launcher.core.data.db.QueryChoiceDao
 import com.blink.launcher.core.data.db.WorkspaceDao
+import com.blink.launcher.core.data.dock.DockConfig
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.data.settings.JsonSerializer
+import com.blink.launcher.core.data.state.AppState
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -67,14 +68,27 @@ object DataModule {
     fun dockStore(
         @ApplicationContext context: Context,
     ): DataStore<DockConfig> =
-        DataStoreFactory.create(JsonSerializer(DockConfig.serializer(), DockConfig())) { context.dataStoreFile("dock.json") }
+        DataStoreFactory.create(
+            JsonSerializer(DockConfig.serializer(), DockConfig()),
+        ) { context.dataStoreFile("dock.json") }
 
     @Provides
     @Singleton
     fun settingsStore(
         @ApplicationContext context: Context,
     ): DataStore<BlinkSettings> =
-        DataStoreFactory.create(JsonSerializer(BlinkSettings.serializer(), BlinkSettings())) { context.dataStoreFile("settings.json") }
+        DataStoreFactory.create(JsonSerializer(BlinkSettings.serializer(), BlinkSettings())) {
+            context.dataStoreFile("settings.json")
+        }
+
+    @Provides
+    @Singleton
+    fun appStateStore(
+        @ApplicationContext context: Context,
+    ): DataStore<AppState> =
+        DataStoreFactory.create(JsonSerializer(AppState.serializer(), AppState())) {
+            context.dataStoreFile("state.json")
+        }
 
     @Provides
     fun workspaceDao(db: BlinkDatabase): WorkspaceDao = db.workspaceDao()

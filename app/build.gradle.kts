@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     id("blink.android")
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -15,10 +16,19 @@ android {
     androidResources.generateLocaleConfig = true
 
     // Local: keystore.properties (gitignored). CI: BLINK_KEYSTORE_* environment variables.
-    val keystoreProps = Properties().apply {
-        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-    }
-    fun secret(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
+    val keystoreProps =
+        Properties().apply {
+            rootProject
+                .file("keystore.properties")
+                .takeIf { it.exists() }
+                ?.inputStream()
+                ?.use(::load)
+        }
+
+    fun secret(
+        key: String,
+        env: String,
+    ): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
     val storePath = secret("storeFile", "BLINK_KEYSTORE_FILE")
     signingConfigs {
         if (storePath != null) {
@@ -31,6 +41,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // en-XA / ar-XB pseudolocales catch truncation and RTL bugs before translators do.
+            isPseudoLocalesEnabled = true
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
@@ -48,4 +62,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.profileinstaller)
     debugImplementation(libs.timber)
+    debugImplementation(libs.leakcanary)
+    baselineProfile(projects.benchmark)
 }

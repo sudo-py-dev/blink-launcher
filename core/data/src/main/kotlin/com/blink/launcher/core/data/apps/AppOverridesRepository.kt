@@ -20,7 +20,10 @@ class AppOverridesRepository
         private val launches: LaunchEventDao,
         private val choices: QueryChoiceDao,
     ) {
-        val overrides: Flow<Map<String, AppOverrideEntity>> = dao.observeOverrides().map { rows -> rows.associateBy { it.appKey } }
+        val overrides: Flow<Map<String, AppOverrideEntity>> =
+            dao.observeOverrides().map { rows ->
+                rows.associateBy { it.appKey }
+            }
 
         /** slot index → flattened app key. */
         val pins: Flow<Map<Int, String>> = dao.observePins().map { rows -> rows.associate { it.slot to it.appKey } }
@@ -44,13 +47,14 @@ class AppOverridesRepository
             if (never) dao.unpin(-1, key.flatten())
         }
 
+        /** [id] is a slot target id (app or shortcut). */
         suspend fun togglePin(
             slot: Int,
-            key: AppKey,
+            id: String,
             currentlyPinned: Boolean,
         ) {
-            dao.unpin(slot, key.flatten())
-            if (!currentlyPinned) dao.pin(SlotPinEntity(slot, key.flatten()))
+            dao.unpin(slot, id)
+            if (!currentlyPinned) dao.pin(SlotPinEntity(slot, id))
         }
 
         /** "Reset learning" in Settings → Launch: forget launches and search picks. */

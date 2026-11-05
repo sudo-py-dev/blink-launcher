@@ -1,6 +1,7 @@
 package com.blink.launcher.core.data.db
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -23,6 +24,8 @@ data class LaunchEventEntity(
     val timestamp: Long,
     /** Millis from "home visible" to the launch intent; null when home was never marked visible. */
     val timeToLaunchMs: Long?,
+    @ColumnInfo(defaultValue = "0") val headset: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val charging: Boolean = false,
 )
 
 /** "Typed [typed], then opened [appKey]" — [count] times. Lets search learn your picks. */
@@ -37,6 +40,15 @@ data class QueryChoiceEntity(
 data class HistoryRow(
     val appKey: String,
     val timestamp: Long,
+    val headset: Boolean,
+    val charging: Boolean,
+)
+
+data class StatsRow(
+    val appKey: String,
+    val source: String,
+    val timestamp: Long,
+    val timeToLaunchMs: Long?,
 )
 
 data class AppLaunchCount(
@@ -52,8 +64,19 @@ interface LaunchEventDao {
     @Query("SELECT appKey, COUNT(*) AS count FROM launch_event WHERE timestamp >= :since GROUP BY appKey")
     fun countsSince(since: Long): Flow<List<AppLaunchCount>>
 
-    @Query("SELECT appKey, timestamp FROM launch_event WHERE timestamp >= :since ORDER BY timestamp")
+    @Query("SELECT appKey, timestamp, headset, charging FROM launch_event WHERE timestamp >= :since ORDER BY timestamp")
     suspend fun historySince(since: Long): List<HistoryRow>
+
+    @Query(
+        "SELECT appKey, source, timestamp, timeToLaunchMs FROM launch_event WHERE timestamp >= :since ORDER BY timestamp",
+    )
+    suspend fun statsSince(since: Long): List<StatsRow>
+
+    @Insert
+    suspend fun insertAll(events: List<LaunchEventEntity>)
+
+    @Query("DELETE FROM launch_event WHERE timestamp < :before")
+    suspend fun deleteOlderThan(before: Long)
 
     @Query("DELETE FROM launch_event WHERE appKey = :appKey")
     suspend fun deleteForApp(appKey: String)
@@ -99,9 +122,9 @@ interface QueryChoiceDao {
         SlotPinEntity::class,
         ContactPrefEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class BlinkDatabase : RoomDatabase() {
     abstract fun launchEventDao(): LaunchEventDao

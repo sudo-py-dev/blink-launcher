@@ -15,9 +15,10 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import com.blink.launcher.core.data.di.ApplicationScope
+import com.blink.launcher.core.data.iconpack.IconPackRepository
 import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
 import com.blink.launcher.core.model.AppKey
@@ -36,6 +37,7 @@ import javax.inject.Singleton
 private data class IconStyle(
     val shape: IconShape,
     val themed: Boolean,
+    val pack: String? = null,
 )
 
 /**
@@ -49,6 +51,7 @@ class IconCache
         @ApplicationContext private val context: Context,
         private val apps: AppsRepository,
         private val shortcuts: ShortcutsRepository,
+        private val iconPacks: IconPackRepository,
         settings: SettingsRepository,
         @ApplicationScope scope: CoroutineScope,
     ) {
@@ -69,10 +72,18 @@ class IconCache
         init {
             scope.launch { apps.packageChanges.collect(::evict) }
             scope.launch {
-                settings.settings.map { IconStyle(it.iconShape, it.themedIcons) }.distinctUntilChanged().collect {
-                    style = it
-                    cache.evictAll()
-                }
+                settings.settings
+                    .map {
+                        IconStyle(
+                            it.iconShape,
+                            it.themedIcons,
+                            it.iconPack,
+                        )
+                    }.distinctUntilChanged()
+                    .collect {
+                        style = it
+                        cache.evictAll()
+                    }
             }
         }
 
@@ -87,7 +98,16 @@ class IconCache
         ): ImageBitmap? =
             peek(key, sizePx) ?: withContext(Dispatchers.Default) {
                 val info = apps.activityInfo(key) ?: return@withContext null
-                render(info.getIcon(densityDpi), sizePx, info.user).also { cache.put(appKey(key, sizePx), it) }
+                val packIcon = style.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
+                val icon =
+                    if (packIcon !=
+                        null
+                    ) {
+                        renderPack(packIcon, sizePx, info.user)
+                    } else {
+                        render(info.getIcon(densityDpi), sizePx, info.user)
+                    }
+                icon.also { cache.put(appKey(key, sizePx), it) }
             }
 
         fun peekShortcut(
@@ -102,7 +122,9 @@ class IconCache
             peekShortcut(key, sizePx) ?: withContext(Dispatchers.Default) {
                 val info = shortcuts.info(key) ?: shortcuts.resolvePinned(key) ?: return@withContext null
                 val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
-                val drawable = runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull() ?: return@withContext null
+                val drawable =
+                    runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull()
+                        ?: return@withContext null
                 render(drawable, sizePx, info.userHandle).also { cache.put(shortcutKey(key, sizePx), it) }
             }
 
@@ -143,22 +165,56 @@ class IconCache
                 drawable.draw(canvas)
             }
             val badged = packageManager.getUserBadgedIcon(bitmap.toDrawable(context.resources), user)
-            val result = if (badged is BitmapDrawable && badged.bitmap === bitmap) bitmap else badged.toBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val result =
+                if (badged is BitmapDrawable &&
+                    badged.bitmap === bitmap
+                ) {
+                    bitmap
+                } else {
+                    badged.toBitmap(px, px, Bitmap.Config.ARGB_8888)
+                }
             return result.asImageBitmap()
         }
 
+        /** Icon-pack icons come pre-shaped: drawn as they are, only badged for work. */
+        private fun renderPack(
+            drawable: Drawable,
+            px: Int,
+            user: UserHandle,
+        ): ImageBitmap {
+            val bitmap = drawable.toBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val badged = packageManager.getUserBadgedIcon(bitmap.toDrawable(context.resources), user)
+            return (
+                if (badged is BitmapDrawable &&
+                    badged.bitmap === bitmap
+                ) {
+                    bitmap
+                } else {
+                    badged.toBitmap(px, px, Bitmap.Config.ARGB_8888)
+                }
+            ).asImageBitmap()
+        }
+
         private fun themedColors(): Pair<Int, Int> {
-            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val night =
+                context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                    Configuration.UI_MODE_NIGHT_YES
             return if (night) {
-                context.getColor(android.R.color.system_neutral1_800) to context.getColor(android.R.color.system_accent1_100)
+                context.getColor(android.R.color.system_neutral1_800) to
+                    context.getColor(android.R.color.system_accent1_100)
             } else {
-                context.getColor(android.R.color.system_accent1_100) to context.getColor(android.R.color.system_accent1_700)
+                context.getColor(android.R.color.system_accent1_100) to
+                    context.getColor(android.R.color.system_accent1_700)
             }
         }
 
         private fun evict(packageName: String) {
             val prefixes = listOf("a:$packageName/", "s:$packageName:")
-            cache.snapshot().keys.filter { k -> prefixes.any(k::startsWith) }.forEach(cache::remove)
+            cache
+                .snapshot()
+                .keys
+                .filter { k -> prefixes.any(k::startsWith) }
+                .forEach(cache::remove)
         }
 
         private fun appKey(
@@ -185,8 +241,14 @@ internal fun shapePath(
 ): Path =
     Path().apply {
         when (shape) {
-            IconShape.Circle -> addCircle(size / 2, size / 2, size / 2, Path.Direction.CW)
-            IconShape.RoundedSquare -> addRoundRect(0f, 0f, size, size, size * 0.22f, size * 0.22f, Path.Direction.CW)
+            IconShape.Circle -> {
+                addCircle(size / 2, size / 2, size / 2, Path.Direction.CW)
+            }
+
+            IconShape.RoundedSquare -> {
+                addRoundRect(0f, 0f, size, size, size * 0.22f, size * 0.22f, Path.Direction.CW)
+            }
+
             IconShape.Squircle -> {
                 val c = size / 2
                 val k = size * 0.5f * 0.92f // control-point pull: 1 = square, ~0.55 = circle

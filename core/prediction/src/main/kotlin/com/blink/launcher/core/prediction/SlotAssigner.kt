@@ -34,7 +34,9 @@ class SlotAssigner(
             val pin = pinned[i]
             if (pin != null) {
                 slots[i] = pin
-            } else if (slots[i] != null && (slots[i] !in probabilities || slots[i] in excluded || slots[i] in pinnedIds)) {
+            } else if (slots[i] != null &&
+                (slots[i] !in probabilities || slots[i] in excluded || slots[i] in pinnedIds)
+            ) {
                 slots[i] = null
             }
         }
@@ -60,7 +62,9 @@ class SlotAssigner(
                 .minByOrNull { p(slots[it]) } ?: return current()
         for (i in 0 until slotCount) if (i != weakest) resetChallenge(i)
         if (p(best) >= p(slots[weakest]) * (1 + margin)) {
-            if (challenger[weakest] == best) wins[weakest]++ else {
+            if (challenger[weakest] == best) {
+                wins[weakest]++
+            } else {
                 challenger[weakest] = best
                 wins[weakest] = 1
             }

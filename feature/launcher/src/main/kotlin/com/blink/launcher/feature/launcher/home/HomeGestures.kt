@@ -112,7 +112,9 @@ fun Modifier.itemGestures(
             val outcome =
                 withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                     while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull MOVED
+                        val change =
+                            awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                ?: return@withTimeoutOrNull MOVED
                         if (change.isConsumed) return@withTimeoutOrNull MOVED
                         if (!change.pressed) return@withTimeoutOrNull TAPPED
                         if ((change.position - down.position).getDistance() > slop) return@withTimeoutOrNull MOVED
@@ -121,12 +123,20 @@ fun Modifier.itemGestures(
                     MOVED
                 }
             when (outcome) {
-                TAPPED -> onTap()
-                MOVED -> Unit
+                TAPPED -> {
+                    onTap()
+                }
+
+                MOVED -> {
+                    Unit
+                }
+
                 else -> {
                     onLongPress(down.position)
                     while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        val change =
+                            awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                                ?: break
                         val delta = change.positionChange()
                         change.consume()
                         if (!change.pressed) break

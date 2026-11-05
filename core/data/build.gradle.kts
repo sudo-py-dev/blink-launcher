@@ -19,4 +19,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.serialization.json)
+    api(libs.androidx.work.runtime)
+    api(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 }

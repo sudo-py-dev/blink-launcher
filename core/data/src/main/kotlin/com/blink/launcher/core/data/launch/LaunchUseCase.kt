@@ -14,9 +14,14 @@ import android.os.SystemClock
 import android.view.View
 import androidx.core.net.toUri
 import com.blink.launcher.core.data.apps.AppsRepository
+import com.blink.launcher.core.data.context.ContextRepository
 import com.blink.launcher.core.data.di.ApplicationScope
+import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
+import com.blink.launcher.core.data.state.AppStateRepository
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.ShortcutKey
+import com.blink.launcher.core.model.SlotTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -46,6 +51,9 @@ class LaunchUseCase
         private val launcherApps: LauncherApps,
         private val apps: AppsRepository,
         private val log: LaunchLogRepository,
+        private val shortcuts: ShortcutsRepository,
+        private val contextSignals: ContextRepository,
+        private val state: AppStateRepository,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         @Volatile
@@ -66,9 +74,43 @@ class LaunchUseCase
             val user = apps.userFor(key.userSerial) ?: return false
             val component = ComponentName(key.packageName, key.className)
             val started =
-                runCatching { launcherApps.startMainActivity(component, user, origin?.bounds, origin?.options()) }.isSuccess
-            if (started) scope.launch { log.record(key, source, timeToLaunch, normalizedQuery) }
+                runCatching {
+                    launcherApps.startMainActivity(
+                        component,
+                        user,
+                        origin?.bounds,
+                        origin?.options(),
+                    )
+                }.isSuccess
+            if (started) logLaunch(key.flatten(), source, timeToLaunch, normalizedQuery)
             return started
+        }
+
+        /** Shortcut launches are logged too, so a shortcut can earn an arc slot. */
+        fun launchShortcut(
+            key: ShortcutKey,
+            source: LaunchSource,
+            origin: LaunchOrigin? = null,
+        ): Boolean {
+            val timeToLaunch = homeVisibleAt.takeIf { it > 0 }?.let { SystemClock.uptimeMillis() - it }
+            val started = shortcuts.start(key, origin)
+            if (started) logLaunch(SlotTarget.shortcutId(key), source, timeToLaunch, null)
+            return started
+        }
+
+        private fun logLaunch(
+            id: String,
+            source: LaunchSource,
+            timeToLaunch: Long?,
+            normalizedQuery: String?,
+        ) {
+            val context = contextSignals.read()
+            scope.launch {
+                log.recordId(id, source, timeToLaunch, normalizedQuery, context)
+                if (source == LaunchSource.Gesture || source == LaunchSource.LetterRail) {
+                    state.update { if (it.arcUsed) it else it.copy(arcUsed = true) }
+                }
+            }
         }
 
         fun openAppInfo(
@@ -77,7 +119,9 @@ class LaunchUseCase
         ): Boolean {
             val user = apps.userFor(key.userSerial) ?: return false
             val component = ComponentName(key.packageName, key.className)
-            return runCatching { launcherApps.startAppDetailsActivity(component, user, origin?.bounds, origin?.options()) }.isSuccess
+            return runCatching {
+                launcherApps.startAppDetailsActivity(component, user, origin?.bounds, origin?.options())
+            }.isSuccess
         }
 
         fun searchWeb(query: String): Boolean = start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))

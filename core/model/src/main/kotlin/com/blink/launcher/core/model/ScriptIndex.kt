@@ -35,12 +35,30 @@ sealed interface ScriptIndex : Comparable<ScriptIndex> {
         fun of(label: String): ScriptIndex {
             val ch = label.trimStart().firstOrNull() ?: return Other
             return when {
-                ch in 'a'..'z' || ch in 'A'..'Z' -> Latin(ch.uppercase())
-                ch in 'א'..'ת' -> Hebrew((finals[ch] ?: ch).toString())
-                ch.isDigit() -> Digit
-                ch.isLetter() && Character.UnicodeScript.of(ch.code) == Character.UnicodeScript.LATIN ->
-                    Latin(java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD).take(1).uppercase())
-                else -> Other
+                ch in 'a'..'z' || ch in 'A'..'Z' -> {
+                    Latin(ch.uppercase())
+                }
+
+                ch in 'א'..'ת' -> {
+                    Hebrew((finals[ch] ?: ch).toString())
+                }
+
+                ch.isDigit() -> {
+                    Digit
+                }
+
+                ch.isLetter() && Character.UnicodeScript.of(ch.code) == Character.UnicodeScript.LATIN -> {
+                    Latin(
+                        java.text.Normalizer
+                            .normalize(ch.toString(), java.text.Normalizer.Form.NFD)
+                            .take(1)
+                            .uppercase(),
+                    )
+                }
+
+                else -> {
+                    Other
+                }
             }
         }
     }

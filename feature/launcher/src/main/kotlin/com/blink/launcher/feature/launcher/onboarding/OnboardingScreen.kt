@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
@@ -43,7 +44,11 @@ fun OnboardingScreen(vm: SettingsViewModel) {
     var preset by rememberSaveable { mutableStateOf(GridPreset.Standard) }
     var isDefault by rememberSaveable { mutableStateOf(vm.isDefaultHome()) }
     val context = LocalContext.current
-    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { isDefault = vm.isDefaultHome() }
+    val roleLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            isDefault =
+                vm.isDefaultHome()
+        }
     LifecycleResumeEffect(Unit) {
         isDefault = vm.isDefaultHome()
         onPauseOrDispose { }
@@ -55,7 +60,11 @@ fun OnboardingScreen(vm: SettingsViewModel) {
             Modifier.fillMaxSize().safeDrawingPadding().padding(tokens.spaceXl),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            Text(stringResource(R.string.onboarding_step, step + 1, STEPS), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.onboarding_step, step + 1, STEPS),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Spacer(Modifier.height(tokens.spaceS))
             when (step) {
                 0 -> {
@@ -65,31 +74,58 @@ fun OnboardingScreen(vm: SettingsViewModel) {
                     if (isDefault) {
                         Body(R.string.onboarding_home_done)
                     } else {
-                        Button(onClick = { vm.requestDefaultHomeIntent()?.let(roleLauncher::launch) }, modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { vm.requestDefaultHomeIntent()?.let(roleLauncher::launch) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Text(stringResource(R.string.home_default_action))
                         }
                     }
                 }
+
                 1 -> {
                     Title(R.string.onboarding_usage_title)
                     Body(R.string.onboarding_usage_body)
                     Spacer(Modifier.height(tokens.spaceXl))
                     OutlinedButton(
-                        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } },
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                                )
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.onboarding_usage_action)) }
                 }
+
                 else -> {
                     Title(R.string.onboarding_layout_title)
                     Body(R.string.onboarding_layout_body)
-                    Choice(R.string.settings_grid, GridPreset.entries, preset, label = { stringResource(it.labelRes()) }, onSelect = { preset = it })
+                    Choice(R.string.settings_grid, GridPreset.entries, preset, label = {
+                        stringResource(
+                            it.labelRes(),
+                        )
+                    }, onSelect = {
+                        preset =
+                            it
+                    })
                     Spacer(Modifier.height(tokens.spaceL))
                     Body(R.string.onboarding_arc_hint)
+                    Spacer(Modifier.height(tokens.spaceM))
+                    val practice by vm.practiceSlots.collectAsStateWithLifecycle()
+                    PracticeArea(practice) { }
                 }
             }
             Spacer(Modifier.height(tokens.spaceXl))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { if (step > 0) step-- }, enabled = step > 0) { Text(stringResource(R.string.onboarding_back)) }
+                TextButton(onClick = {
+                    if (step >
+                        0
+                    ) {
+                        step--
+                    }
+                }, enabled = step > 0) { Text(stringResource(R.string.onboarding_back)) }
                 Button(onClick = { if (step < STEPS - 1) step++ else vm.completeOnboarding(preset) }) {
                     Text(stringResource(if (step < STEPS - 1) R.string.onboarding_next else R.string.onboarding_start))
                 }
@@ -103,6 +139,10 @@ private fun Title(res: Int) = Text(stringResource(res), style = MaterialTheme.ty
 
 @Composable
 private fun Body(res: Int) =
-    Text(stringResource(res), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = BlinkTheme.tokens.spaceS))
+    Text(
+        stringResource(res),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(top = BlinkTheme.tokens.spaceS),
+    )
 
 private const val STEPS = 3

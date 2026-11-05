@@ -120,7 +120,12 @@ class ShortcutsRepository
         private fun ShortcutInfo.toModel(): AppShortcut {
             val serial = apps.serialOf(userHandle)
             val appKey = activity?.let { AppKey(it.packageName, it.className, serial) }
-            return AppShortcut(ShortcutKey(`package`, id, serial), shortLabel?.toString().orEmpty(), longLabel?.toString(), appKey)
+            return AppShortcut(
+                ShortcutKey(`package`, id, serial),
+                shortLabel?.toString().orEmpty(),
+                longLabel?.toString(),
+                appKey,
+            )
         }
 
         private fun changes() =

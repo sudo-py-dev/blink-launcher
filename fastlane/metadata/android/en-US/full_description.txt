@@ -1,0 +1,11 @@
+Blink opens the app you want in one touch.
+
+Press and hold anywhere on your home screen, glide to one of five apps Blink predicts for this moment, and let go. One continuous touch, nearly eyes-free.
+
+• Predictions that stay put: an app keeps its spot unless another one clearly and repeatedly beats it, so muscle memory works. Pin any app to a slot.
+• Everything else in three keystrokes: one search box for apps, shortcuts, contacts and settings. It finds “ws” as WhatsApp, forgives typos, and understands Hebrew typed on the English keyboard (and the other way round).
+• A calm home: your wallpaper and your dock. Pages, folders, widgets and app shortcuts when you want them.
+• Work profile and private space, themed icons, icon packs, light, dark and black themes.
+• English and Hebrew, with full right-to-left support.
+
+Private by design: Blink has no internet permission. Everything it learns stays on your phone, and you can see what it learned or reset it at any time.

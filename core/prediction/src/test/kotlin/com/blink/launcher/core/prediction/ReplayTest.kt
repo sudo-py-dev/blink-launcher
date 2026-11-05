@@ -18,9 +18,15 @@ class ReplayTest {
         val rnd = Random(42)
         val noise = (1..34).map { "noise$it" }
         val log = ArrayList<LaunchRecord>()
-        val start = LocalDate.of(2026, 1, 5).atStartOfDay(zone).toInstant().toEpochMilli()
+        val start =
+            LocalDate
+                .of(2026, 1, 5)
+                .atStartOfDay(zone)
+                .toInstant()
+                .toEpochMilli()
         for (day in 0 until 28) {
             val dayStart = start + TimeUnit.DAYS.toMillis(day.toLong())
+
             fun at(
                 hour: Double,
                 app: String,
@@ -35,6 +41,25 @@ class ReplayTest {
             repeat(4) { at(8.0 + rnd.nextDouble(14.0), noise[rnd.nextInt(noise.size)]) }
         }
         return log.sortedBy { it.timestamp }
+    }
+
+    @Test fun gatedFitNeverShipsWorseWeights() {
+        val outcome = Training.fitGated(fixtureLog(), Weights(), zone)
+        println(
+            "replay gate accepted=${outcome.accepted} before=%.3f after=%.3f".format(
+                outcome.before.hitAt5,
+                outcome.after.hitAt5,
+            ),
+        )
+        val shipped = if (outcome.accepted) outcome.after else outcome.before
+        assertTrue(shipped.hitAt5 >= outcome.before.hitAt5)
+        assertTrue(outcome.before.mrr > 0.0)
+    }
+
+    @Test fun fitImprovesLikelihoodDirection() {
+        // A log where only time of day matters: the fit must raise the time weight above recency.
+        val w = Training.fit(fixtureLog(), Weights(time = 0.1, recency = 0.1), zone = zone, iterations = 30)
+        assertTrue(w.time > 0.1, "time weight stayed at ${w.time}")
     }
 
     @Test fun meetsHitAt5AndChurnTargets() {

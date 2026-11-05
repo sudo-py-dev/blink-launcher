@@ -54,13 +54,23 @@ fun AppTile(
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
 ) {
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Box {
             AppIcon(app.key, iconSize)
             if (dot) NotificationDot(Modifier.align(Alignment.TopEnd))
         }
         if (showLabel) {
-            Text(app.label, style = wallpaperLabelStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text(
+                app.label,
+                style = wallpaperLabelStyle(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
@@ -71,12 +81,22 @@ fun ShortcutTile(
     iconSize: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Box {
             ShortcutIcon(item.shortcut.key, iconSize)
             item.shortcut.appKey?.let { AppIcon(it, iconSize / 2.6f, Modifier.align(Alignment.BottomEnd)) }
         }
-        Text(item.shortcut.shortLabel, style = wallpaperLabelStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            item.shortcut.shortLabel,
+            style = wallpaperLabelStyle(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -90,7 +110,11 @@ fun FolderTile(
 ) {
     val tokens = BlinkTheme.tokens
     val hasDot = folder.apps.any { "${it.app.key.packageName}#${it.app.key.userSerial}" in dots }
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Box {
             Column(
                 Modifier
@@ -101,14 +125,24 @@ fun FolderTile(
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) {
                 folder.apps.take(4).chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxSize().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxSize().weight(1f),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         row.forEach { entry -> key(entry.id) { AppIcon(entry.app.key, iconSize / 2.6f) } }
                     }
                 }
             }
             if (hasDot) NotificationDot(Modifier.align(Alignment.TopEnd))
         }
-        Text(folder.title, style = wallpaperLabelStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            folder.title,
+            style = wallpaperLabelStyle(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 

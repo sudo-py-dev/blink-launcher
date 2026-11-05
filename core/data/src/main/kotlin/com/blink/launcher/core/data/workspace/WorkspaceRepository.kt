@@ -49,15 +49,35 @@ class WorkspaceRepository
                     .mapNotNull { row ->
                         val cell = Cell(row.page, row.cellX, row.cellY, row.spanX, row.spanY)
                         when (row.type) {
-                            TYPE_APP -> row.appKey?.let(byKey::get)?.let { HomeItem.AppItem(row.id, cell, it) }
+                            TYPE_APP -> {
+                                row.appKey?.let(byKey::get)?.let { HomeItem.AppItem(row.id, cell, it) }
+                            }
+
                             TYPE_FOLDER -> {
                                 val entries =
-                                    children[row.id].orEmpty().mapNotNull { c -> c.appKey?.let(byKey::get)?.let { FolderEntry(c.id, it) } }
-                                HomeItem.Folder(row.id, cell, row.title.orEmpty(), entries).takeIf { entries.isNotEmpty() }
+                                    children[row.id].orEmpty().mapNotNull { c ->
+                                        c.appKey?.let(byKey::get)?.let { FolderEntry(c.id, it) }
+                                    }
+                                HomeItem
+                                    .Folder(
+                                        row.id,
+                                        cell,
+                                        row.title.orEmpty(),
+                                        entries,
+                                    ).takeIf { entries.isNotEmpty() }
                             }
-                            TYPE_WIDGET -> row.appWidgetId?.let { HomeItem.Widget(row.id, cell, it, row.provider.orEmpty()) }
-                            TYPE_SHORTCUT -> shortcutOf(row, cell)
-                            else -> null
+
+                            TYPE_WIDGET -> {
+                                row.appWidgetId?.let { HomeItem.Widget(row.id, cell, it, row.provider.orEmpty()) }
+                            }
+
+                            TYPE_SHORTCUT -> {
+                                shortcutOf(row, cell)
+                            }
+
+                            else -> {
+                                null
+                            }
                         }
                     }.toImmutableList()
             }.flowOn(Dispatchers.Default)
@@ -107,8 +127,17 @@ class WorkspaceRepository
             db.withTransaction {
                 val (cols, rows) = grid()
                 val all = dao.all()
-                val cell = freeCell(all, spanX.coerceAtMost(cols), spanY.coerceAtMost(rows), page) ?: return@withTransaction null
-                dao.insert(WorkspaceItemEntity(type = TYPE_WIDGET, appWidgetId = appWidgetId, provider = provider, userSerial = userSerial).at(cell))
+                val cell =
+                    freeCell(all, spanX.coerceAtMost(cols), spanY.coerceAtMost(rows), page)
+                        ?: return@withTransaction null
+                dao.insert(
+                    WorkspaceItemEntity(
+                        type = TYPE_WIDGET,
+                        appWidgetId = appWidgetId,
+                        provider = provider,
+                        userSerial = userSerial,
+                    ).at(cell),
+                )
             }
 
         /** Moves a desktop item; false when the target is outside the grid or occupied. */
@@ -164,15 +193,25 @@ class WorkspaceRepository
                         val rank = (dao.children(targetId).maxOfOrNull { it.rank } ?: -1) + 1
                         dao.update(dragged.copy(container = targetId, rank = rank))
                     }
+
                     TYPE_APP -> {
                         val folderId =
                             dao.insert(
-                                WorkspaceItemEntity(type = TYPE_FOLDER, title = newFolderTitle, page = target.page, cellX = target.cellX, cellY = target.cellY),
+                                WorkspaceItemEntity(
+                                    type = TYPE_FOLDER,
+                                    title = newFolderTitle,
+                                    page = target.page,
+                                    cellX = target.cellX,
+                                    cellY = target.cellY,
+                                ),
                             )
                         dao.update(target.copy(container = folderId, rank = 0))
                         dao.update(dragged.copy(container = folderId, rank = 1))
                     }
-                    else -> return@withTransaction false
+
+                    else -> {
+                        return@withTransaction false
+                    }
                 }
                 true
             }
@@ -192,7 +231,11 @@ class WorkspaceRepository
                 val rest = dao.children(folder.id).filter { it.id != childId }
                 if (rest.size <= 1) {
                     dao.deleteWithChildren(folder.id)
-                    rest.firstOrNull()?.let { dao.insert(it.copy(id = 0, container = DESKTOP, rank = 0).at(folder.cell())) }
+                    rest.firstOrNull()?.let {
+                        dao.insert(
+                            it.copy(id = 0, container = DESKTOP, rank = 0).at(folder.cell()),
+                        )
+                    }
                     val cell = freeCell(dao.all(), 1, 1, folder.page) ?: return@withTransaction
                     dao.insert(child.copy(id = 0, container = DESKTOP, rank = 0).at(cell))
                 } else {
@@ -214,7 +257,9 @@ class WorkspaceRepository
                     }
                     val spanX = item.spanX.coerceAtMost(preset.columns)
                     val spanY = item.spanY.coerceAtMost(preset.rows)
-                    val free = GridOccupancy.firstFree(placed, spanX, spanY, preset.columns, preset.rows, item.page) ?: continue
+                    val free =
+                        GridOccupancy.firstFree(placed, spanX, spanY, preset.columns, preset.rows, item.page)
+                            ?: continue
                     placed += free
                     dao.update(item.at(free))
                 }
@@ -253,11 +298,13 @@ class WorkspaceRepository
             val pkg = row.shortcutPackage ?: return null
             val id = row.shortcutId ?: return null
             val serial = row.userSerial ?: return null
-            val shortcut = AppShortcut(ShortcutKey(pkg, id, serial), row.title.orEmpty(), null, row.appKey?.let(AppKey::unflatten))
+            val shortcut =
+                AppShortcut(ShortcutKey(pkg, id, serial), row.title.orEmpty(), null, row.appKey?.let(AppKey::unflatten))
             return HomeItem.Shortcut(row.id, cell, shortcut)
         }
     }
 
 private fun WorkspaceItemEntity.cell() = Cell(page, cellX, cellY, spanX, spanY)
 
-private fun WorkspaceItemEntity.at(cell: Cell) = copy(page = cell.page, cellX = cell.x, cellY = cell.y, spanX = cell.spanX, spanY = cell.spanY)
+private fun WorkspaceItemEntity.at(cell: Cell) =
+    copy(page = cell.page, cellX = cell.x, cellY = cell.y, spanX = cell.spanX, spanY = cell.spanY)

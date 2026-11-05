@@ -45,15 +45,27 @@ class ConfirmPinActivity : ComponentActivity() {
                         Toast.makeText(this, R.string.pin_added, Toast.LENGTH_SHORT).show()
                     }
                 }
+
                 LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET -> {
                     val info = request.getAppWidgetProviderInfo(this)
                     if (info != null) {
                         val id = widgets.allocate()
-                        val accepted = request.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) })
+                        val accepted =
+                            request.accept(
+                                Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) },
+                            )
                         if (accepted) {
                             val provider = widgets.toProvider(info)
                             scope.launch {
-                                val placed = workspace.addWidget(id, provider.provider, provider.userSerial, provider.spanX, provider.spanY, 0)
+                                val placed =
+                                    workspace.addWidget(
+                                        id,
+                                        provider.provider,
+                                        provider.userSerial,
+                                        provider.spanX,
+                                        provider.spanY,
+                                        0,
+                                    )
                                 if (placed == null) widgets.delete(id)
                             }
                             Toast.makeText(this, R.string.pin_added, Toast.LENGTH_SHORT).show()

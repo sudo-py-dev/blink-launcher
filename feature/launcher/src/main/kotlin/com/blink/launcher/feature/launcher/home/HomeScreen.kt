@@ -20,10 +20,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +74,8 @@ fun HomeScreen(
     hits: HitRegistry,
     onOpenWidgets: () -> Unit,
     onOpenSettings: () -> Unit,
+    showPredictionRow: Boolean,
+    onUsageReask: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = BlinkTheme.tokens
@@ -78,7 +84,13 @@ fun HomeScreen(
     val statusTop = WindowInsets.statusBars.getTop(density)
     val removeZoneBottom = statusTop + with(density) { REMOVE_ZONE.toPx() }
     val onAction = callbacks.onAction
-    val withFolders = remember(callbacks) { ItemCallbacks(callbacks.onAction, callbacks.shortcutsFor) { openFolder = it.id } }
+    val withFolders =
+        remember(callbacks) {
+            ItemCallbacks(callbacks.onAction, callbacks.shortcutsFor) {
+                openFolder =
+                    it.id
+            }
+        }
 
     BackHandler(enabled = editMode) { onEditModeChange(false) }
 
@@ -103,8 +115,17 @@ fun HomeScreen(
                 DefaultHomeCard(onSetDefault = { onAction(HomeAction.SetAsDefaultHomeClicked) })
                 Spacer(Modifier.height(tokens.spaceS))
             }
+            if (!editMode) {
+                if (state.showUsageReask) UsageReaskCard(onUsageReask)
+                if (showPredictionRow) PredictionRow(state.slots, onAction)
+                if (state.showArcHint) ArcHint()
+            }
             if (editMode) {
-                EditToolbar(onWidgets = onOpenWidgets, onSettings = onOpenSettings, onDone = { onEditModeChange(false) })
+                EditToolbar(
+                    onWidgets = onOpenWidgets,
+                    onSettings = onOpenSettings,
+                    onDone = { onEditModeChange(false) },
+                )
             } else {
                 Dock(apps = state.dock, dots = state.dots, hits = hits, onAction = onAction)
             }
@@ -126,7 +147,10 @@ private fun PageIndicator(
     current: Int,
 ) {
     if (pages <= 1) return
-    Row(Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceS), horizontalArrangement = Arrangement.Center) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceS),
+        horizontalArrangement = Arrangement.Center,
+    ) {
         repeat(pages) { i ->
             Box(
                 Modifier
@@ -150,7 +174,9 @@ private fun Dock(
         modifier = Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        apps.forEach { app -> key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, onAction) } }
+        apps.forEach { app ->
+            key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, onAction) }
+        }
     }
 }
 
@@ -187,6 +213,7 @@ private fun DockIcon(
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_remove_from_dock)) },
+                leadingIcon = { Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = null) },
                 onClick = {
                     menuOpen = false
                     onAction(HomeAction.RemoveFromDock(app))
@@ -194,6 +221,7 @@ private fun DockIcon(
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_app_info)) },
+                leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
                 onClick = {
                     menuOpen = false
                     onAction(HomeAction.AppInfo(app, tracker.origin()))

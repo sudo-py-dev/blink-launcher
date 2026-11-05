@@ -37,8 +37,7 @@ class DockRepository
                 (config.keys ?: defaultKeys(all)).mapNotNull(byKey::get).toImmutableList()
             }
 
-        suspend fun add(key: AppKey) =
-            edit { keys -> if (key.flatten() in keys || keys.size >= MAX_SLOTS) keys else keys + key.flatten() }
+        suspend fun add(key: AppKey) = edit { keys -> if (key.flatten() in keys || keys.size >= MAX_SLOTS) keys else keys + key.flatten() }
 
         suspend fun remove(key: AppKey) = edit { keys -> keys - key.flatten() }
 
@@ -59,7 +58,9 @@ class DockRepository
             return intents
                 .mapNotNull { pm.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }
                 .distinct()
-                .mapNotNull { pkg -> all.firstOrNull { it.key.packageName == pkg && !it.isWorkProfile }?.key?.flatten() }
+                .mapNotNull { pkg ->
+                    all.firstOrNull { it.key.packageName == pkg && !it.isWorkProfile }?.key?.flatten()
+                }
         }
 
         companion object {

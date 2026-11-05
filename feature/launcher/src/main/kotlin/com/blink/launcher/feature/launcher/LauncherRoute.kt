@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher
 
 import android.app.Activity
 import android.graphics.Rect
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,12 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -54,6 +57,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.feature.launcher.arc.ArcGeometry
 import com.blink.launcher.feature.launcher.arc.ArcGestureState
 import com.blink.launcher.feature.launcher.arc.ArcOverlay
@@ -75,6 +79,7 @@ import com.blink.launcher.feature.launcher.home.WidgetBridge
 import com.blink.launcher.feature.launcher.home.WidgetPicker
 import com.blink.launcher.feature.launcher.home.WidgetRequest
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -123,6 +128,20 @@ fun LauncherRoute(
     val suggestionFormat = stringResource(R.string.a11y_open_suggestion)
     var keyboardRequested by remember { mutableStateOf(false) }
     var downwardDrag by remember { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
+    val talkBackOn =
+        remember(context) {
+            context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled ==
+                true
+        }
+    // Blurred wallpaper behind the sheet where the device allows cross-window blur; otherwise the scrim.
+    val blurSupported = remember(activity) { activity?.windowManager?.isCrossWindowBlurEnabled == true }
+    LaunchedEffect(activity, blurSupported) {
+        if (!blurSupported) return@LaunchedEffect
+        snapshotFlow { (progress.value * MAX_BLUR).toInt() / BLUR_STEP * BLUR_STEP }
+            .distinctUntilChanged()
+            .collect { radius -> activity?.window?.setBackgroundBlurRadius(radius) }
+    }
     val pager =
         rememberPagerState(pageCount = { homeState.pageCount + if (editMode || drag.item != null) 1 else 0 })
 
@@ -239,6 +258,11 @@ fun LauncherRoute(
                     editMode = false
                     onOpenSettings()
                 },
+                showPredictionRow = homeState.settings.predictionRow || talkBackOn,
+                onUsageReask = { open ->
+                    homeViewModel.onAction(HomeAction.UsageReaskAnswered(open))
+                    if (open) runCatching { context.startActivity(homeViewModel.usageAccessIntent()) }
+                },
                 modifier =
                     Modifier
                         .draggable(
@@ -264,17 +288,41 @@ fun LauncherRoute(
                             snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots, drawerState.sections) },
                             onResult = { result ->
                                 when (result) {
-                                    is ArcResult.Pin -> homeViewModel.onAction(HomeAction.TogglePin(result.slot, result.app))
-                                    is ArcResult.Slot -> launchFromArc(homeViewModel, view, result.app, result.center, slotPx, LaunchSource.Gesture)
-                                    is ArcResult.Rail -> launchFromArc(homeViewModel, view, result.app, result.center, slotPx, LaunchSource.LetterRail)
+                                    is ArcResult.Pin -> {
+                                        homeViewModel.onAction(HomeAction.TogglePin(result.slot, result.target))
+                                    }
+
+                                    is ArcResult.Slot -> {
+                                        launchFromArc(
+                                            homeViewModel,
+                                            view,
+                                            result.target,
+                                            result.center,
+                                            slotPx,
+                                            LaunchSource.Gesture,
+                                        )
+                                    }
+
+                                    is ArcResult.Rail -> {
+                                        launchFromArc(
+                                            homeViewModel,
+                                            view,
+                                            SlotTarget.AppTarget(result.app),
+                                            result.center,
+                                            slotPx,
+                                            LaunchSource.LetterRail,
+                                        )
+                                    }
                                 }
                             },
                         ).semantics {
                             // The gesture is invisible to TalkBack; expose the same five suggestions as actions.
                             customActions =
-                                homeState.slots.mapIndexed { i, app ->
-                                    CustomAccessibilityAction(String.format(suggestionFormat, i + 1, app.label)) {
-                                        homeViewModel.onAction(HomeAction.Launch(app, null, LaunchSource.Gesture))
+                                homeState.slots.mapIndexed { i, target ->
+                                    CustomAccessibilityAction(String.format(suggestionFormat, i + 1, target.label)) {
+                                        homeViewModel.onAction(
+                                            HomeAction.LaunchTarget(target, null, LaunchSource.Gesture),
+                                        )
                                         true
                                     }
                                 }
@@ -291,6 +339,7 @@ fun LauncherRoute(
                 },
                 focusRequester = focusRequester,
                 onAction = drawerViewModel::onAction,
+                loadPhoto = drawerViewModel::contactPhoto,
                 handleModifier =
                     Modifier.draggable(
                         state = sheetDrag,
@@ -321,14 +370,15 @@ fun LauncherRoute(
 private fun launchFromArc(
     vm: HomeViewModel,
     view: android.view.View,
-    app: com.blink.launcher.core.model.App,
+    target: SlotTarget,
     center: androidx.compose.ui.geometry.Offset,
     slotPx: Int,
     source: LaunchSource,
 ) {
     val half = slotPx / 2
-    val bounds = Rect(center.x.toInt() - half, center.y.toInt() - half, center.x.toInt() + half, center.y.toInt() + half)
-    vm.onAction(HomeAction.Launch(app, LaunchOrigin(view, bounds), source))
+    val bounds =
+        Rect(center.x.toInt() - half, center.y.toInt() - half, center.x.toInt() + half, center.y.toInt() + half)
+    vm.onAction(HomeAction.LaunchTarget(target, LaunchOrigin(view, bounds), source))
 }
 
 private fun arcGeometry(density: androidx.compose.ui.unit.Density) =
@@ -344,10 +394,13 @@ private fun arcGeometry(density: androidx.compose.ui.unit.Density) =
         )
     }
 
-private val SheetSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+private val SheetSpring =
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 private val SHADE_THRESHOLD = 48.dp
 private const val FLING_VELOCITY = 1_200f
 private const val SCRIM_ALPHA = 0.4f
+private const val MAX_BLUR = 60f
+private const val BLUR_STEP = 6
 
 /** Hold before the arc opens; tuned on device. Shorter than long-press, so the two never compete. */
 private const val HOLD_MILLIS = 120L

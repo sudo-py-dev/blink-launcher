@@ -1,0 +1,1 @@
+First release: the Blink gesture, stable predictions, fast search, home pages, folders and widgets.

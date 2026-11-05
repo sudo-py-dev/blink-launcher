@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,7 +25,9 @@ jobs:
       - name: Lint
         run: ./gradlew lintRelease
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest test
+        run: ./gradlew test testDebugUnitTest
+      - name: Screenshots (Roborazzi)
+        run: ./gradlew :feature:launcher:verifyRoborazziDebug
       - name: Release build (R8 full mode)
         run: ./gradlew assembleRelease
       - name: APK size budget (6 MB)
@@ -34,3 +36,9 @@ jobs:
           size=$(stat -c%s "$apk")
           echo "Release APK: $size bytes"
           test "$size" -le 6291456
+      - name: Screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roborazzi-diffs
+          path: feature/launcher/build/outputs/roborazzi

@@ -6,16 +6,23 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Dock
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +34,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -289,9 +298,18 @@ private fun HomeItemView(
             }.trackLaunchOrigin(tracker),
     ) {
         when (item) {
-            is HomeItem.AppItem -> AppTile(item.app, dot = item.app.dotKey() in state.dots, iconSize = iconSize, modifier = gestures)
-            is HomeItem.Folder -> FolderTile(item, state.dots, iconSize, gestures)
-            is HomeItem.Shortcut -> ShortcutTile(item, iconSize, gestures)
+            is HomeItem.AppItem -> {
+                AppTile(item.app, dot = item.app.dotKey() in state.dots, iconSize = iconSize, modifier = gestures)
+            }
+
+            is HomeItem.Folder -> {
+                FolderTile(item, state.dots, iconSize, gestures)
+            }
+
+            is HomeItem.Shortcut -> {
+                ShortcutTile(item, iconSize, gestures)
+            }
+
             is HomeItem.Widget -> {
                 WidgetTile(item, cellW * item.cell.spanX, cellH * item.cell.spanY)
                 // In edit mode a transparent layer takes the widget's touches for move/select.
@@ -327,17 +345,17 @@ private fun ItemMenu(
             }
             if (shortcuts.isNotEmpty()) HorizontalDivider()
             if (state.dock.none { it.key == item.app.key }) {
-                MenuEntry(R.string.menu_add_to_dock) {
+                MenuEntry(R.string.menu_add_to_dock, Icons.Rounded.Dock) {
                     onDismiss()
                     callbacks.onAction(HomeAction.AddToDock(item.app))
                 }
             }
-            MenuEntry(R.string.menu_app_info) {
+            MenuEntry(R.string.menu_app_info, Icons.Rounded.Info) {
                 onDismiss()
                 callbacks.onAction(HomeAction.AppInfo(item.app, origin()))
             }
         }
-        MenuEntry(R.string.menu_remove_from_home) {
+        MenuEntry(R.string.menu_remove_from_home, Icons.Rounded.RemoveCircleOutline) {
             onDismiss()
             callbacks.onAction(HomeAction.Remove(item.id))
         }
@@ -347,9 +365,10 @@ private fun ItemMenu(
 @Composable
 private fun MenuEntry(
     label: Int,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+    DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, contentDescription = null) }, onClick = onClick)
 }
 
 /** Selected widget: drag the corner handle to resize in whole cells. */
@@ -431,16 +450,26 @@ fun DragShadow(
             },
     ) {
         when (item) {
-            is HomeItem.AppItem -> AppTile(item.app, dot = false, iconSize = iconSize)
-            is HomeItem.Folder -> FolderTile(item, state.dots, iconSize)
-            is HomeItem.Shortcut -> ShortcutTile(item, iconSize)
-            is HomeItem.Widget ->
+            is HomeItem.AppItem -> {
+                AppTile(item.app, dot = false, iconSize = iconSize)
+            }
+
+            is HomeItem.Folder -> {
+                FolderTile(item, state.dots, iconSize)
+            }
+
+            is HomeItem.Shortcut -> {
+                ShortcutTile(item, iconSize)
+            }
+
+            is HomeItem.Widget -> {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .clip(MaterialTheme.shapes.large)
                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
                 )
+            }
         }
     }
 }
@@ -461,10 +490,11 @@ fun RemoveZone(
             .background(if (active) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = BlinkTheme.tokens.spaceXl, vertical = BlinkTheme.tokens.spaceM),
     ) {
-        Text(
-            stringResource(R.string.menu_remove_from_home),
-            color = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-        )
+        val color = if (active) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Delete, contentDescription = null, tint = color)
+            Text(stringResource(R.string.menu_remove_from_home), color = color, modifier = Modifier.padding(start = 8.dp))
+        }
     }
 }
 

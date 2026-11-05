@@ -1,20 +1,29 @@
 package com.blink.launcher.feature.launcher.home
 
 import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -24,11 +33,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -51,12 +59,37 @@ fun EditToolbar(
         modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        FilledTonalButton(onClick = onWidgets) { Text(stringResource(R.string.edit_widgets)) }
-        FilledTonalButton(onClick = {
-            runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), wallpaperTitle)) }
-        }) { Text(wallpaperTitle) }
-        FilledTonalButton(onClick = onSettings) { Text(stringResource(R.string.edit_settings)) }
-        FilledTonalButton(onClick = onDone) { Text(stringResource(R.string.edit_done)) }
+        ToolbarButton(Icons.Rounded.Widgets, stringResource(R.string.edit_widgets), onWidgets)
+        ToolbarButton(Icons.Rounded.Wallpaper, wallpaperTitle) {
+            runCatching {
+                context.startActivity(
+                    Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), wallpaperTitle),
+                )
+            }
+        }
+        ToolbarButton(Icons.Rounded.Settings, stringResource(R.string.edit_settings), onSettings)
+        ToolbarButton(Icons.Rounded.Check, stringResource(R.string.edit_done), onDone)
+    }
+}
+
+/** Icon over a short label, so four actions fit on a phone-width bar. */
+@Composable
+private fun ToolbarButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            modifier = Modifier.size(52.dp),
+        ) { Icon(icon, contentDescription = label) }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -104,7 +137,11 @@ private fun WidgetRow(
     val px = with(LocalDensity.current) { PREVIEW.roundToPx() }
     val image by produceState<ImageBitmap?>(null, provider) { value = preview(provider, px) }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+        Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClick = onClick,
+            ).padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(PREVIEW).clip(RoundedCornerShape(tokens.radiusS)), contentAlignment = Alignment.Center) {

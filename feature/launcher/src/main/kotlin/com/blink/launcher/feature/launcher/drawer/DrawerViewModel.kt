@@ -10,7 +10,10 @@ import com.blink.launcher.core.data.dock.DockRepository
 import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.data.launch.LaunchUseCase
+import com.blink.launcher.core.data.settingslinks.SettingsLink
+import com.blink.launcher.core.data.settingslinks.SettingsLinks
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
+import com.blink.launcher.core.data.slots.ArcSlotsRepository
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
@@ -22,6 +25,7 @@ import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.model.MessengerHandle
 import com.blink.launcher.core.model.ProfileState
 import com.blink.launcher.core.model.ScriptIndex
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
@@ -36,12 +40,16 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -64,12 +72,12 @@ sealed interface SearchResult {
         val appLabel: String,
     ) : SearchResult
 
-    data class ContactResult(
-        val contact: Contact,
-    ) : SearchResult
-
     data class CallNumber(
         val number: String,
+    ) : SearchResult
+
+    data class SettingResult(
+        val link: SettingsLink,
     ) : SearchResult
 }
 
@@ -87,12 +95,21 @@ data class DrawerUiState(
     val sections: ImmutableList<DrawerSection> = persistentListOf(),
     val workSections: ImmutableList<DrawerSection> = persistentListOf(),
     val work: WorkProfileUi? = null,
+    val privateSections: ImmutableList<DrawerSection> = persistentListOf(),
+    /** Android 15 private space; [WorkProfileUi.paused] means locked. */
+    val privateSpace: WorkProfileUi? = null,
     val dockKeys: ImmutableSet<AppKey> = persistentSetOf(),
     val dockFull: Boolean = false,
     val neverSuggest: ImmutableSet<String> = persistentSetOf(),
     val lastContactActions: ImmutableMap<String, ContactAction> = persistentMapOf(),
     /** Installed messenger apps, for the contact row's messenger button icon. */
     val messengerApps: ImmutableMap<Messenger, AppKey> = persistentMapOf(),
+    /** From the system contacts provider's own search, best first. */
+    val contacts: ImmutableList<Contact> = persistentListOf(),
+    /** Shortcuts of the best-matching app: one tap to a specific screen of it. */
+    val topActions: ImmutableList<AppShortcut> = persistentListOf(),
+    /** The arc's predicted targets, shown above the list and before typing. */
+    val suggestions: ImmutableList<SlotTarget> = persistentListOf(),
 )
 
 sealed interface DrawerAction {
@@ -148,7 +165,20 @@ sealed interface DrawerAction {
         val paused: Boolean,
     ) : DrawerAction
 
+    data class SetPrivateLocked(
+        val locked: Boolean,
+    ) : DrawerAction
+
+    data class OpenSetting(
+        val link: SettingsLink,
+    ) : DrawerAction
+
     /** Tap on a contact row: repeats the last action used for that person (Call by default). */
+    data class LaunchTarget(
+        val target: SlotTarget,
+        val origin: LaunchOrigin?,
+    ) : DrawerAction
+
     data class ContactTap(
         val contact: Contact,
     ) : DrawerAction
@@ -189,7 +219,12 @@ private data class Extras(
 
 private class Index(
     val matcher: SearchMatcher<SearchResult>,
+)
+
+private data class Side(
+    val extras: Extras,
     val contacts: List<Contact>,
+    val suggestions: List<SlotTarget>,
 )
 
 /**
@@ -209,11 +244,13 @@ class DrawerViewModel
         private val workspace: WorkspaceRepository,
         private val overrides: AppOverridesRepository,
         private val launcher: LaunchUseCase,
+        private val settingsLinks: SettingsLinks,
+        private val arcSlots: ArcSlotsRepository,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
 
         private val index =
-            combine(apps.apps, shortcuts.all, contacts.contacts) { appList, shortcutList, contactList ->
+            combine(apps.apps, shortcuts.all) { appList, shortcutList ->
                 val labels = appList.associate { it.key to it.label }
                 val items = ArrayList<SearchItem<SearchResult>>()
                 appList.forEach { items += SearchItem(SearchResult.AppResult(it), it.key.flatten(), it.label) }
@@ -221,20 +258,37 @@ class DrawerViewModel
                     val appLabel = s.appKey?.let(labels::get).orEmpty()
                     items += SearchItem(SearchResult.ShortcutResult(s, appLabel), "s:${s.key.flatten()}", s.shortLabel)
                 }
-                contactList.forEach { c ->
-                    val result = SearchResult.ContactResult(c)
-                    items += SearchItem(result, "c:${c.lookupKey}", c.name)
-                    c.nickname?.let { items += SearchItem(result, "c:${c.lookupKey}", it) }
+                settingsLinks.all.forEach { link ->
+                    val result = SearchResult.SettingResult(link)
+                    items += SearchItem(result, "set:${link.id}", link.label)
+                    link.keywords.forEach { items += SearchItem(result, "set:${link.id}", it) }
                 }
-                Index(SearchMatcher(items), contactList)
+                Index(SearchMatcher(items))
             }.flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, Index(SearchMatcher(emptyList()), emptyList()))
+                .stateIn(viewModelScope, SharingStarted.Eagerly, Index(SearchMatcher(emptyList())))
+
+        /** Contact matches from the provider, re-queried as you type (debounced, latest wins). */
+        @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+        private val contactResults =
+            query
+                .debounce(CONTACT_DEBOUNCE_MS)
+                .mapLatest { q -> contacts.search(q) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
         private val sections =
             apps.apps
-                .map { list -> sectionsOf(list.filter { !it.isWorkProfile }) to sectionsOf(list.filter { it.isWorkProfile }) }
-                .flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf<DrawerSection>() to persistentListOf())
+                .map { list ->
+                    Triple(
+                        sectionsOf(list.filter { !it.isWorkProfile && !it.isPrivate }),
+                        sectionsOf(list.filter { it.isWorkProfile }),
+                        sectionsOf(list.filter { it.isPrivate }),
+                    )
+                }.flowOn(Dispatchers.Default)
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.Eagerly,
+                    Triple(persistentListOf(), persistentListOf(), persistentListOf()),
+                )
 
         private val learning =
             combine(log.recentLaunchCounts(), log.learnedChoices(), ::Learning)
@@ -243,58 +297,164 @@ class DrawerViewModel
         private val extras =
             combine(
                 dock.dock,
-                overrides.overrides.map { o -> o.values.filter { it.neverSuggest }.map { it.appKey }.toSet() },
+                overrides.overrides.map { o ->
+                    o.values
+                        .filter { it.neverSuggest }
+                        .map { it.appKey }
+                        .toSet()
+                },
                 apps.profiles,
                 contacts.lastActions,
                 ::Extras,
             ).stateIn(viewModelScope, SharingStarted.Eagerly, Extras())
 
+        private val side =
+            combine(extras, contactResults, arcSlots.slots) { x, c, s -> Side(x, c, s.items) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList()))
+
         val uiState: StateFlow<DrawerUiState> =
-            combine(query, index, sections, learning, extras) { q, idx, (personal, work), l, x ->
+            combine(query, index, sections, learning, side) { q, idx, (personal, work, private), l, sd ->
+                val x = sd.extras
+                val results = search(q, idx, l)
+                val top = results.firstOrNull() as? SearchResult.AppResult
                 val workProfile = x.profiles.firstOrNull { it.isWork }
+                val privateProfile = x.profiles.firstOrNull { it.isPrivate }
                 val visible = apps.apps.value
                 DrawerUiState(
                     query = q,
-                    results = search(q, idx, l),
+                    results = results,
+                    contacts = if (q.isBlank()) persistentListOf() else sd.contacts.toImmutableList(),
+                    topActions =
+                        top?.let { t ->
+                            shortcuts.all.value
+                                .filter { it.appKey == t.app.key }
+                                .take(MAX_ACTIONS)
+                                .toImmutableList()
+                        }
+                            ?: persistentListOf(),
+                    suggestions = sd.suggestions.toImmutableList(),
                     sections = personal,
                     workSections = work,
                     work = workProfile?.let { WorkProfileUi(it.userSerial, it.paused) },
+                    privateSections = private,
+                    privateSpace = privateProfile?.let { WorkProfileUi(it.userSerial, it.paused) },
                     dockKeys = x.dock.map { it.key }.toImmutableSet(),
                     dockFull = x.dock.size >= DockRepository.MAX_SLOTS,
                     neverSuggest = x.neverSuggest.toImmutableSet(),
                     lastContactActions = x.lastActions.toImmutableMap(),
                     messengerApps =
                         Messenger.entries
-                            .mapNotNull { m -> visible.firstOrNull { it.key.packageName == m.packageName && !it.isWorkProfile }?.let { m to it.key } }
-                            .toMap()
+                            .mapNotNull { m ->
+                                visible
+                                    .firstOrNull {
+                                        it.key.packageName == m.packageName &&
+                                            !it.isWorkProfile
+                                    }?.let { m to it.key }
+                            }.toMap()
                             .toImmutableMap(),
                 )
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerUiState())
 
+        suspend fun contactPhoto(uri: String) = contacts.photo(uri)
+
         fun onAction(action: DrawerAction) {
             when (action) {
-                is DrawerAction.QueryChanged -> query.value = action.text
-                is DrawerAction.Launch -> launch(action.app, action.origin)
-                is DrawerAction.LaunchShortcut -> shortcuts.start(action.shortcut.key, action.origin)
-                DrawerAction.LaunchTopResult -> launchTop()
-                is DrawerAction.AppInfo -> launcher.openAppInfo(action.app.key, action.origin)
-                is DrawerAction.AddToDock -> io { dock.add(action.app.key) }
-                is DrawerAction.RemoveFromDock -> io { dock.remove(action.app.key) }
-                is DrawerAction.AddToHome -> io { workspace.addApp(action.app.key) }
-                is DrawerAction.Rename -> io { overrides.rename(action.app.key, action.label) }
-                is DrawerAction.Hide -> io { overrides.setHidden(action.app.key, true) }
-                is DrawerAction.SetNeverSuggest -> io { overrides.setNeverSuggest(action.app.key, action.never) }
-                is DrawerAction.SetWorkPaused -> uiState.value.work?.let { apps.setWorkPaused(it.serial, action.paused) }
-                is DrawerAction.ContactTap -> contactTap(action.contact)
-                is DrawerAction.ContactCall -> contactCall(action.contact)
-                is DrawerAction.ContactMessage -> contactMessage(action.contact)
-                is DrawerAction.ContactMessenger -> {
-                    if (contacts.openMessenger(action.handle)) contacts.remember(action.contact, ContactAction.Messenger)
+                is DrawerAction.QueryChanged -> {
+                    query.value = action.text
                 }
-                is DrawerAction.CallNumber -> contacts.call(action.number)
-                DrawerAction.SearchWeb -> launcher.searchWeb(query.value.trim())
-                DrawerAction.SearchPlayStore -> launcher.searchPlayStore(query.value.trim())
+
+                is DrawerAction.Launch -> {
+                    launch(action.app, action.origin)
+                }
+
+                is DrawerAction.LaunchShortcut -> {
+                    launcher.launchShortcut(action.shortcut.key, LaunchSource.Search, action.origin)
+                }
+
+                DrawerAction.LaunchTopResult -> {
+                    launchTop()
+                }
+
+                is DrawerAction.AppInfo -> {
+                    launcher.openAppInfo(action.app.key, action.origin)
+                }
+
+                is DrawerAction.AddToDock -> {
+                    io { dock.add(action.app.key) }
+                }
+
+                is DrawerAction.RemoveFromDock -> {
+                    io { dock.remove(action.app.key) }
+                }
+
+                is DrawerAction.AddToHome -> {
+                    io { workspace.addApp(action.app.key) }
+                }
+
+                is DrawerAction.Rename -> {
+                    io { overrides.rename(action.app.key, action.label) }
+                }
+
+                is DrawerAction.Hide -> {
+                    io { overrides.setHidden(action.app.key, true) }
+                }
+
+                is DrawerAction.SetNeverSuggest -> {
+                    io { overrides.setNeverSuggest(action.app.key, action.never) }
+                }
+
+                is DrawerAction.SetWorkPaused -> {
+                    uiState.value.work?.let { apps.setWorkPaused(it.serial, action.paused) }
+                }
+
+                is DrawerAction.SetPrivateLocked -> {
+                    uiState.value.privateSpace?.let { apps.setWorkPaused(it.serial, action.locked) }
+                }
+
+                is DrawerAction.OpenSetting -> {
+                    settingsLinks.open(action.link)
+                }
+
+                is DrawerAction.LaunchTarget -> {
+                    when (val t = action.target) {
+                        is SlotTarget.AppTarget -> launcher.launch(t.app.key, LaunchSource.PredictionRow, action.origin)
+                        is SlotTarget.ShortcutTarget -> launcher.launchShortcut(t.shortcut.key, LaunchSource.PredictionRow, action.origin)
+                    }
+                }
+
+                is DrawerAction.ContactTap -> {
+                    contactTap(action.contact)
+                }
+
+                is DrawerAction.ContactCall -> {
+                    contactCall(action.contact)
+                }
+
+                is DrawerAction.ContactMessage -> {
+                    contactMessage(action.contact)
+                }
+
+                is DrawerAction.ContactMessenger -> {
+                    if (contacts.openMessenger(
+                            action.handle,
+                        )
+                    ) {
+                        contacts.remember(action.contact, ContactAction.Messenger)
+                    }
+                }
+
+                is DrawerAction.CallNumber -> {
+                    contacts.call(action.number)
+                }
+
+                DrawerAction.SearchWeb -> {
+                    launcher.searchWeb(query.value.trim())
+                }
+
+                DrawerAction.SearchPlayStore -> {
+                    launcher.searchPlayStore(query.value.trim())
+                }
             }
         }
 
@@ -311,14 +471,12 @@ class DrawerViewModel
             val looksLikeNumber = digits.length >= MIN_DIGITS && trimmed.all { it.isDigit() || it in PHONE_CHARS }
             if (looksLikeNumber) out += SearchResult.CallNumber(trimmed)
             out +=
-                idx.matcher.search(trimmed, learned = l.choices[normalized].orEmpty(), prior = { prior(l, it) }).distinct()
-            if (looksLikeNumber) {
-                idx.contacts
-                    .filter { c -> c.phones.any { it.filter(Char::isDigit).contains(digits) } }
-                    .map { SearchResult.ContactResult(it) }
-                    .filter { it !in out }
-                    .forEach { out += it }
-            }
+                idx.matcher
+                    .search(
+                        trimmed,
+                        learned = l.choices[normalized].orEmpty(),
+                        prior = { prior(l, it) },
+                    ).distinct()
             return out.take(MAX_RESULTS).toImmutableList()
         }
 
@@ -335,20 +493,46 @@ class DrawerViewModel
         private fun launchTop() {
             val state = uiState.value
             when (val top = state.results.firstOrNull()) {
-                is SearchResult.AppResult -> launch(top.app, origin = null)
-                is SearchResult.ShortcutResult -> shortcuts.start(top.shortcut.key, null)
-                is SearchResult.ContactResult -> contactTap(top.contact)
-                is SearchResult.CallNumber -> contacts.call(top.number)
-                null -> if (state.query.isNotBlank()) launcher.searchWeb(state.query.trim())
+                is SearchResult.AppResult -> {
+                    launch(top.app, origin = null)
+                }
+
+                is SearchResult.ShortcutResult -> {
+                    launcher.launchShortcut(top.shortcut.key, LaunchSource.Search)
+                }
+
+                is SearchResult.SettingResult -> {
+                    settingsLinks.open(top.link)
+                }
+
+                is SearchResult.CallNumber -> {
+                    contacts.call(top.number)
+                }
+
+                null -> {
+                    val contact = state.contacts.firstOrNull()
+                    when {
+                        contact != null -> contactTap(contact)
+                        state.query.isNotBlank() -> launcher.searchWeb(state.query.trim())
+                    }
+                }
             }
         }
 
         private fun contactTap(contact: Contact) {
             when (uiState.value.lastContactActions[contact.lookupKey]) {
-                ContactAction.Message -> contactMessage(contact)
-                ContactAction.Messenger ->
-                    contact.messengers.firstOrNull()?.let { onAction(DrawerAction.ContactMessenger(contact, it)) } ?: contactCall(contact)
-                else -> contactCall(contact)
+                ContactAction.Message -> {
+                    contactMessage(contact)
+                }
+
+                ContactAction.Messenger -> {
+                    contact.messengers.firstOrNull()?.let { onAction(DrawerAction.ContactMessenger(contact, it)) }
+                        ?: contactCall(contact)
+                }
+
+                else -> {
+                    contactCall(contact)
+                }
             }
         }
 
@@ -380,6 +564,8 @@ class DrawerViewModel
             const val MIN_DIGITS = 3
             const val PHONE_CHARS = "+-() "
             const val NON_APP_PRIOR = -0.5
+            const val MAX_ACTIONS = 4
+            const val CONTACT_DEBOUNCE_MS = 60L
         }
     }
 

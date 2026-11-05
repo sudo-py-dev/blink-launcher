@@ -14,10 +14,11 @@ import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.onboarding.OnboardingScreen
 import com.blink.launcher.feature.launcher.settings.SettingsScreen
 import com.blink.launcher.feature.launcher.settings.SettingsViewModel
+import com.blink.launcher.feature.launcher.settings.StatsScreen
 import kotlinx.coroutines.flow.Flow
 
 /** The three surfaces: home (with drawer/search), settings, onboarding. No navigation library. */
-private enum class Surface { Home, Settings }
+private enum class Surface { Home, Settings, Stats }
 
 @Composable
 fun BlinkApp(
@@ -31,11 +32,26 @@ fun BlinkApp(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { surface = Surface.Home }
     LaunchedEffect(homeEvents) { homeEvents.collect { surface = Surface.Home } }
 
-    BlinkTheme(mode = current.themeMode) {
+    BlinkTheme(mode = current.themeMode, palette = current.palette) {
         when {
-            !current.onboardingDone -> OnboardingScreen(settingsViewModel)
-            surface == Surface.Settings -> SettingsScreen(settingsViewModel) { surface = Surface.Home }
-            else -> LauncherRoute(homeEvents = homeEvents, onOpenSettings = { surface = Surface.Settings })
+            !current.onboardingDone -> {
+                OnboardingScreen(settingsViewModel)
+            }
+
+            surface == Surface.Settings -> {
+                SettingsScreen(settingsViewModel, onBack = { surface = Surface.Home }, onOpenStats = {
+                    surface =
+                        Surface.Stats
+                })
+            }
+
+            surface == Surface.Stats -> {
+                StatsScreen(settingsViewModel) { surface = Surface.Settings }
+            }
+
+            else -> {
+                LauncherRoute(homeEvents = homeEvents, onOpenSettings = { surface = Surface.Settings })
+            }
         }
     }
 }

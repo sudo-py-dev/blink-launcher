@@ -101,7 +101,9 @@ data class WidgetProvider(
 data class ProfileState(
     val userSerial: Long,
     val isWork: Boolean,
+    /** Paused work profile, or locked private space. */
     val paused: Boolean,
+    val isPrivate: Boolean = false,
 )
 
 /** Pure grid arithmetic shared by placement, drag and resize. */

@@ -6,7 +6,18 @@ import kotlin.test.assertNull
 
 class SearchMatcherTest {
     private val labels =
-        listOf("WhatsApp", "Google Maps", "Gmail", "Maps.me", "Spotify", "Settings", "Calculator", "וויז", "מצלמה", "YouTube")
+        listOf(
+            "WhatsApp",
+            "Google Maps",
+            "Gmail",
+            "Maps.me",
+            "Spotify",
+            "Settings",
+            "Calculator",
+            "וויז",
+            "מצלמה",
+            "YouTube",
+        )
     private val matcher = SearchMatcher(labels.map { SearchItem(it, it, it) })
 
     private fun top(
@@ -47,6 +58,17 @@ class SearchMatcherTest {
     @Test fun priorBreaksTies() {
         val ranked = matcher.search("g", prior = { if (it == "Gmail") 1.0 else 0.0 })
         assertEquals("Gmail", ranked.first())
+    }
+
+    @Test fun hebrewPhoneticFindsLatinLabels() {
+        assertEquals("Spotify", top("ספוטיפיי"))
+        assertEquals("WhatsApp", top("וואטסאפ"))
+        assertEquals("YouTube", top("יוטיוב"))
+    }
+
+    @Test fun phoneticSkeletons() {
+        assertEquals(Phonetic.latinSkeleton("spotify"), Phonetic.hebrewSkeleton("ספוטיפי"))
+        assertEquals("", Phonetic.latinSkeleton("אבג"))
     }
 
     @Test fun blankQuery() = assertEquals(emptyList(), matcher.search("  "))

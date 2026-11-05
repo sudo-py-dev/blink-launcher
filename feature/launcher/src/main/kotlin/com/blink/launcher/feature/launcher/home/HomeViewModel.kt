@@ -18,8 +18,10 @@ import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
 import com.blink.launcher.core.data.slots.ArcSlots
 import com.blink.launcher.core.data.slots.ArcSlotsRepository
+import com.blink.launcher.core.data.state.AppStateRepository
 import com.blink.launcher.core.data.system.HomeRoleRepository
 import com.blink.launcher.core.data.system.SystemShade
+import com.blink.launcher.core.data.usage.UsageImporter
 import com.blink.launcher.core.data.widgets.WidgetHostRepository
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
@@ -27,6 +29,7 @@ import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.model.WidgetProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -51,12 +54,16 @@ data class HomeUiState(
     val canRequestDefaultHome: Boolean = false,
     val dock: ImmutableList<App> = persistentListOf(),
     /** Blink arc slots, easiest-to-reach first. Changes only between home visits. */
-    val slots: ImmutableList<App> = persistentListOf(),
+    val slots: ImmutableList<SlotTarget> = persistentListOf(),
     val pinnedSlots: ImmutableSet<Int> = persistentSetOf(),
     val items: ImmutableList<HomeItem> = persistentListOf(),
     val settings: BlinkSettings = BlinkSettings(),
     /** "package#serial" keys with a notification dot (empty when dots are off). */
     val dots: ImmutableSet<String> = persistentSetOf(),
+    /** First 3 days, until the arc is used once: a gentle "press and hold" hint. */
+    val showArcHint: Boolean = false,
+    /** Once, 7 days in, if usage access was never granted. */
+    val showUsageReask: Boolean = false,
 ) {
     val pageCount: Int get() = (items.maxOfOrNull { it.cell.page } ?: 0) + 1
 }
@@ -130,7 +137,17 @@ sealed interface HomeAction {
 
     data class TogglePin(
         val slot: Int,
-        val app: App,
+        val target: SlotTarget,
+    ) : HomeAction
+
+    data class LaunchTarget(
+        val target: SlotTarget,
+        val origin: LaunchOrigin?,
+        val source: LaunchSource,
+    ) : HomeAction
+
+    data class UsageReaskAnswered(
+        val openSettings: Boolean,
     ) : HomeAction
 }
 
@@ -167,6 +184,8 @@ class HomeViewModel
         private val shortcuts: ShortcutsRepository,
         private val widgets: WidgetHostRepository,
         private val overrides: AppOverridesRepository,
+        private val appState: AppStateRepository,
+        private val usage: UsageImporter,
         settings: SettingsRepository,
         dots: NotificationDotsRepository,
         val icons: IconCache,
@@ -175,13 +194,28 @@ class HomeViewModel
 
         private val base =
             combine(role, dock.dock, arcSlots.slots, workspace.items) { r, d, s: ArcSlots, items ->
-                HomeUiState(r.isDefault, r.canRequest, d, s.apps, s.pinned, items)
+                HomeUiState(r.isDefault, r.canRequest, d, s.items, s.pinned, items)
             }
 
+        private val usageGranted = MutableStateFlow(usage.hasAccess())
+
         val uiState: StateFlow<HomeUiState> =
-            combine(base, settings.settings, dots.dots) { state, s, d ->
-                state.copy(settings = s, dots = if (s.notificationDots) d.toImmutableSet() else persistentSetOf())
+            combine(base, settings.settings, dots.dots, appState.state, usageGranted) { state, s, d, app, granted ->
+                val now = System.currentTimeMillis()
+                val age = if (app.firstRunAt == 0L) 0L else now - app.firstRunAt
+                state.copy(
+                    settings = s,
+                    dots = if (s.notificationDots) d.toImmutableSet() else persistentSetOf(),
+                    showArcHint = !app.arcUsed && age < HINT_DAYS_MS,
+                    showUsageReask = !granted && !app.usageReasked && age >= REASK_DAYS_MS,
+                )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
+
+        init {
+            viewModelScope.launch { appState.ensureFirstRun(System.currentTimeMillis()) }
+        }
+
+        fun usageAccessIntent(): Intent = usage.accessIntent()
 
         private val _launchRequests = Channel<Intent>(Channel.BUFFERED)
 
@@ -196,25 +230,93 @@ class HomeViewModel
             when (action) {
                 HomeAction.Resumed -> {
                     launcher.onHomeVisible()
+                    usageGranted.value = usage.hasAccess()
                     arcSlots.recompute()
                     role.value = RoleState(homeRole.isDefaultHome(), homeRole.requestDefaultHomeIntent() != null)
                 }
-                HomeAction.SetAsDefaultHomeClicked -> homeRole.requestDefaultHomeIntent()?.let(_launchRequests::trySend)
-                is HomeAction.Launch -> launcher.launch(action.app.key, action.source, action.origin)
-                is HomeAction.LaunchShortcut -> shortcuts.start(action.shortcut.key, action.origin)
-                is HomeAction.AppInfo -> launcher.openAppInfo(action.app.key, action.origin)
-                is HomeAction.AddToDock -> io { dock.add(action.app.key) }
-                is HomeAction.RemoveFromDock -> io { dock.remove(action.app.key) }
-                is HomeAction.Move -> io { workspace.move(action.id, action.page, action.x, action.y) }
-                is HomeAction.DropOnto -> io { workspace.dropOnto(action.draggedId, action.targetId, action.folderTitle) }
-                is HomeAction.Remove -> io { workspace.remove(action.id)?.let(widgets::delete) }
-                is HomeAction.RenameFolder -> io { workspace.renameFolder(action.id, action.title) }
-                is HomeAction.RemoveFromFolder -> io { workspace.removeFromFolder(action.entryId) }
-                is HomeAction.Resize -> io { workspace.resize(action.id, action.spanX, action.spanY) }
-                is HomeAction.AddWidget -> startAddWidget(action.provider, action.page)
-                is HomeAction.TogglePin -> io {
-                    overrides.togglePin(action.slot, action.app.key, currentlyPinned = action.slot in uiState.value.pinnedSlots)
-                    arcSlots.recompute()
+
+                HomeAction.SetAsDefaultHomeClicked -> {
+                    homeRole.requestDefaultHomeIntent()?.let(_launchRequests::trySend)
+                }
+
+                is HomeAction.Launch -> {
+                    launcher.launch(action.app.key, action.source, action.origin)
+                }
+
+                is HomeAction.LaunchShortcut -> {
+                    launcher.launchShortcut(action.shortcut.key, LaunchSource.Shortcut, action.origin)
+                }
+
+                is HomeAction.LaunchTarget -> {
+                    when (val t = action.target) {
+                        is SlotTarget.AppTarget -> {
+                            launcher.launch(t.app.key, action.source, action.origin)
+                        }
+
+                        is SlotTarget.ShortcutTarget -> {
+                            launcher.launchShortcut(
+                                t.shortcut.key,
+                                action.source,
+                                action.origin,
+                            )
+                        }
+                    }
+                }
+
+                is HomeAction.UsageReaskAnswered -> {
+                    io { appState.update { it.copy(usageReasked = true) } }
+                }
+
+                is HomeAction.AppInfo -> {
+                    launcher.openAppInfo(action.app.key, action.origin)
+                }
+
+                is HomeAction.AddToDock -> {
+                    io { dock.add(action.app.key) }
+                }
+
+                is HomeAction.RemoveFromDock -> {
+                    io { dock.remove(action.app.key) }
+                }
+
+                is HomeAction.Move -> {
+                    io { workspace.move(action.id, action.page, action.x, action.y) }
+                }
+
+                is HomeAction.DropOnto -> {
+                    io { workspace.dropOnto(action.draggedId, action.targetId, action.folderTitle) }
+                }
+
+                is HomeAction.Remove -> {
+                    io { workspace.remove(action.id)?.let(widgets::delete) }
+                }
+
+                is HomeAction.RenameFolder -> {
+                    io { workspace.renameFolder(action.id, action.title) }
+                }
+
+                is HomeAction.RemoveFromFolder -> {
+                    io { workspace.removeFromFolder(action.entryId) }
+                }
+
+                is HomeAction.Resize -> {
+                    io { workspace.resize(action.id, action.spanX, action.spanY) }
+                }
+
+                is HomeAction.AddWidget -> {
+                    startAddWidget(action.provider, action.page)
+                }
+
+                is HomeAction.TogglePin -> {
+                    io {
+                        overrides.togglePin(
+                            action.slot,
+                            action.target.id,
+                            currentlyPinned =
+                                action.slot in uiState.value.pinnedSlots,
+                        )
+                        arcSlots.recompute()
+                    }
                 }
             }
         }
@@ -299,6 +401,15 @@ class HomeViewModel
         private fun cancelPending() {
             pendingWidget?.let { widgets.delete(it.appWidgetId) }
             pendingWidget = null
+        }
+
+        private companion object {
+            val HINT_DAYS_MS =
+                java.util.concurrent.TimeUnit.DAYS
+                    .toMillis(3)
+            val REASK_DAYS_MS =
+                java.util.concurrent.TimeUnit.DAYS
+                    .toMillis(7)
         }
 
         private fun io(block: suspend () -> Unit) {

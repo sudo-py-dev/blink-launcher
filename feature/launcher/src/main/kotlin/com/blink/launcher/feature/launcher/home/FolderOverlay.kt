@@ -22,9 +22,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -63,7 +67,9 @@ fun FolderOverlay(
 ) {
     var title by remember(folder.id) { mutableStateOf(folder.title) }
     val scale = remember { Animatable(FROM_SCALE) }
-    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium))
+    }
 
     fun close() {
         if (title.isNotBlank() && title != folder.title) onAction(HomeAction.RenameFolder(folder.id, title))
@@ -75,7 +81,11 @@ fun FolderOverlay(
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ::close),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = ::close,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Card(
@@ -95,7 +105,10 @@ fun FolderOverlay(
                     singleLine = true,
                     textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (title.isNotBlank()) onAction(HomeAction.RenameFolder(folder.id, title)) }),
+                    keyboardActions =
+                        KeyboardActions(onDone = {
+                            if (title.isNotBlank()) onAction(HomeAction.RenameFolder(folder.id, title))
+                        }),
                     colors =
                         TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -136,14 +149,22 @@ private fun FolderApp(
                     },
                 ),
         ) {
-            AppTile(entry.app, dot = "${entry.app.key.packageName}#${entry.app.key.userSerial}" in dots, iconSize = BlinkTheme.tokens.iconM)
+            AppTile(
+                entry.app,
+                dot = "${entry.app.key.packageName}#${entry.app.key.userSerial}" in dots,
+                iconSize = BlinkTheme.tokens.iconM,
+            )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.menu_remove_from_folder)) }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.menu_remove_from_folder)) }, leadingIcon = {
+                Icon(Icons.Rounded.FolderOff, contentDescription = null)
+            }, onClick = {
                 menuOpen = false
                 onAction(HomeAction.RemoveFromFolder(entry.id))
             })
-            DropdownMenuItem(text = { Text(stringResource(R.string.menu_app_info)) }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.menu_app_info)) }, leadingIcon = {
+                Icon(Icons.Rounded.Info, contentDescription = null)
+            }, onClick = {
                 menuOpen = false
                 onAction(HomeAction.AppInfo(entry.app, tracker.origin()))
             })

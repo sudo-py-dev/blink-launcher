@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,16 +38,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
-import androidx.compose.ui.res.stringResource
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.common.ShortcutIcon
 import kotlin.math.roundToInt
 
 /** Draws the arc slots, or the letter rail with its app column, for an active [ArcGestureState]. */
@@ -69,8 +75,8 @@ private fun Slots(
     state.slots.forEachIndexed { i, app ->
         val center = state.slotCenters.getOrNull(i) ?: return@forEachIndexed
         // Scale in from the touch point, staggered by 15 ms; the slot under the finger grows 15%.
-        val appear = remember(app.key) { Animatable(0f) }
-        LaunchedEffect(app.key) { appear.animateTo(1f, tween(durationMillis = 120, delayMillis = 15 * i)) }
+        val appear = remember(app.id) { Animatable(0f) }
+        LaunchedEffect(app.id) { appear.animateTo(1f, tween(durationMillis = 120, delayMillis = 15 * i)) }
         val grow by animateFloatAsState(
             if (state.highlighted == i) 1.15f else 1f,
             spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
@@ -88,7 +94,7 @@ private fun Slots(
                     alpha = appear.value
                 },
         ) {
-            AppIcon(app.key, slotSize)
+            TargetIcon(app, slotSize)
         }
     }
     PinBadge(state, g)
@@ -102,6 +108,27 @@ private fun Slots(
             modifier = Modifier.fillMaxWidth().absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** An app's icon, or a shortcut's icon with its app's icon as a small badge. */
+@Composable
+fun TargetIcon(
+    target: SlotTarget,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    when (target) {
+        is SlotTarget.AppTarget -> {
+            AppIcon(target.app.key, size, modifier)
+        }
+
+        is SlotTarget.ShortcutTarget -> {
+            Box(modifier) {
+                ShortcutIcon(target.shortcut.key, size)
+                target.shortcut.appKey?.let { AppIcon(it, size / 2.6f, Modifier.align(Alignment.BottomEnd)) }
+            }
+        }
     }
 }
 
@@ -122,10 +149,10 @@ private fun PinBadge(
             .background(if (state.pinBadgeHot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            stringResource(if (pinned) R.string.arc_unpin else R.string.arc_pin),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (state.pinBadgeHot) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+        Icon(
+            if (pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+            contentDescription = stringResource(if (pinned) R.string.arc_unpin else R.string.arc_pin),
+            tint = if (state.pinBadgeHot) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
 }

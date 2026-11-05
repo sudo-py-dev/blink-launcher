@@ -5,6 +5,7 @@ import com.blink.launcher.core.data.db.LaunchEventEntity
 import com.blink.launcher.core.data.db.QueryChoiceDao
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.prediction.LaunchContext
 import com.blink.launcher.core.prediction.LaunchRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,7 +29,9 @@ class LaunchLogRepository
         /** The last 28 days of launches, oldest first: the prediction engine's training data. */
         suspend fun history(): List<LaunchRecord> {
             val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(FREQUENCY_WINDOW_DAYS)
-            return launches.historySince(since).map { LaunchRecord(it.appKey, it.timestamp) }
+            return launches.historySince(since).map {
+                LaunchRecord(it.appKey, it.timestamp, LaunchContext(it.headset, it.charging))
+            }
         }
 
         /** typed query → (flattened app key → times chosen). */
@@ -43,10 +46,29 @@ class LaunchLogRepository
             source: LaunchSource,
             timeToLaunchMs: Long?,
             normalizedQuery: String?,
+            context: LaunchContext = LaunchContext(),
+        ) = recordId(key.flatten(), source, timeToLaunchMs, normalizedQuery, context)
+
+        /** [id] is a flattened AppKey or "s:" + a flattened ShortcutKey. */
+        suspend fun recordId(
+            id: String,
+            source: LaunchSource,
+            timeToLaunchMs: Long?,
+            normalizedQuery: String?,
+            context: LaunchContext,
         ) {
             val now = System.currentTimeMillis()
-            launches.insert(LaunchEventEntity(appKey = key.flatten(), source = source.name, timestamp = now, timeToLaunchMs = timeToLaunchMs))
-            if (!normalizedQuery.isNullOrEmpty()) choices.increment(normalizedQuery, key.flatten(), now)
+            launches.insert(
+                LaunchEventEntity(
+                    appKey = id,
+                    source = source.name,
+                    timestamp = now,
+                    timeToLaunchMs = timeToLaunchMs,
+                    headset = context.headset,
+                    charging = context.charging,
+                ),
+            )
+            if (!normalizedQuery.isNullOrEmpty()) choices.increment(normalizedQuery, id, now)
         }
 
         private companion object {

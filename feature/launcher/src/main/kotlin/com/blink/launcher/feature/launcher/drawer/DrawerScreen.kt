@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher.drawer
 
 import android.text.BidiFormatter
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -10,11 +11,14 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,13 +29,39 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Dock
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shop
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -41,10 +71,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,18 +88,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.Contact
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
+import com.blink.launcher.core.ui.GoogleColors
 import com.blink.launcher.feature.launcher.R
+import com.blink.launcher.feature.launcher.arc.TargetIcon
 import com.blink.launcher.feature.launcher.common.AppIcon
 import com.blink.launcher.feature.launcher.common.ShortcutIcon
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
@@ -74,7 +117,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 
 /**
- * The drawer/search sheet: results above, the search box at the bottom for one-hand reach.
+ * The drawer/search sheet, Google style: a rounded sheet, results grouped in cards with the best
+ * match right above a pill search bar at the bottom, for one-hand reach.
  * [handleModifier] makes the search bar a drag handle for closing the sheet.
  */
 @Suppress("ModifierParameter") // Two modifiers on purpose: the sheet's, and the search bar's drag handle.
@@ -87,16 +131,27 @@ fun DrawerScreen(
     onAction: (DrawerAction) -> Unit,
     handleModifier: Modifier,
     modifier: Modifier = Modifier,
+    loadPhoto: suspend (String) -> ImageBitmap? = { null },
 ) {
     var renaming by remember { mutableStateOf<App?>(null) }
     val menu = AppMenuHandler(state, onAction) { renaming = it }
-    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface.copy(alpha = SHEET_ALPHA)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Surface(
+        modifier = modifier.statusBarsPadding().padding(top = BlinkTheme.tokens.spaceS),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SHEET_ALPHA),
+        // A translucent color has no matching "on" color, so text would default to black in dark mode.
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            DragHandle()
             Box(Modifier.weight(1f)) {
-                when {
-                    query.isBlank() -> AllApps(state, menu, onAction)
-                    state.results.isEmpty() -> NoResults(query, onAction)
-                    else -> Results(state, menu, onAction)
+                if (query.isBlank()) {
+                    Column(Modifier.fillMaxSize()) {
+                        Suggestions(state.suggestions, onAction)
+                        AllApps(state, menu, onAction)
+                    }
+                } else {
+                    Results(state, query, menu, onAction, loadPhoto)
                 }
             }
             SearchBar(
@@ -108,7 +163,9 @@ fun DrawerScreen(
             )
         }
     }
-    renaming?.let { app -> RenameDialog(app, onDismiss = { renaming = null }) { onAction(DrawerAction.Rename(app, it)) } }
+    renaming?.let { app ->
+        RenameDialog(app, onDismiss = { renaming = null }) { onAction(DrawerAction.Rename(app, it)) }
+    }
 }
 
 /** Shared long-press menu wiring for app rows. */
@@ -119,6 +176,19 @@ private class AppMenuHandler(
 )
 
 @Composable
+private fun DragHandle() {
+    Box(Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(width = 32.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        )
+    }
+}
+
+/** Filled pill search bar, Google style: no outline, search icon in the primary color. */
+@Composable
 private fun SearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
@@ -127,51 +197,274 @@ private fun SearchBar(
     modifier: Modifier,
 ) {
     val tokens = BlinkTheme.tokens
-    OutlinedTextField(
+    TextField(
         value = query,
         onValueChange = onQueryChange,
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
+                .height(56.dp)
                 .focusRequester(focusRequester),
         placeholder = { Text(stringResource(R.string.drawer_search_hint)) },
+        leadingIcon = {
+            Icon(
+                Icons.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
+                }
+            }
+        },
         singleLine = true,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = CircleShape,
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onSubmit() }),
     )
 }
 
-/** Best match sits right above the search box, where the thumb already is. */
+/** A rounded group of results with an optional small title. */
 @Composable
-private fun Results(
-    state: DrawerUiState,
-    menu: AppMenuHandler,
+private fun ResultCard(
+    title: Int?,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier =
+            Modifier.fillMaxWidth().padding(
+                horizontal = BlinkTheme.tokens.spaceM,
+                vertical = BlinkTheme.tokens.spaceXs,
+            ),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(vertical = BlinkTheme.tokens.spaceS)) {
+            if (title != null) {
+                Text(
+                    stringResource(title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier =
+                        Modifier.padding(
+                            horizontal = BlinkTheme.tokens.spaceL,
+                            vertical = BlinkTheme.tokens.spaceXs,
+                        ),
+                )
+            }
+            content()
+        }
+    }
+}
+
+/** The arc's predictions as a row before you type: often the app is already there. */
+@Composable
+private fun Suggestions(
+    targets: ImmutableList<SlotTarget>,
     onAction: (DrawerAction) -> Unit,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-        items(state.results, key = ::resultKey) { result ->
-            when (result) {
-                is SearchResult.AppResult -> AppRow(result.app, menu)
-                is SearchResult.ShortcutResult -> ShortcutRow(result, onAction)
-                is SearchResult.ContactResult -> ContactRow(result.contact, state, onAction)
-                is SearchResult.CallNumber ->
-                    ActionRow(stringResource(R.string.search_call_number, BidiFormatter.getInstance().unicodeWrap(result.number))) {
-                        onAction(DrawerAction.CallNumber(result.number))
-                    }
+    if (targets.isEmpty()) return
+    ResultCard(R.string.drawer_suggested) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceS),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            targets.forEach { target ->
+                key(target.id) { IconTile(target) { origin -> onAction(DrawerAction.LaunchTarget(target, origin)) } }
             }
         }
     }
 }
 
-private fun resultKey(result: SearchResult): String =
-    when (result) {
-        is SearchResult.AppResult -> "a:" + result.app.key.flatten()
-        is SearchResult.ShortcutResult -> "s:" + result.shortcut.key.flatten()
-        is SearchResult.ContactResult -> "c:" + result.contact.lookupKey
-        is SearchResult.CallNumber -> "n:" + result.number
+/** Icon over a one-line label, for the suggestions and the apps grid. */
+@Composable
+private fun IconTile(
+    target: SlotTarget,
+    onClick: (com.blink.launcher.core.data.launch.LaunchOrigin?) -> Unit,
+) {
+    val tracker = rememberLaunchOriginTracker()
+    Column(
+        Modifier
+            .width(TILE_WIDTH)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable { onClick(tracker.origin()) }
+            .padding(vertical = BlinkTheme.tokens.spaceS),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TargetIcon(target, BlinkTheme.tokens.iconM, Modifier.trackLaunchOrigin(tracker))
+        Text(
+            target.label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
+        )
     }
+}
+
+/**
+ * Results in cards; with reverse layout the first card (the best match) sits right above the
+ * search bar, where the thumb already is.
+ */
+@Composable
+private fun Results(
+    state: DrawerUiState,
+    query: String,
+    menu: AppMenuHandler,
+    onAction: (DrawerAction) -> Unit,
+    loadPhoto: suspend (String) -> ImageBitmap?,
+) {
+    val results = state.results
+    val best = results.firstOrNull()
+    val apps = results.filterIsInstance<SearchResult.AppResult>().filter { it != best }
+    val shortcuts = results.filterIsInstance<SearchResult.ShortcutResult>().filter { it != best }
+    val settings = results.filterIsInstance<SearchResult.SettingResult>().filter { it != best }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        reverseLayout = true,
+        contentPadding = PaddingValues(vertical = BlinkTheme.tokens.spaceS),
+    ) {
+        if (best != null) item(key = "best") { BestMatch(best, state, menu, onAction) }
+        if (apps.isNotEmpty()) {
+            item(key = "apps") {
+                ResultCard(R.string.search_section_apps) {
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceS),
+                        horizontalArrangement = Arrangement.Start,
+                    ) {
+                        apps.take(MAX_APP_TILES).forEach { r ->
+                            key(r.app.key) {
+                                IconTile(
+                                    SlotTarget.AppTarget(r.app),
+                                ) { origin -> onAction(DrawerAction.Launch(r.app, origin)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (state.contacts.isNotEmpty()) {
+            item(key = "contacts") {
+                ResultCard(R.string.search_section_contacts) {
+                    state.contacts.forEach { c -> key(c.lookupKey) { ContactRow(c, state, onAction, loadPhoto) } }
+                }
+            }
+        }
+        if (shortcuts.isNotEmpty()) {
+            item(key = "shortcuts") {
+                ResultCard(R.string.search_section_shortcuts) {
+                    shortcuts.forEach { s ->
+                        key(s.shortcut.key) { ShortcutRow(s, onAction) }
+                    }
+                }
+            }
+        }
+        if (settings.isNotEmpty()) {
+            item(key = "settings") {
+                ResultCard(R.string.search_section_settings) {
+                    settings.forEach { s ->
+                        key(s.link.id) {
+                            ActionRow(
+                                s.link.label,
+                                Icons.Rounded.Settings,
+                                GoogleColors.Blue,
+                            ) { onAction(DrawerAction.OpenSetting(s.link)) }
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "web") { WebActions(query, onAction) }
+    }
+}
+
+/** The top result, large, with the app's own shortcuts as one-tap chips. */
+@Composable
+private fun BestMatch(
+    best: SearchResult,
+    state: DrawerUiState,
+    menu: AppMenuHandler,
+    onAction: (DrawerAction) -> Unit,
+) {
+    ResultCard(null) {
+        when (best) {
+            is SearchResult.AppResult -> {
+                AppRow(best.app, menu, large = true)
+                if (state.topActions.isNotEmpty()) {
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL),
+                        horizontalArrangement = Arrangement.spacedBy(BlinkTheme.tokens.spaceS),
+                    ) {
+                        state.topActions.forEach { action -> key(action.key) { ActionChip(action, onAction) } }
+                    }
+                }
+            }
+
+            is SearchResult.ShortcutResult -> {
+                ShortcutRow(best, onAction)
+            }
+
+            is SearchResult.SettingResult -> {
+                ActionRow(
+                    best.link.label,
+                    Icons.Rounded.Settings,
+                    GoogleColors.Blue,
+                ) { onAction(DrawerAction.OpenSetting(best.link)) }
+            }
+
+            is SearchResult.CallNumber -> {
+                ActionRow(
+                    stringResource(R.string.search_call_number, BidiFormatter.getInstance().unicodeWrap(best.number)),
+                    Icons.Rounded.Call,
+                    GoogleColors.Green,
+                ) { onAction(DrawerAction.CallNumber(best.number)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionChip(
+    shortcut: AppShortcut,
+    onAction: (DrawerAction) -> Unit,
+) {
+    val tracker = rememberLaunchOriginTracker()
+    AssistChip(
+        onClick = { onAction(DrawerAction.LaunchShortcut(shortcut, tracker.origin())) },
+        label = { Text(shortcut.shortLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { ShortcutIcon(shortcut.key, AssistChipDefaults.IconSize, Modifier.trackLaunchOrigin(tracker)) },
+        shape = CircleShape,
+    )
+}
+
+@Composable
+private fun WebActions(
+    query: String,
+    onAction: (DrawerAction) -> Unit,
+) {
+    val wrapped = remember(query) { BidiFormatter.getInstance().unicodeWrap(query.trim()) }
+    ResultCard(null) {
+        ActionRow(stringResource(R.string.drawer_search_web, wrapped), Icons.Rounded.TravelExplore, GoogleColors.Blue) {
+            onAction(DrawerAction.SearchWeb)
+        }
+        ActionRow(stringResource(R.string.drawer_search_play, wrapped), Icons.Rounded.Shop, GoogleColors.Green) {
+            onAction(DrawerAction.SearchPlayStore)
+        }
+    }
+}
 
 @Composable
 private fun ShortcutRow(
@@ -183,53 +476,74 @@ private fun ShortcutRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = tokens.spaceS)
+            .clip(MaterialTheme.shapes.medium)
             .clickable { onAction(DrawerAction.LaunchShortcut(result.shortcut, tracker.origin())) }
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShortcutIcon(result.shortcut.key, tokens.iconS, Modifier.trackLaunchOrigin(tracker))
         Spacer(Modifier.width(tokens.spaceM))
         Column {
-            Text(result.shortcut.shortLabel, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                result.shortcut.shortLabel,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (result.appLabel.isNotEmpty()) {
-                Text(result.appLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    result.appLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
-/** Contact: tap repeats the last action for that person; chips for call, message and messenger. */
+/** Contact: photo or a colored initial, tap repeats the last action; call, SMS and messenger buttons. */
 @Composable
 private fun ContactRow(
     contact: Contact,
     state: DrawerUiState,
     onAction: (DrawerAction) -> Unit,
+    loadPhoto: suspend (String) -> ImageBitmap?,
 ) {
     val tokens = BlinkTheme.tokens
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = tokens.spaceS)
+            .clip(MaterialTheme.shapes.medium)
             .clickable { onAction(DrawerAction.ContactTap(contact)) }
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(tokens.iconS).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(contact.name.take(1).uppercase(), color = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
+        ContactAvatar(contact, loadPhoto)
         Spacer(Modifier.width(tokens.spaceM))
         Column(Modifier.weight(1f)) {
-            Text(contact.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                contact.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             contact.phones.firstOrNull()?.let {
-                Text(BidiFormatter.getInstance().unicodeWrap(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    BidiFormatter.getInstance().unicodeWrap(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         if (contact.phones.isNotEmpty()) {
-            AssistChip(onClick = { onAction(DrawerAction.ContactCall(contact)) }, label = { Text(stringResource(R.string.contact_call)) })
-            Spacer(Modifier.width(tokens.spaceXs))
-            AssistChip(onClick = { onAction(DrawerAction.ContactMessage(contact)) }, label = { Text(stringResource(R.string.contact_message)) })
+            FilledTonalIconButton(onClick = { onAction(DrawerAction.ContactCall(contact)) }) {
+                Icon(Icons.Rounded.Call, contentDescription = stringResource(R.string.contact_call))
+            }
+            FilledTonalIconButton(onClick = { onAction(DrawerAction.ContactMessage(contact)) }) {
+                Icon(Icons.Rounded.Sms, contentDescription = stringResource(R.string.contact_message))
+            }
         }
         contact.messengers.firstOrNull()?.let { handle ->
             val appKey = state.messengerApps[handle.messenger]
@@ -238,7 +552,9 @@ private fun ContactRow(
                 AppIcon(
                     appKey,
                     32.dp,
-                    Modifier.clip(CircleShape).clickable { onAction(DrawerAction.ContactMessenger(contact, handle)) },
+                    Modifier.clip(CircleShape).clickable {
+                        onAction(DrawerAction.ContactMessenger(contact, handle))
+                    },
                 )
             }
         }
@@ -246,71 +562,179 @@ private fun ContactRow(
 }
 
 @Composable
-private fun NoResults(
-    query: String,
-    onAction: (DrawerAction) -> Unit,
+private fun ContactAvatar(
+    contact: Contact,
+    loadPhoto: suspend (String) -> ImageBitmap?,
 ) {
-    val wrapped = remember(query) { BidiFormatter.getInstance().unicodeWrap(query.trim()) }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-        ActionRow(stringResource(R.string.drawer_search_play, wrapped)) { onAction(DrawerAction.SearchPlayStore) }
-        ActionRow(stringResource(R.string.drawer_search_web, wrapped)) { onAction(DrawerAction.SearchWeb) }
+    val size = BlinkTheme.tokens.iconS
+    val photo by produceState<ImageBitmap?>(null, contact.photoUri) { value = contact.photoUri?.let { loadPhoto(it) } }
+    val image = photo
+    if (image != null) {
+        Image(
+            image,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(CircleShape),
+        )
+    } else {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(GoogleColors.accentFor(contact.lookupKey)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(contact.name.take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
+/** A row with a tinted round icon, for settings pages, web search and calling a number. */
 @Composable
 private fun ActionRow(
     text: String,
+    icon: ImageVector,
+    tint: Color,
     onClick: () -> Unit,
 ) {
     val tokens = BlinkTheme.tokens
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
-    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = tokens.spaceS)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(tokens.iconS).clip(CircleShape).background(tint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint)
+        }
+        Spacer(Modifier.width(tokens.spaceM))
+        Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
-/** A–Z list with headers per script and a fast-scroll rail; a Work tab when a work profile exists. */
+private enum class DrawerTab { Personal, Work, Private }
+
+/** A–Z list with headers per script and a fast-scroll rail; Work and Private tabs when those profiles exist. */
 @Composable
 private fun AllApps(
     state: DrawerUiState,
     menu: AppMenuHandler,
     onAction: (DrawerAction) -> Unit,
 ) {
-    var workTab by rememberSaveable { mutableStateOf(false) }
-    val work = state.work
+    var tab by rememberSaveable { mutableStateOf(DrawerTab.Personal) }
+    val tabs =
+        listOfNotNull(
+            DrawerTab.Personal,
+            DrawerTab.Work.takeIf { state.work != null },
+            DrawerTab.Private.takeIf {
+                state.privateSpace !=
+                    null
+            },
+        )
+    if (tab !in tabs) tab = DrawerTab.Personal
     Column(Modifier.fillMaxSize()) {
-        if (work != null) {
+        if (tabs.size > 1) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL)) {
-                SegmentedButton(selected = !workTab, onClick = { workTab = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
-                    Text(stringResource(R.string.drawer_personal))
-                }
-                SegmentedButton(selected = workTab, onClick = { workTab = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
-                    Text(stringResource(R.string.drawer_work))
-                }
-            }
-        }
-        if (work != null && workTab) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.drawer_work_apps_on), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = !work.paused, onCheckedChange = { on -> onAction(DrawerAction.SetWorkPaused(!on)) })
-            }
-            if (work.paused) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.drawer_work_paused), style = MaterialTheme.typography.bodyLarge)
-                    FilledTonalButton(onClick = { onAction(DrawerAction.SetWorkPaused(false)) }, modifier = Modifier.padding(top = 12.dp)) {
-                        Text(stringResource(R.string.drawer_work_resume))
+                tabs.forEachIndexed { i, t ->
+                    SegmentedButton(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        shape = SegmentedButtonDefaults.itemShape(i, tabs.size),
+                        icon = {
+                            Icon(
+                                when (t) {
+                                    DrawerTab.Personal -> Icons.Rounded.Person
+                                    DrawerTab.Work -> Icons.Rounded.Work
+                                    DrawerTab.Private -> Icons.Rounded.Lock
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    ) {
+                        Text(
+                            stringResource(
+                                when (t) {
+                                    DrawerTab.Personal -> R.string.drawer_personal
+                                    DrawerTab.Work -> R.string.drawer_work
+                                    DrawerTab.Private -> R.string.drawer_private
+                                },
+                            ),
+                        )
                     }
                 }
-            } else {
-                SectionList(state.workSections, menu)
             }
-        } else {
-            SectionList(state.sections, menu)
         }
+        when (tab) {
+            DrawerTab.Personal -> {
+                SectionList(state.sections, menu)
+            }
+
+            DrawerTab.Work -> {
+                val work = state.work ?: return@Column
+                ProfileToggle(
+                    R.string.drawer_work_apps_on,
+                    on = !work.paused,
+                ) { onAction(DrawerAction.SetWorkPaused(!it)) }
+                if (work.paused) {
+                    Paused(
+                        R.string.drawer_work_paused,
+                        R.string.drawer_work_resume,
+                    ) { onAction(DrawerAction.SetWorkPaused(false)) }
+                } else {
+                    SectionList(state.workSections, menu)
+                }
+            }
+
+            DrawerTab.Private -> {
+                val space = state.privateSpace ?: return@Column
+                ProfileToggle(
+                    R.string.drawer_private_unlocked,
+                    on = !space.paused,
+                ) { onAction(DrawerAction.SetPrivateLocked(!it)) }
+                if (space.paused) {
+                    Paused(R.string.drawer_private_locked, R.string.drawer_private_unlock) {
+                        onAction(DrawerAction.SetPrivateLocked(false))
+                    }
+                } else {
+                    SectionList(state.privateSections, menu)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileToggle(
+    label: Int,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = on, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun Paused(
+    message: Int,
+    action: Int,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
+        FilledTonalButton(onClick = onClick, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(action)) }
     }
 }
 
@@ -355,6 +779,7 @@ private fun FastScrollRail(
     if (letters.isEmpty()) return
     val haptics = LocalHapticFeedback.current
     var last by remember { mutableIntStateOf(-1) }
+
     fun select(
         y: Float,
         height: Int,
@@ -393,6 +818,7 @@ private fun FastScrollRail(
 private fun AppRow(
     app: App,
     menu: AppMenuHandler,
+    large: Boolean = false,
 ) {
     val tokens = BlinkTheme.tokens
     val tracker = rememberLaunchOriginTracker()
@@ -402,12 +828,16 @@ private fun AppRow(
     val onAction = menu.onAction
     val inDock = app.key in state.dockKeys
     val never = app.key.flatten() in state.neverSuggest
+
     fun item(
         label: Int,
+        icon: ImageVector,
         action: () -> Unit,
     ): @Composable () -> Unit =
         {
-            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+            DropdownMenuItem(text = {
+                Text(stringResource(label))
+            }, leadingIcon = { Icon(icon, contentDescription = null) }, onClick = {
                 menuOpen = false
                 action()
             })
@@ -417,31 +847,51 @@ private fun AppRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = tokens.spaceS)
+                    .clip(MaterialTheme.shapes.medium)
                     .combinedClickable(
                         onClick = { onAction(DrawerAction.Launch(app, tracker.origin())) },
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen = true
                         },
-                    ).padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+                    ).padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app.key, tokens.iconS, Modifier.trackLaunchOrigin(tracker))
+            AppIcon(app.key, if (large) tokens.iconM else tokens.iconS, Modifier.trackLaunchOrigin(tracker))
             Spacer(Modifier.width(tokens.spaceM))
-            Text(app.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                app.label,
+                style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            item(R.string.menu_add_to_home) { onAction(DrawerAction.AddToHome(app)) }()
+            item(R.string.menu_add_to_home, Icons.Rounded.AddToHomeScreen) { onAction(DrawerAction.AddToHome(app)) }()
             when {
-                inDock -> item(R.string.menu_remove_from_dock) { onAction(DrawerAction.RemoveFromDock(app)) }()
-                !state.dockFull -> item(R.string.menu_add_to_dock) { onAction(DrawerAction.AddToDock(app)) }()
+                inDock -> {
+                    item(R.string.menu_remove_from_dock, Icons.Rounded.RemoveCircleOutline) {
+                        onAction(DrawerAction.RemoveFromDock(app))
+                    }()
+                }
+
+                !state.dockFull -> {
+                    item(
+                        R.string.menu_add_to_dock,
+                        Icons.Rounded.Dock,
+                    ) { onAction(DrawerAction.AddToDock(app)) }()
+                }
             }
-            item(R.string.menu_rename) { menu.onRename(app) }()
-            item(R.string.menu_hide) { onAction(DrawerAction.Hide(app)) }()
-            item(if (never) R.string.menu_allow_suggest else R.string.menu_never_suggest) {
+            item(R.string.menu_rename, Icons.Rounded.Edit) { menu.onRename(app) }()
+            item(R.string.menu_hide, Icons.Rounded.VisibilityOff) { onAction(DrawerAction.Hide(app)) }()
+            item(
+                if (never) R.string.menu_allow_suggest else R.string.menu_never_suggest,
+                if (never) Icons.Rounded.AutoAwesome else Icons.Rounded.Block,
+            ) {
                 onAction(DrawerAction.SetNeverSuggest(app, !never))
             }()
-            item(R.string.menu_app_info) { onAction(DrawerAction.AppInfo(app, tracker.origin())) }()
+            item(R.string.menu_app_info, Icons.Rounded.Info) { onAction(DrawerAction.AppInfo(app, tracker.origin())) }()
         }
     }
 }
@@ -472,4 +922,7 @@ private fun RenameDialog(
     )
 }
 
-private const val SHEET_ALPHA = 0.96f
+private const val SHEET_ALPHA = 0.97f
+private val SHEET_CORNER = 32.dp
+private val TILE_WIDTH = 76.dp
+private const val MAX_APP_TILES = 8

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -39,6 +40,9 @@ import kotlinx.coroutines.flow.stateIn
 import java.text.Collator
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val ACTION_PROFILE_AVAILABLE = "android.intent.action.PROFILE_AVAILABLE"
+private const val ACTION_PROFILE_UNAVAILABLE = "android.intent.action.PROFILE_UNAVAILABLE"
 
 private data class Snapshot(
     val apps: List<App>,
@@ -122,6 +126,9 @@ class AppsRepository
                         addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
                         addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
                         addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+                        // Private space lock/unlock (Android 15+).
+                        addAction(ACTION_PROFILE_AVAILABLE)
+                        addAction(ACTION_PROFILE_UNAVAILABLE)
                     }
                 launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
                 ContextCompat.registerReceiver(context, profileReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -146,8 +153,12 @@ class AppsRepository
 
         val hiddenKeys: StateFlow<Set<String>> =
             overrides.overrides
-                .map { over -> over.values.filter { it.hidden }.map { it.appKey }.toSet() }
-                .stateIn(scope, SharingStarted.Eagerly, emptySet())
+                .map { over ->
+                    over.values
+                        .filter { it.hidden }
+                        .map { it.appKey }
+                        .toSet()
+                }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
         /** What Blink shows and learns from. */
         val apps: StateFlow<ImmutableList<App>> =
@@ -163,7 +174,15 @@ class AppsRepository
 
         fun serialOf(user: UserHandle): Long = userManager.getSerialNumberForUser(user)
 
-        /** Pause or resume the work profile. Allowed for the default home app. */
+        private fun isPrivateProfile(user: UserHandle): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+            return runCatching {
+                launcherApps.getLauncherUserInfo(user)?.userType ==
+                    UserManager.USER_TYPE_PROFILE_PRIVATE
+            }.getOrDefault(false)
+        }
+
+        /** Pause or resume the work profile, or lock/unlock private space. Allowed for the default home app. */
         fun setWorkPaused(
             serial: Long,
             paused: Boolean,
@@ -179,14 +198,16 @@ class AppsRepository
             val profiles = ArrayList<ProfileState>()
             for (user in launcherApps.profiles) {
                 val serial = userManager.getSerialNumberForUser(user)
-                val isWork = user != me
-                profiles += ProfileState(serial, isWork, paused = isWork && userManager.isQuietModeEnabled(user))
+                val isPrivate = user != me && isPrivateProfile(user)
+                val isWork = user != me && !isPrivate
+                val paused = user != me && userManager.isQuietModeEnabled(user)
+                profiles += ProfileState(serial, isWork, paused, isPrivate)
                 for (info in launcherApps.getActivityList(null, user)) {
                     val component = info.componentName
                     if (component.packageName == context.packageName) continue
                     val key = AppKey(component.packageName, component.className, serial)
                     byKey[key] = info
-                    list += App(key, info.label.toString(), isWorkProfile = isWork)
+                    list += App(key, info.label.toString(), isWorkProfile = isWork, isPrivate = isPrivate)
                 }
             }
             infos = byKey

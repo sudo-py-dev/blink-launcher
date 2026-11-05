@@ -9,11 +9,13 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 /**
  * One home item, Launcher3-style: a single table for apps, folders, widgets and shortcuts.
  * [container] is [DESKTOP] or the id of the folder holding the item (ordered by [rank]).
  */
+@Serializable
 @Entity(tableName = "workspace_item", indices = [Index("container")])
 data class WorkspaceItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -67,9 +69,16 @@ interface WorkspaceDao {
 
     @Query("DELETE FROM workspace_item WHERE type = 'app' AND appKey = :appKey")
     suspend fun deleteApp(appKey: String)
+
+    @Query("DELETE FROM workspace_item")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(items: List<WorkspaceItemEntity>)
 }
 
 /** Per-app choices: hidden, renamed, never suggested. */
+@Serializable
 @Entity(tableName = "app_override")
 data class AppOverrideEntity(
     @PrimaryKey val appKey: String,
@@ -79,6 +88,7 @@ data class AppOverrideEntity(
 )
 
 /** An app pinned to an arc slot; pinned slots never move. */
+@Serializable
 @Entity(tableName = "slot_pin")
 data class SlotPinEntity(
     @PrimaryKey val slot: Int,
@@ -107,6 +117,24 @@ interface OverrideDao {
         slot: Int,
         appKey: String,
     )
+
+    @Query("SELECT * FROM app_override")
+    suspend fun allOverrides(): List<AppOverrideEntity>
+
+    @Query("SELECT * FROM slot_pin")
+    suspend fun allPins(): List<SlotPinEntity>
+
+    @Query("DELETE FROM app_override")
+    suspend fun clearOverrides()
+
+    @Query("DELETE FROM slot_pin")
+    suspend fun clearPins()
+
+    @Insert
+    suspend fun insertOverrides(rows: List<AppOverrideEntity>)
+
+    @Insert
+    suspend fun insertPins(rows: List<SlotPinEntity>)
 }
 
 /** The last action used for a contact, so tapping the row repeats it. */

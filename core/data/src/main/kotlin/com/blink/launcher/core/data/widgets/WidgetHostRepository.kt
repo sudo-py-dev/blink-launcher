@@ -81,11 +81,16 @@ class WidgetHostRepository
             withContext(Dispatchers.Default) {
                 val info = info(provider) ?: return@withContext null
                 val dpi = context.resources.displayMetrics.densityDpi
-                val drawable = info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@withContext null
+                val drawable =
+                    info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@withContext null
                 val w = drawable.intrinsicWidth.coerceAtLeast(1)
                 val h = drawable.intrinsicHeight.coerceAtLeast(1)
                 val scale = sizePx.toFloat() / max(w, h)
-                drawable.toBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1)).asImageBitmap()
+                drawable
+                    .toBitmap(
+                        (w * scale).toInt().coerceAtLeast(1),
+                        (h * scale).toInt().coerceAtLeast(1),
+                    ).asImageBitmap()
             }
 
         fun allocate(): Int = host.allocateAppWidgetId()
@@ -96,7 +101,9 @@ class WidgetHostRepository
             provider: WidgetProvider,
         ): Boolean {
             val info = info(provider) ?: return false
-            return runCatching { manager.bindAppWidgetIdIfAllowed(appWidgetId, info.profile, info.provider, null) }.getOrDefault(false)
+            return runCatching {
+                manager.bindAppWidgetIdIfAllowed(appWidgetId, info.profile, info.provider, null)
+            }.getOrDefault(false)
         }
 
         fun bindIntent(
@@ -124,7 +131,9 @@ class WidgetHostRepository
             val deferred = CompletableDeferred<Boolean>()
             pendingConfigure = deferred
             val started =
-                runCatching { host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, REQUEST_CONFIGURE, null) }.isSuccess
+                runCatching {
+                    host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, REQUEST_CONFIGURE, null)
+                }.isSuccess
             if (!started) return true
             return deferred.await()
         }

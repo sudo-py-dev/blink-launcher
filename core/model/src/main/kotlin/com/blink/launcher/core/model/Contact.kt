@@ -24,4 +24,7 @@ data class Contact(
     val phones: List<String>,
     /** Most-used first (by the contact's data row usage). */
     val messengers: List<MessengerHandle>,
+    /** content:// thumbnail from the contacts provider, if the contact has a photo. */
+    val photoUri: String? = null,
+    val starred: Boolean = false,
 )

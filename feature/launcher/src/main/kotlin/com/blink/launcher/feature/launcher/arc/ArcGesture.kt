@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.feature.launcher.drawer.DrawerSection
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -29,7 +30,7 @@ import kotlin.math.sin
 /** What the finger released on. */
 sealed interface ArcResult {
     data class Slot(
-        val app: App,
+        val target: SlotTarget,
         val center: Offset,
     ) : ArcResult
 
@@ -41,13 +42,13 @@ sealed interface ArcResult {
     /** Released on the pin badge: pin (or unpin) [app] in [slot]. */
     data class Pin(
         val slot: Int,
-        val app: App,
+        val target: SlotTarget,
     ) : ArcResult
 }
 
 /** What the arc shows, captured when it opens. */
 class ArcSnapshot(
-    val slots: ImmutableList<App>,
+    val slots: ImmutableList<SlotTarget>,
     val pinned: Set<Int>,
     val sections: ImmutableList<DrawerSection>,
 )
@@ -60,7 +61,7 @@ class ArcSnapshot(
 class ArcGestureState {
     var visible by mutableStateOf(false)
         private set
-    var slots: ImmutableList<App> by mutableStateOf(persistentListOf())
+    var slots: ImmutableList<SlotTarget> by mutableStateOf(persistentListOf())
         private set
     var slotCenters: List<Offset> by mutableStateOf(emptyList())
         private set
@@ -217,7 +218,9 @@ fun Modifier.blinkGesture(
             val interrupted =
                 withTimeoutOrNull(holdMillis) {
                     while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                        val change =
+                            awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                ?: return@withTimeoutOrNull true
                         if (!change.pressed || change.isConsumed) return@withTimeoutOrNull true
                         if ((change.position - down.position).getDistance() > slop) return@withTimeoutOrNull true
                     }
@@ -275,7 +278,10 @@ fun Modifier.blinkGesture(
                     if (!glided) {
                         -1
                     } else {
-                        state.slotCenters.indexOfFirst { hypot(it.x - pos.x, it.y - pos.y) <= g.slotRadiusPx * SLOT_HIT_SCALE }
+                        state.slotCenters.indexOfFirst {
+                            hypot(it.x - pos.x, it.y - pos.y) <=
+                                g.slotRadiusPx * SLOT_HIT_SCALE
+                        }
                     }
                 if (hit != state.highlighted) {
                     state.setHighlight(hit)
@@ -332,7 +338,10 @@ internal fun railColumnTop(
     g: ArcGeometry,
 ): Float {
     val height = count * g.railItemPx
-    return (letterY - height / 2).coerceIn(g.edgeInsetPx, (size.height - g.edgeInsetPx - height).coerceAtLeast(g.edgeInsetPx))
+    return (letterY - height / 2).coerceIn(
+        g.edgeInsetPx,
+        (size.height - g.edgeInsetPx - height).coerceAtLeast(g.edgeInsetPx),
+    )
 }
 
 private fun tick(view: View) {

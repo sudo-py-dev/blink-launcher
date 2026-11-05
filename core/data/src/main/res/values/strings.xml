@@ -1,4 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dots_service_label">Blink notification dots</string>
+    <string name="link_wifi">Wi‑Fi settings</string>
+    <string name="link_bluetooth">Bluetooth settings</string>
+    <string name="link_battery">Battery</string>
+    <string name="link_display">Display</string>
+    <string name="link_sound">Sound &amp; vibration</string>
+    <string name="link_apps">Apps</string>
+    <string name="link_location">Location</string>
+    <string name="link_mobile">Mobile network</string>
+    <string name="link_airplane">Airplane mode</string>
+    <string name="link_storage">Storage</string>
+    <string name="link_security">Security</string>
+    <string name="link_privacy">Privacy</string>
+    <string name="link_date">Date &amp; time</string>
+    <string name="link_language">Languages</string>
+    <string name="link_accessibility">Accessibility</string>
+    <string name="link_nfc">NFC &amp; payments</string>
+    <string name="link_default_apps">Default apps</string>
+    <string name="link_vpn">VPN</string>
+    <string name="link_cast">Cast</string>
+    <string name="link_about">About phone</string>
+    <string name="link_developer">Developer options</string>
 </resources>
