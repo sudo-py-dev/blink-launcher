@@ -1,15 +1,11 @@
 package com.blink.launcher.feature.launcher.home
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.unit.IntSize
-import com.blink.launcher.feature.launcher.common.BlinkMotion
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,17 +38,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -71,6 +70,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.data.launch.LaunchOrigin
@@ -84,6 +84,7 @@ import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
@@ -129,7 +130,7 @@ fun Workspace(
     var metrics by remember { mutableStateOf<GridMetrics?>(null) }
     var selectedWidget by remember { mutableStateOf<Long?>(null) }
     val folderTitle = stringResource(R.string.folder_default_name)
-    var widthPx by remember { mutableStateOf(0f) }
+    var widthPx by remember { mutableFloatStateOf(0f) }
     val edgePx = with(LocalDensity.current) { EDGE.toPx() }
     // RTL mirrors the grid like the rest of the UI: column 0 sits at the right edge.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

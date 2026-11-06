@@ -291,7 +291,7 @@ fun VoiceMicButton(
 
 /** What was heard, a short note, or the matches to tap. Shown above the button only when needed. */
 @Composable
-fun VoiceMicFeedback(
+private fun VoiceMicFeedback(
     controller: VoiceMicController,
     modifier: Modifier = Modifier,
 ) {

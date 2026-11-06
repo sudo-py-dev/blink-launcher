@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -71,7 +72,7 @@ class ArcGestureState {
     /** Where the finger went down: slots scale in from here. */
     var origin: Offset by mutableStateOf(Offset.Zero)
         private set
-    var highlighted by mutableStateOf(-1)
+    var highlighted by mutableIntStateOf(-1)
         private set
 
     var pinned: Set<Int> by mutableStateOf(emptySet())
@@ -93,7 +94,7 @@ class ArcGestureState {
     }
 
     /** Slot showing the pin badge (after resting on it for 1 s), or -1. */
-    var pinBadge by mutableStateOf(-1)
+    var pinBadge by mutableIntStateOf(-1)
         private set
     var pinBadgeHot by mutableStateOf(false)
         private set

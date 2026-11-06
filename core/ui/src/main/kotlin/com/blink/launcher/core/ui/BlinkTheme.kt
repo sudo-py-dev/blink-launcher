@@ -17,7 +17,7 @@ import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
 
 /** Generous Google-style rounding: pill buttons and search bar, 24–32 dp cards and sheets. */
-val BlinkShapes =
+private val BlinkShapes =
     Shapes(
         extraSmall = RoundedCornerShape(8.dp),
         small = RoundedCornerShape(12.dp),

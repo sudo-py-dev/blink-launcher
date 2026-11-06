@@ -20,6 +20,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Audit (dead code, unused imports/resources, Compose and safety checks)
+        run: python3 scripts/audit.py --min warning --strict
       - name: Format
         run: ./gradlew spotlessCheck
       - name: Lint

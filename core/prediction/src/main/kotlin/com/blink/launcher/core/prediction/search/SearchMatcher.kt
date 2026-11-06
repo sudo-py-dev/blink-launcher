@@ -86,7 +86,7 @@ class SearchMatcher<T>(
 }
 
 /** True if some prefix of [text] is within one insertion, deletion or substitution of [q]. */
-internal fun prefixWithinOneEdit(
+private fun prefixWithinOneEdit(
     text: String,
     q: String,
 ): Boolean {

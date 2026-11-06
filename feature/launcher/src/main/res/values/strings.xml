@@ -90,7 +90,6 @@
     <string name="usage_reask_body">Right now it only learns from apps opened in Blink. Usage access adds launches from notifications and other apps; it never leaves this device.</string>
     <string name="usage_reask_no">Not now</string>
     <string name="usage_reask_yes">Allow</string>
-    <string name="search_setting">Open %1$s</string>
     <string name="drawer_private">Private</string>
     <string name="drawer_private_unlocked">Private space</string>
     <string name="drawer_private_locked">Private space is locked</string>

@@ -160,7 +160,7 @@ object Training {
 }
 
 /** Limited-memory BFGS (m = 5) with a backtracking Armijo line search. */
-internal fun lbfgs(
+private fun lbfgs(
     start: DoubleArray,
     f: (DoubleArray) -> Pair<Double, DoubleArray>,
     iterations: Int,

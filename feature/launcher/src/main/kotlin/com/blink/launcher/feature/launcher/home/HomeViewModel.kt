@@ -154,9 +154,8 @@ sealed interface HomeAction {
         val source: LaunchSource,
     ) : HomeAction
 
-    data class UsageReaskAnswered(
-        val openSettings: Boolean,
-    ) : HomeAction
+    /** The usage-access re-ask was answered; the route opens settings itself when the user agreed. */
+    data object UsageReaskAnswered : HomeAction
 }
 
 /** Steps of adding a widget that need an Activity. */

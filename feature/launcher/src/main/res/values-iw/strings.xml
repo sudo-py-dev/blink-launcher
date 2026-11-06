@@ -90,7 +90,6 @@
     <string name="usage_reask_body">כרגע הוא לומד רק מאפליקציות שנפתחו דרכו. גישה לנתוני שימוש מוסיפה פתיחות מהתראות ומאפליקציות אחרות; המידע לא יוצא מהמכשיר.</string>
     <string name="usage_reask_no">לא עכשיו</string>
     <string name="usage_reask_yes">אישור</string>
-    <string name="search_setting">פתיחת %1$s</string>
     <string name="drawer_private">פרטי</string>
     <string name="drawer_private_unlocked">מרחב פרטי</string>
     <string name="drawer_private_locked">המרחב הפרטי נעול</string>

@@ -380,6 +380,7 @@ class IconCache
             val (l, t, r, b) = listOf(left + inset, top + inset, right - inset, bottom - inset)
             val counts = HashMap<Int, Int>()
             var samples = 0
+
             fun sample(
                 x: Int,
                 y: Int,
@@ -405,7 +406,7 @@ class IconCache
             return counts.maxByOrNull { it.value }?.key?.let { it or 0xFF000000.toInt() }
         }
 
-        private fun grayscale() =ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+        private fun grayscale() = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
 
         private fun desaturate(bitmap: Bitmap) {
             val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -464,7 +465,7 @@ class IconCache
     }
 
 /** The three icon shapes. Squircle is a superellipse approximated with four cubics. */
-internal fun shapePath(
+private fun shapePath(
     shape: IconShape,
     size: Float,
 ): Path =
