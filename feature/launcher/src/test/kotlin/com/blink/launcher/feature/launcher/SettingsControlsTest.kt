@@ -36,6 +36,8 @@ class SettingsControlsTest {
                 SettingsContent(SettingsCategory.Search, {}, {}, settings, emptyList(), SettingsStatus(), { settings = it(settings) }, {})
             }
         }
+        // A dropdown: open it from the row, then pick from the list.
+        compose.onNodeWithText("Open while typing").performClick()
         compose.onNodeWithText("Off").performClick()
         compose.runOnIdle { assertEquals(AutoOpen.Off, settings.autoOpen) }
     }

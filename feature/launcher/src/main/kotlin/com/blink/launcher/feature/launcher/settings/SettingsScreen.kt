@@ -8,9 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -38,8 +41,10 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
@@ -68,6 +73,8 @@ import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,6 +107,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -109,8 +117,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -399,7 +409,7 @@ internal fun SettingsContent(
 ) {
     SettingsLayout(category, onCategory, onBack) { shown ->
         Group(R.string.settings_group_launch, visible = shown == SettingsCategory.Launch) {
-            Choice(
+            DropdownRow(
                 R.string.settings_arc_hold,
                 ArcHold.entries,
                 settings.arcHold,
@@ -455,7 +465,7 @@ internal fun SettingsContent(
         }
 
         Group(R.string.settings_group_home, visible = shown == SettingsCategory.Home) {
-            Choice(
+            DropdownRow(
                 R.string.settings_grid,
                 GridPreset.entries,
                 settings.gridPreset,
@@ -466,12 +476,12 @@ internal fun SettingsContent(
             ClickRow(Icons.Rounded.Widgets, R.string.settings_edit_home, R.string.settings_edit_home_hint) {
                 onEvent(SettingsEvent.EditHome)
             }
-            RadioChoiceRow(
+            DropdownRow(
                 R.string.settings_home_button,
-                Icons.Rounded.RadioButtonChecked,
                 HomeButtonAction.entries,
                 settings.homeButton,
                 label = { stringResource(it.labelRes()) },
+                icon = Icons.Rounded.RadioButtonChecked,
                 onSelect = { value -> onUpdate { it.copy(homeButton = value) } },
             )
         }
@@ -526,7 +536,7 @@ internal fun SettingsContent(
         }
 
         Group(R.string.settings_group_search, visible = shown == SettingsCategory.Search) {
-            Choice(
+            DropdownRow(
                 R.string.settings_auto_open,
                 AutoOpen.entries,
                 settings.autoOpen,
@@ -540,13 +550,8 @@ internal fun SettingsContent(
                     )
                 },
                 icon = Icons.Rounded.Bolt,
+                hint = R.string.settings_auto_open_hint,
                 onSelect = { value -> onUpdate { it.copy(autoOpen = value) } },
-            )
-            Text(
-                stringResource(R.string.settings_auto_open_hint),
-                Modifier.padding(horizontal = BlinkTheme.tokens.spaceL),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SwitchRow(
                 Icons.Rounded.Contacts,
@@ -596,7 +601,7 @@ internal fun SettingsContent(
         }
 
         Group(R.string.settings_group_look, visible = shown == SettingsCategory.Look) {
-            Choice(
+            DropdownRow(
                 R.string.settings_theme,
                 ThemeMode.entries,
                 settings.themeMode,
@@ -612,7 +617,7 @@ internal fun SettingsContent(
                 icon = Icons.Rounded.ColorLens,
                 onSelect = { p -> onUpdate { it.copy(palette = p) } },
             )
-            Choice(
+            DropdownRow(
                 R.string.settings_icon_shape,
                 IconShape.entries,
                 settings.iconShape,
@@ -649,7 +654,7 @@ internal fun SettingsContent(
                     ) {
                         AppIcon(app.key, BlinkTheme.tokens.iconS)
                         Spacer(Modifier.width(BlinkTheme.tokens.spaceM))
-                        Text(app.label, Modifier.weight(1f))
+                        Text(app.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { onEvent(SettingsEvent.Unhide(app)) }) {
                             Icon(
                                 Icons.Rounded.Visibility,
@@ -780,44 +785,87 @@ private fun HomeButtonAction.labelRes(): Int =
         HomeButtonAction.Nothing -> R.string.home_button_nothing
     }
 
-/** A setting with more choices than fit in a row: shows the current one, opens a radio list. */
+/**
+ * A setting with more choices, or longer names, than fit side by side: one row with the current
+ * choice under the title; a tap drops down the full list right under it.
+ */
 @Composable
-private fun <T> RadioChoiceRow(
+private fun <T> DropdownRow(
     title: Int,
-    icon: ImageVector,
     options: List<T>,
     selected: T,
     label: @Composable (T) -> String,
+    icon: ImageVector,
+    hint: Int? = null,
     onSelect: (T) -> Unit,
 ) {
+    val tokens = BlinkTheme.tokens
     var open by remember { mutableStateOf(false) }
-    ClickRow(icon, title, null, value = label(selected)) { open = true }
-    if (!open) return
-    AlertDialog(
-        onDismissRequest = { open = false },
-        title = { Text(stringResource(title)) },
-        text = {
-            Column {
-                options.forEach { option ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.small)
-                            .selectable(selected = option == selected, role = Role.RadioButton) {
-                                onSelect(option)
-                                open = false
-                            }.padding(vertical = BlinkTheme.tokens.spaceS),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = option == selected, onClick = null)
-                        Spacer(Modifier.width(BlinkTheme.tokens.spaceM))
-                        Text(label(option), style = MaterialTheme.typography.bodyLarge)
-                    }
+    val arrow by animateFloatAsState(if (open) 180f else 0f, label = "dropdown-arrow")
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.DropdownList) { open = true }
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowIcon(icon)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    label(selected),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (hint != null) {
+                    Text(
+                        stringResource(hint),
+                        Modifier.padding(top = tokens.spaceXs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
+            Spacer(Modifier.width(tokens.spaceM))
+            Icon(
+                Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(arrow),
+            )
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            offset = DpOffset(tokens.spaceXl * 2, 0.dp),
+            shape = MaterialTheme.shapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            options.forEach { option ->
+                val chosen = option == selected
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            label(option),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        if (!chosen) onSelect(option)
+                    },
+                    trailingIcon = {
+                        if (chosen) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    },
+                    modifier = Modifier.widthIn(min = 200.dp).semantics { this.selected = chosen },
+                )
+            }
+        }
+    }
 }
 
 internal fun IconLook.labelRes(): Int =
@@ -1033,7 +1081,7 @@ private fun LanguageChoice() {
             current.startsWith("en") -> AppLanguage.English
             else -> AppLanguage.System
         }
-    Choice(
+    DropdownRow(
         R.string.settings_language,
         AppLanguage.entries,
         selected,
@@ -1073,7 +1121,7 @@ fun <T> Choice(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) RowIcon(icon)
-            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = BlinkTheme.tokens.spaceS)) {
             options.forEachIndexed { i, option ->
@@ -1081,7 +1129,9 @@ fun <T> Choice(
                     selected = option == selected,
                     onClick = { onSelect(option) },
                     shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                ) { Text(label(option), maxLines = 1) }
+                    // The filled segment already shows the choice; the check mark only steals room.
+                    icon = {},
+                ) { Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
@@ -1134,7 +1184,7 @@ internal fun SettingsLayout(
                     selected = item == category,
                     onClick = { onCategory(item) },
                     icon = { Icon(item.icon, contentDescription = null) },
-                    label = { Text(stringResource(item.label)) },
+                    label = { Text(stringResource(item.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }
