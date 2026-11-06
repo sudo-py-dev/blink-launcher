@@ -11,7 +11,7 @@ from decisions import softmax,proposals,measure,wilson_upper
 # Beta operating point chosen 2026-11-06 on the calibration fold, model first with the
 # fixed-grammar parser as fallback (see tools/command_nlu/v3/README-beta.md). It does NOT
 # meet the gate above; the app shows the feature as beta and keeps tap-to-confirm for people.
-BETA={'model':'student-a.tflite','temperature':1.5,'quality_threshold':.6,'risk_limit':.5,'support_min':.5,'risk_veto':True,'parser_fallback':True}
+BETA={'model':'student-a.tflite','temperature':1.5,'quality_threshold':.6,'risk_limit':.5,'support_min':.5,'risk_veto':True,'veto_risks':['negation','cancellation','multi_action'],'parser_fallback':True}
 if __name__=='__main__':
     output=ROOT/'bundle';output.mkdir(exist_ok=True)
     if (ROOT/'evaluation.json').exists():raise SystemExit('Refusing calibration after frozen test exposure.')

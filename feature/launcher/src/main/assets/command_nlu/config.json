@@ -47,6 +47,11 @@
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,
+    "veto_risks": [
+      "negation",
+      "cancellation",
+      "multi_action"
+    ],
     "parser_fallback": true
   },
   "deployment_approved": false,

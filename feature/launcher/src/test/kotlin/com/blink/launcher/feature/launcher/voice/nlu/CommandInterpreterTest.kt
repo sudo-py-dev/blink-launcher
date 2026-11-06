@@ -52,6 +52,14 @@ class CommandInterpreterTest {
         assertEquals(VoiceCommand.Unknown, result.command)
     }
 
+    @Test fun ambiguousRiskDoesNotBlockParser() {
+        // On the phone, "Call Mom" scored ambiguous=0.99; it must still reach the parser.
+        val analysis = ModelAnalysis("unknown", false, 0.0, .9, 0.0, mapOf("ambiguous" to .99, "unsupported" to .9), emptyList())
+        val result = CommandInterpreter.decide("Call Mom", analysis, policy)
+        assertEquals(CommandSource.Parser, result.source)
+        assertEquals(VoiceCommand.Call("mom"), result.command)
+    }
+
     @Test fun riskVetoStillAllowsCancel() {
         val result = CommandInterpreter.decide("cancel", analysis("home", accepted = false, risk = .9), policy)
         assertEquals(VoiceCommand.Home, result.command)

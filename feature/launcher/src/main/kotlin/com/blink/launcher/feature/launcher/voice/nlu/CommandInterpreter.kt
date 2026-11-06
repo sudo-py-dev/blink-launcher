@@ -75,7 +75,12 @@ class CommandInterpreter
                     toCommand(analysis)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
                 val parsed = VoiceCommands.parse(text)
-                val vetoes = analysis != null && policy != null && policy.riskVeto && analysis.maxRisk >= policy.riskLimit
+                val vetoes =
+                    analysis != null && policy != null && policy.riskVeto &&
+                        analysis.risks
+                            .filterKeys { it in policy.vetoRisks }
+                            .values
+                            .any { it >= policy.riskLimit }
                 // Closing the dialog or showing help is harmless, so only actions are vetoed.
                 if (vetoes && parsed !is VoiceCommand.Home && parsed !is VoiceCommand.Help) {
                     return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
