@@ -245,8 +245,11 @@ class VoiceViewModel
         private fun settingMatches(name: String): List<SettingsLink> {
             val wanted = VoiceCommands.key(name).replace(" ", "")
             if (wanted.isEmpty()) return emptyList()
+            val spelled = VoiceCommands.spellingKey(name)
             return settingsLinks.all.filter { link ->
-                (listOf(link.label, link.id.replace('_', ' ')) + link.keywords).any { VoiceCommands.key(it).replace(" ", "") == wanted }
+                (listOf(link.label, link.id.replace('_', ' ')) + link.keywords).any {
+                    VoiceCommands.key(it).replace(" ", "") == wanted || VoiceCommands.spellingKey(it) == spelled
+                }
             }
         }
 

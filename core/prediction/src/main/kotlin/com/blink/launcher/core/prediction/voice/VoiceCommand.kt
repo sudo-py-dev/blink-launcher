@@ -249,7 +249,10 @@ object VoiceCommands {
         return VoiceCommand.Unknown
     }
 
-    /** Only names that equal [name] (spaces ignored): safe to act on without asking. */
+    /** Spaces ignored and Hebrew spelling variants folded ("אישתי" = "אשתי"). */
+    fun spellingKey(text: String): String = TextNormalizer.spellingKey(text).replace(" ", "")
+
+    /** Only names that equal [name] (spaces and Hebrew spelling variants ignored): safe to act on. */
     fun <T> exact(
         name: String,
         items: List<T>,
@@ -257,7 +260,10 @@ object VoiceCommands {
     ): List<T> {
         val compact = key(name).replace(" ", "")
         if (compact.isEmpty()) return emptyList()
-        return items.filter { key(label(it)).replace(" ", "") == compact }
+        val exact = items.filter { key(label(it)).replace(" ", "") == compact }
+        if (exact.isNotEmpty()) return exact
+        val spelled = spellingKey(name)
+        return items.filter { spellingKey(label(it)) == spelled }
     }
 
     /** Exact names win; otherwise return every prefix/substring match for an explicit choice. */
@@ -271,7 +277,14 @@ object VoiceCommands {
         val compact = query.replace(" ", "")
         val exact = items.filter { key(label(it)).replace(" ", "") == compact }
         if (exact.isNotEmpty()) return exact
+        val spelled = spellingKey(name)
+        val sameSpelling = items.filter { spellingKey(label(it)) == spelled }
+        if (sameSpelling.isNotEmpty()) return sameSpelling
         if (compact.length < 2) return emptyList()
-        return items.filter { key(label(it)).contains(query) || key(label(it)).replace(" ", "").startsWith(compact) }
+        val spelledWords = TextNormalizer.spellingKey(name)
+        return items.filter {
+            key(label(it)).contains(query) || key(label(it)).replace(" ", "").startsWith(compact) ||
+                TextNormalizer.spellingKey(label(it)).contains(spelledWords) || spellingKey(label(it)).startsWith(spelled)
+        }
     }
 }

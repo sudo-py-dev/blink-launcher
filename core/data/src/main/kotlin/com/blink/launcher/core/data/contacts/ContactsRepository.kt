@@ -24,6 +24,7 @@ import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.model.MessengerHandle
 import com.blink.launcher.core.prediction.search.KeyboardLayout
+import com.blink.launcher.core.prediction.search.TextNormalizer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,7 @@ class ContactsRepository
                     return@withContext emptyList()
                 }
                 val isNumber = q.count(Char::isDigit) >= MIN_DIGITS && q.all { it.isDigit() || it in PHONE_CHARS }
-                val heads =
+                val found =
                     if (isNumber) {
                         matches(
                             Phone.CONTENT_FILTER_URI,
@@ -111,6 +112,8 @@ class ContactsRepository
                         matches(Contacts.CONTENT_FILTER_URI, q, phone = false) +
                             swapped?.let { matches(Contacts.CONTENT_FILTER_URI, it, phone = false) }.orEmpty()
                     }
+                // Nobody by the system filter: try Hebrew spelling variants ("אישתי" for "אשתי").
+                val heads = if (found.isEmpty() && !isNumber) sameSpelling(q) else found
                 val top = heads.distinctBy { it.id }.sortedByDescending { it.starred }.take(limit)
                 if (top.isEmpty()) return@withContext emptyList()
                 details(top)
@@ -247,6 +250,43 @@ class ContactsRepository
                         out += Head(c.getLong(0), c.getString(1).orEmpty(), name, c.getString(3), c.getInt(4) == 1)
                     }
                 }
+            }
+            return out
+        }
+
+        /**
+         * The system filter only matches names that start the same way, so speech spelling
+         * "אישתי" never finds "אשתי". This scans names once, folding Hebrew spelling variants.
+         */
+        private fun sameSpelling(q: String): List<Head> {
+            if (q.none { it in '\u05D0'..'\u05EA' }) return emptyList()
+            val wanted = TextNormalizer.spellingKey(q)
+            if (wanted.isEmpty()) return emptyList()
+            val out = ArrayList<Head>()
+            runCatching {
+                context.contentResolver
+                    .query(
+                        Contacts.CONTENT_URI,
+                        arrayOf(
+                            Contacts._ID,
+                            Contacts.LOOKUP_KEY,
+                            Contacts.DISPLAY_NAME_PRIMARY,
+                            Contacts.PHOTO_THUMBNAIL_URI,
+                            Contacts.STARRED,
+                        ),
+                        null,
+                        null,
+                        null,
+                    )?.use { c ->
+                        while (c.moveToNext() && out.size < SCAN_LIMIT) {
+                            val name = c.getString(2) ?: continue
+                            val folded = TextNormalizer.spellingKey(name)
+                            // Whole name, or the words said as the start of a word ("דני" in "דני כהן").
+                            if (folded == wanted || folded.startsWith("$wanted ") || folded.contains(" $wanted")) {
+                                out += Head(c.getLong(0), c.getString(1).orEmpty(), name, c.getString(3), c.getInt(4) == 1)
+                            }
+                        }
+                    }
             }
             return out
         }
