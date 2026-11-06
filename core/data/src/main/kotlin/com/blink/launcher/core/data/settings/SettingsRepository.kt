@@ -1,6 +1,8 @@
 package com.blink.launcher.core.data.settings
 
 import androidx.datastore.core.DataStore
+import com.blink.launcher.core.model.ArcHold
+import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
@@ -20,12 +22,20 @@ data class BlinkSettings(
     val gridPreset: GridPreset = GridPreset.Standard,
     val leftHanded: Boolean = false,
     val contactsInSearch: Boolean = true,
+    val directCalls: Boolean = false,
+    /** Opt-in to the configured speech provider, which may use the network. */
+    val deviceSpeech: Boolean = false,
     val notificationDots: Boolean = true,
     val onboardingDone: Boolean = false,
     /** Package of an ADW/Nova icon pack, or null for app icons. */
     val iconPack: String? = null,
     /** Optional row of the 5 suggestions above the dock, for people who prefer tapping. */
     val predictionRow: Boolean = false,
+    val autoOpen: AutoOpen = AutoOpen.Learned,
+    /** Swipe up shows the keyboard at once (search first); off shows the app list to browse. */
+    val keyboardOnOpen: Boolean = true,
+    val arcHold: ArcHold = ArcHold.Quick,
+    val haptics: Boolean = true,
 )
 
 @Singleton

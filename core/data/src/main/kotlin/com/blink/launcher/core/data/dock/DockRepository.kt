@@ -64,6 +64,6 @@ class DockRepository
         }
 
         companion object {
-            const val MAX_SLOTS = 5
+            const val MAX_SLOTS = 6
         }
     }

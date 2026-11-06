@@ -15,7 +15,9 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,6 +66,7 @@ import com.blink.launcher.feature.launcher.arc.ArcOverlay
 import com.blink.launcher.feature.launcher.arc.ArcResult
 import com.blink.launcher.feature.launcher.arc.ArcSnapshot
 import com.blink.launcher.feature.launcher.arc.blinkGesture
+import com.blink.launcher.feature.launcher.common.LocalHapticsEnabled
 import com.blink.launcher.feature.launcher.common.LocalIconCache
 import com.blink.launcher.feature.launcher.drawer.DrawerAction
 import com.blink.launcher.feature.launcher.drawer.DrawerScreen
@@ -78,6 +81,8 @@ import com.blink.launcher.feature.launcher.home.LocalWidgetBridge
 import com.blink.launcher.feature.launcher.home.WidgetBridge
 import com.blink.launcher.feature.launcher.home.WidgetPicker
 import com.blink.launcher.feature.launcher.home.WidgetRequest
+import com.blink.launcher.feature.launcher.voice.VoiceDialog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -111,6 +116,7 @@ fun LauncherRoute(
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var query by rememberSaveable { mutableStateOf("") }
     var editMode by rememberSaveable { mutableStateOf(false) }
+    var voiceOpen by remember { mutableStateOf(false) }
     var widgetPickerOpen by remember { mutableStateOf(false) }
     val drag = remember { DragState() }
     val hits = remember { HitRegistry() }
@@ -123,10 +129,22 @@ fun LauncherRoute(
     val density = LocalDensity.current
     val mirrored = (LocalLayoutDirection.current == LayoutDirection.Rtl) xor homeState.settings.leftHanded
     val shadeThresholdPx = with(density) { SHADE_THRESHOLD.toPx() }
-    val geometry = remember(density) { arcGeometry(density) }
+    val safe = WindowInsets.safeDrawing
+    val layoutDir = LocalLayoutDirection.current
+    val safeLeft = safe.getLeft(density, layoutDir).toFloat()
+    val safeTop = safe.getTop(density).toFloat()
+    val safeRight = safe.getRight(density, layoutDir).toFloat()
+    val safeBottom = safe.getBottom(density).toFloat()
+    val geometry =
+        remember(density, safeLeft, safeTop, safeRight, safeBottom) {
+            arcGeometry(density, safeLeft, safeTop, safeRight, safeBottom)
+        }
     val slotPx = with(density) { ArcGeometry.SlotSize.roundToPx() }
     val suggestionFormat = stringResource(R.string.a11y_open_suggestion)
     var keyboardRequested by remember { mutableStateOf(false) }
+    var drawerDrag by remember { mutableFloatStateOf(0f) }
+    var dragStartedOpen by remember { mutableStateOf(false) }
+    var resumed by remember { mutableStateOf(false) }
     var downwardDrag by remember { mutableFloatStateOf(0f) }
     val context = LocalContext.current
     val talkBackOn =
@@ -146,7 +164,8 @@ fun LauncherRoute(
         rememberPagerState(pageCount = { homeState.pageCount + if (editMode || drag.item != null) 1 else 0 })
 
     fun requestKeyboard() {
-        if (keyboardRequested) return
+        // "Keyboard on open" off: swipe up shows the app list to browse; tap the search bar to type.
+        if (keyboardRequested || !homeState.settings.keyboardOnOpen) return
         keyboardRequested = true
         runCatching { focusRequester.requestFocus() }
         keyboard?.show()
@@ -171,17 +190,13 @@ fun LauncherRoute(
 
     fun settle(velocity: Float) {
         val fraction = -velocity / heightPx
-        val opening =
-            when {
-                velocity < -FLING_VELOCITY -> true
-                velocity > FLING_VELOCITY -> false
-                else -> progress.value > 0.5f
-            }
+        val opening = shouldOpenDrawer(dragStartedOpen, drawerDrag, velocity, shadeThresholdPx)
         if (opening) open(fraction) else close(initialVelocity = fraction)
     }
 
     val sheetDrag =
         rememberDraggableState { delta ->
+            drawerDrag += delta
             if (progress.value == 0f && delta > 0f) {
                 downwardDrag += delta
             } else {
@@ -217,8 +232,9 @@ fun LauncherRoute(
         }
     }
     LifecycleResumeEffect(homeViewModel) {
+        resumed = true
         homeViewModel.onAction(HomeAction.Resumed)
-        onPauseOrDispose { }
+        onPauseOrDispose { resumed = false }
     }
     LifecycleStartEffect(homeViewModel) {
         homeViewModel.startWidgetHost()
@@ -229,6 +245,14 @@ fun LauncherRoute(
     // A launcher never finishes on Back; Back only closes the sheet.
     BackHandler(enabled = true) { if (isOpen) close() }
 
+    val drawerFullyOpen = progress.value >= 0.999f
+    LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen) {
+        if (drawerFullyOpen && resumed && query.trim().length >= 2) {
+            delay(650)
+            if (drawerViewModel.tryAutoOpen(query)) close(animate = false)
+        }
+    }
+
     val callbacks =
         remember(homeViewModel) {
             ItemCallbacks(homeViewModel::onAction, { app -> homeViewModel.shortcutsFor(app.key) }) { }
@@ -238,7 +262,12 @@ fun LauncherRoute(
             WidgetBridge(homeViewModel::createWidgetView, homeViewModel::reportWidgetSize)
         }
 
-    CompositionLocalProvider(LocalIconCache provides homeViewModel.icons, LocalWidgetBridge provides bridge) {
+    arcState.haptics = homeState.settings.haptics
+    CompositionLocalProvider(
+        LocalIconCache provides homeViewModel.icons,
+        LocalWidgetBridge provides bridge,
+        LocalHapticsEnabled provides homeState.settings.haptics,
+    ) {
         Box(
             Modifier.fillMaxSize().onSizeChanged {
                 rootSize = it
@@ -258,6 +287,10 @@ fun LauncherRoute(
                     editMode = false
                     onOpenSettings()
                 },
+                onVoice = {
+                    close(animate = false)
+                    voiceOpen = true
+                },
                 showPredictionRow = homeState.settings.predictionRow || talkBackOn,
                 onUsageReask = { open ->
                     homeViewModel.onAction(HomeAction.UsageReaskAnswered(open))
@@ -269,11 +302,15 @@ fun LauncherRoute(
                             state = sheetDrag,
                             orientation = Orientation.Vertical,
                             enabled = !editMode && drag.item == null,
-                            onDragStarted = { downwardDrag = 0f },
+                            onDragStarted = {
+                                downwardDrag = 0f
+                                drawerDrag = 0f
+                                dragStartedOpen = isOpen
+                            },
                             onDragStopped = { velocity ->
-                                if (progress.value == 0f && downwardDrag > shadeThresholdPx) {
+                                if (!dragStartedOpen && progress.value == 0f && downwardDrag > shadeThresholdPx) {
                                     if (!homeViewModel.expandNotifications()) open()
-                                } else if (progress.value > 0f || abs(velocity) > 0f) {
+                                } else if (dragStartedOpen || progress.value > 0f || abs(velocity) > 0f) {
                                     settle(velocity)
                                 }
                             },
@@ -282,8 +319,8 @@ fun LauncherRoute(
                             geometry = { geometry },
                             mirrored = mirrored,
                             view = view,
-                            holdMillis = HOLD_MILLIS,
-                            enabled = { !editMode && !isOpen && drag.item == null },
+                            holdMillis = homeState.settings.arcHold.millis,
+                            enabled = { !editMode && !isOpen && !voiceOpen && drag.item == null },
                             blocked = hits::hits,
                             snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots, drawerState.sections) },
                             onResult = { result ->
@@ -340,10 +377,23 @@ fun LauncherRoute(
                 focusRequester = focusRequester,
                 onAction = drawerViewModel::onAction,
                 loadPhoto = drawerViewModel::contactPhoto,
+                shortcutsFor = drawerViewModel::shortcutsFor,
+                onOpenSettings = {
+                    close(animate = false)
+                    onOpenSettings()
+                },
+                onVoice = {
+                    close(animate = false)
+                    voiceOpen = true
+                },
                 handleModifier =
                     Modifier.draggable(
                         state = sheetDrag,
                         orientation = Orientation.Vertical,
+                        onDragStarted = {
+                            drawerDrag = 0f
+                            dragStartedOpen = isOpen
+                        },
                         onDragStopped = { settle(it) },
                     ),
                 modifier =
@@ -352,6 +402,9 @@ fun LauncherRoute(
                         .graphicsLayer { translationY = (1f - progress.value) * size.height }
                         .then(if (isOpen) Modifier else Modifier.clearAndSetSemantics { }),
             )
+            if (voiceOpen) {
+                VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = onOpenSettings)
+            }
             if (widgetPickerOpen) {
                 WidgetPicker(
                     providers = homeViewModel::widgetProviders,
@@ -381,26 +434,31 @@ private fun launchFromArc(
     vm.onAction(HomeAction.LaunchTarget(target, LaunchOrigin(view, bounds), source))
 }
 
-private fun arcGeometry(density: androidx.compose.ui.unit.Density) =
-    with(density) {
-        ArcGeometry(
-            radiusPx = ArcGeometry.Radius.toPx(),
-            slotRadiusPx = ArcGeometry.SlotSize.toPx() / 2,
-            minGlidePx = ArcGeometry.MinGlide.toPx(),
-            railWidthPx = ArcGeometry.RailWidth.toPx(),
-            railItemPx = ArcGeometry.RailItem.toPx(),
-            railColumnWidthPx = ArcGeometry.RailColumnWidth.toPx(),
-            edgeInsetPx = ArcGeometry.EdgeInset.toPx(),
-        )
-    }
+private fun arcGeometry(
+    density: androidx.compose.ui.unit.Density,
+    safeLeft: Float,
+    safeTop: Float,
+    safeRight: Float,
+    safeBottom: Float,
+) = with(density) {
+    ArcGeometry(
+        radiusPx = ArcGeometry.Radius.toPx(),
+        slotRadiusPx = ArcGeometry.SlotSize.toPx() / 2,
+        minGlidePx = ArcGeometry.MinGlide.toPx(),
+        railWidthPx = ArcGeometry.RailWidth.toPx(),
+        railItemPx = ArcGeometry.RailItem.toPx(),
+        railColumnWidthPx = ArcGeometry.RailColumnWidth.toPx(),
+        edgeInsetPx = ArcGeometry.EdgeInset.toPx(),
+        safeLeft = safeLeft,
+        safeTop = safeTop,
+        safeRight = safeRight,
+        safeBottom = safeBottom,
+    )
+}
 
 private val SheetSpring =
     spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 private val SHADE_THRESHOLD = 48.dp
-private const val FLING_VELOCITY = 1_200f
 private const val SCRIM_ALPHA = 0.4f
 private const val MAX_BLUR = 60f
 private const val BLUR_STEP = 6
-
-/** Hold before the arc opens; tuned on device. Shorter than long-press, so the two never compete. */
-private const val HOLD_MILLIS = 120L

@@ -38,10 +38,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.Notifications
@@ -72,6 +73,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
@@ -135,7 +137,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -145,6 +146,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blink.launcher.core.model.AlphabetRail
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.Contact
 import com.blink.launcher.core.model.RailEntry
@@ -154,7 +156,9 @@ import com.blink.launcher.core.ui.GoogleColors
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.arc.TargetIcon
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.common.AppShortcutItems
 import com.blink.launcher.feature.launcher.common.ShortcutIcon
+import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.collections.immutable.ImmutableList
@@ -177,9 +181,12 @@ fun DrawerScreen(
     handleModifier: Modifier,
     modifier: Modifier = Modifier,
     loadPhoto: suspend (String) -> ImageBitmap? = { null },
+    onVoice: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
+    shortcutsFor: suspend (AppKey) -> List<AppShortcut> = { emptyList() },
 ) {
     var renaming by remember { mutableStateOf<App?>(null) }
-    val menu = AppMenuHandler(state, onAction) { renaming = it }
+    val menu = AppMenuHandler(state, onAction, shortcutsFor) { renaming = it }
     Surface(
         modifier = modifier.statusBarsPadding().padding(top = BlinkTheme.tokens.spaceS),
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SHEET_ALPHA),
@@ -188,7 +195,14 @@ fun DrawerScreen(
         shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
     ) {
         Column(Modifier.fillMaxSize()) {
-            DragHandle()
+            Box(Modifier.fillMaxWidth()) {
+                DragHandle()
+                if (onOpenSettings != null) {
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterEnd)) {
+                        Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.edit_settings))
+                    }
+                }
+            }
             Box(Modifier.weight(1f)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
@@ -204,6 +218,7 @@ fun DrawerScreen(
                 onQueryChange = onQueryChange,
                 focusRequester = focusRequester,
                 onSubmit = { onAction(DrawerAction.LaunchTopResult) },
+                onVoice = onVoice,
                 modifier = handleModifier.navigationBarsPadding().imePadding(),
             )
         }
@@ -217,6 +232,7 @@ fun DrawerScreen(
 private class AppMenuHandler(
     val state: DrawerUiState,
     val onAction: (DrawerAction) -> Unit,
+    val shortcutsFor: suspend (AppKey) -> List<AppShortcut>,
     val onRename: (App) -> Unit,
 )
 
@@ -239,6 +255,7 @@ private fun SearchBar(
     onQueryChange: (String) -> Unit,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    onVoice: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val tokens = BlinkTheme.tokens
@@ -263,6 +280,10 @@ private fun SearchBar(
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
+                }
+            } else if (onVoice != null) {
+                IconButton(onClick = onVoice) {
+                    Icon(Icons.Rounded.Mic, contentDescription = stringResource(R.string.voice_title))
                 }
             }
         },
@@ -622,14 +643,9 @@ private fun ContactRow(
         contact.messengers.firstOrNull()?.let { handle ->
             val appKey = state.messengerApps[handle.messenger]
             if (appKey != null) {
-                Spacer(Modifier.width(tokens.spaceXs))
-                AppIcon(
-                    appKey,
-                    32.dp,
-                    Modifier.clip(CircleShape).clickable {
-                        onAction(DrawerAction.ContactMessenger(contact, handle))
-                    },
-                )
+                IconButton(onClick = { onAction(DrawerAction.ContactMessenger(contact, handle)) }) {
+                    AppIcon(appKey, 32.dp)
+                }
             }
         }
     }
@@ -947,7 +963,7 @@ private fun FastScrollRail(
     onRelease: () -> Unit,
 ) {
     if (entries.isEmpty()) return
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberBlinkHaptics()
     var last by remember { mutableIntStateOf(-1) }
     var current by remember { mutableIntStateOf(-1) }
     var top by remember { mutableFloatStateOf(0f) }
@@ -1020,7 +1036,7 @@ private fun AppRow(
 ) {
     val tokens = BlinkTheme.tokens
     val tracker = rememberLaunchOriginTracker()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberBlinkHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     val state = menu.state
     val onAction = menu.onAction
@@ -1066,7 +1082,11 @@ private fun AppRow(
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            item(R.string.menu_add_to_home, Icons.Rounded.AddToHomeScreen) { onAction(DrawerAction.AddToHome(app)) }()
+            AppShortcutItems(app.key, menu.shortcutsFor) { s ->
+                menuOpen = false
+                onAction(DrawerAction.LaunchShortcut(s, tracker.origin()))
+            }
+            item(R.string.menu_add_to_home, Icons.AutoMirrored.Rounded.AddToHomeScreen) { onAction(DrawerAction.AddToHome(app)) }()
             when {
                 inDock -> {
                     item(R.string.menu_remove_from_dock, Icons.Rounded.RemoveCircleOutline) {
@@ -1103,20 +1123,35 @@ private fun RenameDialog(
     var text by remember(app.key) { mutableStateOf(app.label) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { AppIcon(app.key, BlinkTheme.tokens.iconS) },
         title = { Text(stringResource(R.string.menu_rename)) },
-        text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                trailingIcon = {
+                    // Blank restores the app's own name.
+                    IconButton(onClick = {
+                        onRename("")
+                        onDismiss()
+                    }) { Icon(Icons.Rounded.Restore, contentDescription = stringResource(R.string.rename_restore)) }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions =
+                    KeyboardActions(onDone = {
+                        onRename(text)
+                        onDismiss()
+                    }),
+            )
+        },
         confirmButton = {
             TextButton(onClick = {
                 onRename(text)
                 onDismiss()
             }) { Text(stringResource(R.string.dialog_save)) }
         },
-        dismissButton = {
-            TextButton(onClick = {
-                onRename("")
-                onDismiss()
-            }) { Text(stringResource(R.string.dialog_reset)) }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }
 

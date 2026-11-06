@@ -1,5 +1,6 @@
 package com.blink.launcher.feature.launcher.home
 
+import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,7 +47,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +63,7 @@ import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
-import com.blink.launcher.feature.launcher.common.ShortcutIcon
+import com.blink.launcher.feature.launcher.common.AppShortcutItems
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.coroutines.delay
@@ -236,7 +234,7 @@ private fun HomeItemView(
     metrics: () -> GridMetrics?,
 ) {
     val tracker = rememberLaunchOriginTracker()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberBlinkHaptics()
     val slop = LocalViewConfiguration.current.touchSlop
     var menuOpen by remember { mutableStateOf(false) }
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -332,18 +330,10 @@ private fun ItemMenu(
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         if (item is HomeItem.AppItem) {
-            val shortcuts by produceState(emptyList<AppShortcut>(), item.app.key) { value = callbacks.shortcutsFor(item.app) }
-            shortcuts.forEach { s ->
-                DropdownMenuItem(
-                    text = { Text(s.shortLabel) },
-                    leadingIcon = { ShortcutIcon(s.key, 24.dp) },
-                    onClick = {
-                        onDismiss()
-                        callbacks.onAction(HomeAction.LaunchShortcut(s, origin()))
-                    },
-                )
+            AppShortcutItems(item.app.key, { callbacks.shortcutsFor(item.app) }) { s ->
+                onDismiss()
+                callbacks.onAction(HomeAction.LaunchShortcut(s, origin()))
             }
-            if (shortcuts.isNotEmpty()) HorizontalDivider()
             if (state.dock.none { it.key == item.app.key }) {
                 MenuEntry(R.string.menu_add_to_dock, Icons.Rounded.Dock) {
                     onDismiss()

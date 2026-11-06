@@ -10,6 +10,7 @@ enum class LaunchSource {
     Widget,
     Shortcut,
     PredictionRow,
+    Voice,
 
     /** Imported from usage access: launched outside Blink (notifications, other apps). */
     Usage,

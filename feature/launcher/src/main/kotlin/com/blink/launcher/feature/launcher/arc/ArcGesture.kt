@@ -67,6 +67,10 @@ class ArcGestureState {
         private set
     var slotCenters: List<Offset> by mutableStateOf(emptyList())
         private set
+
+    /** Where the finger went down: slots scale in from here. */
+    var origin: Offset by mutableStateOf(Offset.Zero)
+        private set
     var highlighted by mutableStateOf(-1)
         private set
 
@@ -90,6 +94,9 @@ class ArcGestureState {
     var pinned: Set<Int> by mutableStateOf(emptySet())
         private set
 
+    /** Settings → Launch → Haptics: a tick per slot and letter. */
+    var haptics: Boolean = true
+
     /** Arc and rail mirrored for RTL or left-handed use; rail on the left edge. */
     var mirrored by mutableStateOf(false)
         internal set
@@ -103,7 +110,9 @@ class ArcGestureState {
     internal fun open(
         snapshot: ArcSnapshot,
         centers: List<Offset>,
+        touch: Offset,
     ) {
+        origin = touch
         slots = snapshot.slots
         sections = snapshot.sections
         railEntries = AlphabetRail.build(snapshot.sections.map { it.index })
@@ -163,6 +172,11 @@ class ArcGeometry(
     val railItemPx: Float,
     val railColumnWidthPx: Float,
     val edgeInsetPx: Float,
+    /** System bars and display cutouts, in pixels: nothing of the arc may go under them. */
+    val safeLeft: Float = 0f,
+    val safeTop: Float = 0f,
+    val safeRight: Float = 0f,
+    val safeBottom: Float = 0f,
 ) {
     companion object {
         val Radius: Dp = 112.dp
@@ -175,6 +189,15 @@ class ArcGeometry(
     }
 }
 
+/** Clamp that tolerates a screen too small for the arc (centres it instead of crashing). */
+private fun fit(
+    value: Float,
+    low: Float,
+    high: Float,
+): Float = if (low <= high) value.coerceIn(low, high) else (low + high) / 2
+
+private const val EDGE_PAD = 8f
+
 /** Slot directions in order of thumb reach for a right hand: up, up-left, up-right, left, right. */
 private val SlotAnglesDeg = listOf(-90.0, -132.0, -48.0, -172.0, -8.0)
 
@@ -185,15 +208,28 @@ internal fun slotCenters(
     g: ArcGeometry,
     rtl: Boolean,
 ): List<Offset> {
-    val margin = g.radiusPx + g.slotRadiusPx
-    // Keep the whole arc on screen: shift the centre, never the shape.
-    val cx = origin.x.coerceIn(margin, (size.width - margin).coerceAtLeast(margin))
-    val cy = origin.y.coerceIn(margin + g.slotRadiusPx, size.height.toFloat().coerceAtLeast(margin))
-    return SlotAnglesDeg.take(count).map { deg ->
-        val rad = Math.toRadians(deg)
-        val dx = (cos(rad) * g.radiusPx).toFloat()
-        Offset(cx + if (rtl) -dx else dx, cy + (sin(rad) * g.radiusPx).toFloat())
-    }
+    val raw =
+        SlotAnglesDeg.take(count).map { deg ->
+            val rad = Math.toRadians(deg)
+            val dx = (cos(rad) * g.radiusPx).toFloat()
+            Offset(if (rtl) -dx else dx, (sin(rad) * g.radiusPx).toFloat())
+        }
+    if (raw.isEmpty()) return raw
+    // Fit every icon (and the pin badge above the top one) inside the safe area: shift the whole
+    // arc, never the shape, so slots stay where the thumb expects them relative to each other.
+    val pad = g.slotRadiusPx * 1.25f + EDGE_PAD
+    val badgeLift = g.slotRadiusPx * PIN_BADGE_LIFT
+    val minX = raw.minOf { it.x } - pad
+    val maxX = raw.maxOf { it.x } + pad
+    val minY = raw.minOf { it.y } - pad - badgeLift
+    val maxY = raw.maxOf { it.y } + pad
+    val left = g.safeLeft
+    val right = size.width - g.safeRight
+    val top = g.safeTop
+    val bottom = size.height - g.safeBottom
+    val cx = fit(origin.x, left - minX, right - maxX)
+    val cy = fit(origin.y, top - minY, bottom - maxY)
+    return raw.map { Offset(cx + it.x, cy + it.y) }
 }
 
 /**
@@ -215,7 +251,7 @@ fun Modifier.blinkGesture(
     snapshot: () -> ArcSnapshot,
     onResult: (ArcResult) -> Unit,
 ): Modifier =
-    pointerInput(state, mirrored) {
+    pointerInput(state, mirrored, holdMillis) {
         val rtl = mirrored
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = true)
@@ -240,8 +276,8 @@ fun Modifier.blinkGesture(
             val snap = snapshot()
             if (snap.slots.isEmpty() && snap.sections.isEmpty()) return@awaitEachGesture
             state.mirrored = rtl
-            state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl))
-            tick(view)
+            state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl), down.position)
+            tick(view, state.haptics)
 
             var result: ArcResult? = null
             var highlightSince = 0L
@@ -255,7 +291,7 @@ fun Modifier.blinkGesture(
                 val event = withTimeoutOrNull(waitBadge) { awaitPointerEvent(PointerEventPass.Initial) }
                 if (event == null) {
                     state.setPinBadge(state.highlighted)
-                    tick(view)
+                    tick(view, state.haptics)
                     continue
                 }
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -273,7 +309,7 @@ fun Modifier.blinkGesture(
 
                 val badge = state.pinBadgeCenter(g)
                 if (badge != null && hypot(badge.x - pos.x, badge.y - pos.y) <= g.slotRadiusPx) {
-                    if (!state.pinBadgeHot) tick(view)
+                    if (!state.pinBadgeHot) tick(view, state.haptics)
                     state.setPinBadge(state.pinBadge, hot = true)
                     result = ArcResult.Pin(state.pinBadge, snap.slots[state.pinBadge])
                     continue
@@ -294,7 +330,7 @@ fun Modifier.blinkGesture(
                     state.setHighlight(hit)
                     highlightSince = SystemClock.uptimeMillis()
                     if (badge != null && hit >= 0) state.setPinBadge(-1)
-                    if (hit >= 0) tick(view)
+                    if (hit >= 0) tick(view, state.haptics)
                 }
                 result = if (hit >= 0) ArcResult.Slot(snap.slots[hit], state.slotCenters[hit]) else null
             }
@@ -319,7 +355,7 @@ private fun trackRail(
 
     if (!state.railLocked && onRail) {
         val letter = (((pos.y - top) / usable) * entries.size).toInt().coerceIn(0, entries.lastIndex)
-        if (letter != state.railLetter) tick(view)
+        if (letter != state.railLetter) tick(view, state.haptics)
         state.setRail(active = true, letter = letter, letterY = pos.y, app = -1)
         return null
     }
@@ -327,15 +363,27 @@ private fun trackRail(
     // Finger left the rail toward the app column: lock the letter, pick apps by height.
     val apps = sections[entries[state.railLetter].section].apps
     val columnTop = railColumnTop(state.railLetterY, apps.size, size, g)
-    val index = ((pos.y - columnTop) / g.railItemPx).toInt()
+    val itemPx = railItemHeight(apps.size, size, g)
+    val index = ((pos.y - columnTop) / itemPx).toInt()
     val inColumn = index in apps.indices
     val app = if (inColumn) index else -1
-    if (app != state.railApp && app >= 0) tick(view)
+    if (app != state.railApp && app >= 0) tick(view, state.haptics)
     state.setRail(active = true, locked = true, app = app)
     if (!inColumn) return null
     val railInner = if (rtl) g.railWidthPx else size.width - g.railWidthPx
     val cx = if (rtl) railInner + g.railColumnWidthPx / 2 else railInner - g.railColumnWidthPx / 2
-    return ArcResult.Rail(apps[index], Offset(cx, columnTop + (index + 0.5f) * g.railItemPx))
+    return ArcResult.Rail(apps[index], Offset(cx, columnTop + (index + 0.5f) * itemPx))
+}
+
+/** Row height in the rail's app column: full size, or shrunk so a long letter still fits on screen. */
+internal fun railItemHeight(
+    count: Int,
+    size: IntSize,
+    g: ArcGeometry,
+): Float {
+    if (count <= 0) return g.railItemPx
+    val usable = (size.height - 2 * g.edgeInsetPx).coerceAtLeast(1f)
+    return minOf(g.railItemPx, usable / count)
 }
 
 /** The app column is centred on the chosen letter, clamped to the screen. */
@@ -345,14 +393,18 @@ internal fun railColumnTop(
     size: IntSize,
     g: ArcGeometry,
 ): Float {
-    val height = count * g.railItemPx
+    val height = count * railItemHeight(count, size, g)
     return (letterY - height / 2).coerceIn(
         g.edgeInsetPx,
         (size.height - g.edgeInsetPx - height).coerceAtLeast(g.edgeInsetPx),
     )
 }
 
-private fun tick(view: View) {
+private fun tick(
+    view: View,
+    enabled: Boolean,
+) {
+    if (!enabled) return
     val constant =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             HapticFeedbackConstants.SEGMENT_TICK

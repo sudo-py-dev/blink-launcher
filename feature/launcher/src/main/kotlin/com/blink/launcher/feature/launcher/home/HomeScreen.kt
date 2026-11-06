@@ -45,16 +45,18 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.collections.immutable.ImmutableList
@@ -77,6 +79,7 @@ fun HomeScreen(
     showPredictionRow: Boolean,
     onUsageReask: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onVoice: (() -> Unit)? = null,
 ) {
     val tokens = BlinkTheme.tokens
     var openFolder by remember { mutableStateOf<Long?>(null) }
@@ -123,18 +126,25 @@ fun HomeScreen(
             if (editMode) {
                 EditToolbar(
                     onWidgets = onOpenWidgets,
+                    onVoice =
+                        onVoice?.let { voice ->
+                            {
+                                onEditModeChange(false)
+                                voice()
+                            }
+                        },
                     onSettings = onOpenSettings,
                     onDone = { onEditModeChange(false) },
                 )
             } else {
-                Dock(apps = state.dock, dots = state.dots, hits = hits, onAction = onAction)
+                Dock(apps = state.dock, dots = state.dots, hits = hits, shortcutsFor = callbacks.shortcutsFor, onAction = onAction)
             }
         }
         RemoveZone(drag, removeZoneBottom, Modifier.align(Alignment.TopCenter).statusBarsPadding())
         DragShadow(drag, state)
         val folder = state.items.firstOrNull { it.id == openFolder } as? HomeItem.Folder
         if (folder != null) {
-            FolderOverlay(folder, state.dots, onAction) { openFolder = null }
+            FolderOverlay(folder, state.dots, callbacks.shortcutsFor, onAction) { openFolder = null }
         } else if (openFolder != null) {
             openFolder = null
         }
@@ -168,6 +178,7 @@ private fun Dock(
     apps: ImmutableList<App>,
     dots: Set<String>,
     hits: HitRegistry,
+    shortcutsFor: suspend (App) -> List<AppShortcut>,
     onAction: (HomeAction) -> Unit,
 ) {
     Row(
@@ -175,7 +186,7 @@ private fun Dock(
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         apps.forEach { app ->
-            key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, onAction) }
+            key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, shortcutsFor, onAction) }
         }
     }
 }
@@ -186,10 +197,11 @@ private fun DockIcon(
     app: App,
     dot: Boolean,
     hits: HitRegistry,
+    shortcutsFor: suspend (App) -> List<AppShortcut>,
     onAction: (HomeAction) -> Unit,
 ) {
     val tracker = rememberLaunchOriginTracker()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberBlinkHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     val hitKey = "dock-${app.key.flatten()}"
     DisposableEffect(hitKey) { onDispose { hits.remove(hitKey) } }
@@ -211,6 +223,10 @@ private fun DockIcon(
         )
         if (dot) NotificationDot(Modifier.align(Alignment.TopEnd))
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            AppShortcutItems(app.key, { shortcutsFor(app) }) { s ->
+                menuOpen = false
+                onAction(HomeAction.LaunchShortcut(s, tracker.origin()))
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_remove_from_dock)) },
                 leadingIcon = { Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = null) },

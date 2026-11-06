@@ -29,10 +29,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -52,6 +54,11 @@ class ContactsRepository
         private val settings: SettingsRepository,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
+        private val directCalls =
+            settings.settings
+                .map { it.directCalls }
+                .stateIn(scope, SharingStarted.Eagerly, false)
+
         /** lookup key → last action used. */
         val lastActions: Flow<Map<String, ContactAction>> =
             prefs.observeAll().map { rows ->
@@ -121,7 +128,7 @@ class ContactsRepository
             }
 
         fun call(number: String): Boolean {
-            val action = if (canCallDirectly()) Intent.ACTION_CALL else Intent.ACTION_DIAL
+            val action = if (directCalls.value && canCallDirectly()) Intent.ACTION_CALL else Intent.ACTION_DIAL
             return start(Intent(action, Uri.fromParts("tel", number, null)))
         }
 

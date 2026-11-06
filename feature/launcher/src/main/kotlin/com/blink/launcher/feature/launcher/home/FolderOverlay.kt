@@ -44,16 +44,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.FolderEntry
 import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
+import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 
@@ -62,6 +65,7 @@ import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 fun FolderOverlay(
     folder: HomeItem.Folder,
     dots: Set<String>,
+    shortcutsFor: suspend (App) -> List<AppShortcut>,
     onAction: (HomeAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -120,7 +124,7 @@ fun FolderOverlay(
                     columns = GridCells.Fixed(COLUMNS),
                     modifier = Modifier.heightIn(max = 420.dp).padding(top = BlinkTheme.tokens.spaceS),
                 ) {
-                    items(folder.apps, key = { it.id }) { entry -> FolderApp(entry, dots, onAction) }
+                    items(folder.apps, key = { it.id }) { entry -> FolderApp(entry, dots, shortcutsFor, onAction) }
                 }
             }
         }
@@ -132,10 +136,11 @@ fun FolderOverlay(
 private fun FolderApp(
     entry: FolderEntry,
     dots: Set<String>,
+    shortcutsFor: suspend (App) -> List<AppShortcut>,
     onAction: (HomeAction) -> Unit,
 ) {
     val tracker = rememberLaunchOriginTracker()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberBlinkHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     Box(Modifier.aspectRatio(0.85f).trackLaunchOrigin(tracker)) {
         Box(
@@ -156,6 +161,10 @@ private fun FolderApp(
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            AppShortcutItems(entry.app.key, { shortcutsFor(entry.app) }) { s ->
+                menuOpen = false
+                onAction(HomeAction.LaunchShortcut(s, tracker.origin()))
+            }
             DropdownMenuItem(text = { Text(stringResource(R.string.menu_remove_from_folder)) }, leadingIcon = {
                 Icon(Icons.Rounded.FolderOff, contentDescription = null)
             }, onClick = {

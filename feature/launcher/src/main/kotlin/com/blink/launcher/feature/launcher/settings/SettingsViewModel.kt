@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher.settings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.blink.launcher.core.data.apps.AppOverridesRepository
@@ -12,8 +13,10 @@ import com.blink.launcher.core.data.dock.DockRepository
 import com.blink.launcher.core.data.dots.NotificationDotsRepository
 import com.blink.launcher.core.data.iconpack.IconPack
 import com.blink.launcher.core.data.iconpack.IconPackRepository
+import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.data.settings.SettingsRepository
+import com.blink.launcher.core.data.slots.ArcSlotsRepository
 import com.blink.launcher.core.data.stats.StatsRepository
 import com.blink.launcher.core.data.stats.StatsSummary
 import com.blink.launcher.core.data.system.HomeRoleRepository
@@ -26,13 +29,25 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** One row of Settings → Launch → What Blink learned. */
+@Immutable
+data class LearnedApp(
+    val app: App,
+    val launches: Int,
+    val neverSuggest: Boolean,
+    /** Arc slot (0-based) this app is pinned to, or null. */
+    val pinnedSlot: Int?,
+)
 
 /** Settings, onboarding and the app shell's theme all read from here. */
 @HiltViewModel
@@ -49,6 +64,8 @@ class SettingsViewModel
         private val usage: UsageImporter,
         private val backup: BackupRepository,
         private val stats: StatsRepository,
+        private val arcSlots: ArcSlotsRepository,
+        log: LaunchLogRepository,
         dock: DockRepository,
         apps: AppsRepository,
     ) : ViewModel() {
@@ -79,6 +96,40 @@ class SettingsViewModel
                 apps.hiddenKeys,
             ) { all, hidden -> all.filter { it.key.flatten() in hidden }.toImmutableList() }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), persistentListOf())
+
+        /** What the ranker knows per app (28-day launches), plus pins and "never suggest", most-used first. */
+        val learnedApps: StateFlow<ImmutableList<LearnedApp>> =
+            combine(apps.apps, log.recentLaunchCounts(), overrides.overrides, overrides.pins) { list, counts, over, pins ->
+                val slotOf = pins.entries.associate { (slot, id) -> id to slot }
+                list
+                    .mapNotNull { app ->
+                        val id = app.key.flatten()
+                        val launches = counts[id] ?: 0
+                        val never = over[id]?.neverSuggest == true
+                        val pinned = slotOf[id]
+                        if (launches == 0 && !never && pinned == null) null else LearnedApp(app, launches, never, pinned)
+                    }.sortedByDescending { it.launches }
+                    .toImmutableList()
+            }.flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), persistentListOf())
+
+        fun setNeverSuggest(
+            app: App,
+            never: Boolean,
+        ) {
+            viewModelScope.launch {
+                overrides.setNeverSuggest(app.key, never)
+                arcSlots.recompute()
+            }
+        }
+
+        fun unpin(entry: LearnedApp) {
+            val slot = entry.pinnedSlot ?: return
+            viewModelScope.launch {
+                overrides.togglePin(slot, entry.app.key.flatten(), currentlyPinned = true)
+                arcSlots.recompute()
+            }
+        }
 
         fun update(change: (BlinkSettings) -> BlinkSettings) {
             viewModelScope.launch { settings.update(change) }

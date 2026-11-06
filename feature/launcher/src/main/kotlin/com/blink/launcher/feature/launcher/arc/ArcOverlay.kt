@@ -83,15 +83,20 @@ private fun Slots(
             label = "slot-grow",
         )
         val half = with(density) { slotSize.toPx() / 2 }
+        val origin = state.origin
         Box(
             Modifier
                 .absoluteOffset { IntOffset((center.x - half).roundToInt(), (center.y - half).roundToInt()) }
                 .size(slotSize)
                 .graphicsLayer {
-                    val s = appear.value * grow
+                    val t = appear.value
+                    val s = t * grow
                     scaleX = s
                     scaleY = s
-                    alpha = appear.value
+                    alpha = t
+                    // Grow out of the finger: start at the touch point, travel to the slot.
+                    translationX = (origin.x - center.x) * (1f - t)
+                    translationY = (origin.y - center.y) * (1f - t)
                 },
         ) {
             TargetIcon(app, slotSize)
@@ -195,6 +200,8 @@ private fun Rail(
         val entry = state.railEntries.getOrNull(state.railLetter) ?: return@Box
         val section = state.sections.getOrNull(entry.section) ?: return@Box
         val top = railColumnTop(state.railLetterY, section.apps.size, size, g)
+        val itemHeight = with(LocalDensity.current) { railItemHeight(section.apps.size, size, g).toDp() }
+        val compact = itemHeight < ArcGeometry.RailItem
         Column(
             Modifier
                 .align(if (rtl) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
@@ -206,7 +213,7 @@ private fun Rail(
                 val selected = i == state.railApp
                 Row(
                     Modifier
-                        .height(ArcGeometry.RailItem)
+                        .height(itemHeight)
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.large)
                         .background(
@@ -214,7 +221,7 @@ private fun Rail(
                         ).padding(horizontal = tokens.spaceM),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppIcon(app.key, tokens.iconS, Modifier.clip(CircleShape))
+                    AppIcon(app.key, if (compact) itemHeight * 0.7f else tokens.iconS, Modifier.clip(CircleShape))
                     Spacer(Modifier.width(tokens.spaceM))
                     Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
                 }

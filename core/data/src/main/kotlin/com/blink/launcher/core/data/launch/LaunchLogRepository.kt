@@ -40,6 +40,13 @@ class LaunchLogRepository
                 rows.groupBy { it.typed }.mapValues { (_, picks) -> picks.associate { it.appKey to it.count } }
             }
 
+        suspend fun recordContactChoice(
+            normalizedQuery: String,
+            lookupKey: String,
+        ) {
+            if (normalizedQuery.isNotEmpty()) choices.increment(normalizedQuery, "c:$lookupKey", System.currentTimeMillis())
+        }
+
         /** [normalizedQuery] is the search text already folded by the search normalizer, if launched from search. */
         suspend fun record(
             key: AppKey,

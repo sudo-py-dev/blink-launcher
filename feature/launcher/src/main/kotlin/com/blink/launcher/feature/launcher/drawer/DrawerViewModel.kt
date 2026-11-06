@@ -19,6 +19,7 @@ import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
+import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.Contact
 import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.LaunchSource
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -251,7 +253,7 @@ class DrawerViewModel
     @Inject
     constructor(
         private val apps: AppsRepository,
-        log: LaunchLogRepository,
+        private val log: LaunchLogRepository,
         private val shortcuts: ShortcutsRepository,
         private val contacts: ContactsRepository,
         private val dock: DockRepository,
@@ -375,7 +377,42 @@ class DrawerViewModel
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerUiState())
 
+        /** Called only after typing settles while the drawer is fully open. */
+        suspend fun tryAutoOpen(typed: String): Boolean {
+            val mode = settings.settings.first().autoOpen
+            val normalized = TextNormalizer.normalize(typed.trim())
+            if (mode == AutoOpen.Off || normalized.length < 2 || query.value != typed) return false
+            val state = uiState.value
+            if (state.query != typed) return false
+            // Query contacts again so an older debounced response cannot open the wrong person.
+            val people = contacts.search(typed)
+            if (query.value != typed) return false
+            val appMatches = state.results.filterIsInstance<SearchResult.AppResult>()
+            val choices = learning.value.choices[normalized].orEmpty()
+            if (mode == AutoOpen.Learned) {
+                val ranked = choices.entries.sortedByDescending { it.value }
+                val winner = ranked.firstOrNull()
+                if (winner != null && winner.value >= 3 && winner.value >= 2 * (ranked.getOrNull(1)?.value ?: 0)) {
+                    val app = appMatches.firstOrNull { it.app.key.flatten() == winner.key }
+                    if (app != null) {
+                        launch(app.app, null)
+                        return true
+                    }
+                    val person = people.firstOrNull { "c:${it.lookupKey}" == winner.key }
+                    if (person != null) return contacts.openContact(person)
+                }
+            }
+            if (appMatches.size == 1 && people.isEmpty() && state.results.size == 1) {
+                launch(appMatches.single().app, null)
+                return true
+            }
+            return false
+        }
+
         suspend fun contactPhoto(uri: String) = contacts.photo(uri)
+
+        /** The app's own shortcuts for its long-press menu. */
+        suspend fun shortcutsFor(key: AppKey): List<AppShortcut> = shortcuts.forApp(key)
 
         fun onAction(action: DrawerAction) {
             when (action) {
@@ -506,10 +543,25 @@ class DrawerViewModel
                 idx.matcher
                     .search(
                         trimmed,
-                        learned = l.choices[normalized].orEmpty(),
+                        learned = learnedFor(l, normalized),
                         prior = { prior(l, it) },
                     ).distinct()
             return out.take(MAX_RESULTS).toImmutableList()
+        }
+
+        /**
+         * The query→choice prefix table: picks made after typing [q] or anything longer that starts
+         * with it ("maps" → Maps also counts for "ma"), so learning carries over to shorter queries.
+         */
+        private fun learnedFor(
+            l: Learning,
+            q: String,
+        ): Map<String, Int> {
+            val out = HashMap<String, Int>()
+            for ((typed, picks) in l.choices) {
+                if (typed.startsWith(q)) picks.forEach { (id, n) -> out.merge(id, n, Int::plus) }
+            }
+            return out
         }
 
         /** Apps break ties by how often they were opened; other kinds rank just below them. */
@@ -552,6 +604,8 @@ class DrawerViewModel
         }
 
         private fun contactTap(contact: Contact) {
+            val typed = TextNormalizer.normalize(query.value.trim())
+            io { log.recordContactChoice(typed, contact.lookupKey) }
             when (uiState.value.lastContactActions[contact.lookupKey]) {
                 ContactAction.Message -> {
                     contactMessage(contact)

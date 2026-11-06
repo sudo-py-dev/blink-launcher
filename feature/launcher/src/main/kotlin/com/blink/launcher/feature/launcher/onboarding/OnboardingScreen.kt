@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,7 @@ fun OnboardingScreen(vm: SettingsViewModel) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var preset by rememberSaveable { mutableStateOf(GridPreset.Standard) }
     var isDefault by rememberSaveable { mutableStateOf(vm.isDefaultHome()) }
+    var usageOn by rememberSaveable { mutableStateOf(vm.usageAccessGranted()) }
     val context = LocalContext.current
     val roleLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -51,6 +53,7 @@ fun OnboardingScreen(vm: SettingsViewModel) {
         }
     LifecycleResumeEffect(Unit) {
         isDefault = vm.isDefaultHome()
+        usageOn = vm.usageAccessGranted()
         onPauseOrDispose { }
     }
     val tokens = BlinkTheme.tokens
@@ -87,16 +90,18 @@ fun OnboardingScreen(vm: SettingsViewModel) {
                     Title(R.string.onboarding_usage_title)
                     Body(R.string.onboarding_usage_body)
                     Spacer(Modifier.height(tokens.spaceXl))
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.onboarding_usage_action)) }
+                    if (usageOn) {
+                        Body(R.string.onboarding_usage_done)
+                    } else {
+                        OutlinedButton(
+                            onClick = {
+                                // Blink's own row when the device supports it, the full list otherwise.
+                                runCatching { context.startActivity(vm.usageAccessIntent()) }
+                                    .recoverCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.onboarding_usage_action)) }
+                    }
                 }
 
                 else -> {
@@ -118,14 +123,10 @@ fun OnboardingScreen(vm: SettingsViewModel) {
                 }
             }
             Spacer(Modifier.height(tokens.spaceXl))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = {
-                    if (step >
-                        0
-                    ) {
-                        step--
-                    }
-                }, enabled = step > 0) { Text(stringResource(R.string.onboarding_back)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Google setup style: no Back on the first step, primary action at the end.
+                if (step > 0) TextButton(onClick = { step-- }) { Text(stringResource(R.string.onboarding_back)) }
+                Spacer(Modifier.weight(1f))
                 Button(onClick = { if (step < STEPS - 1) step++ else vm.completeOnboarding(preset) }) {
                     Text(stringResource(if (step < STEPS - 1) R.string.onboarding_next else R.string.onboarding_start))
                 }

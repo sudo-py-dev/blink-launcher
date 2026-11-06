@@ -7,8 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.onboarding.OnboardingScreen
@@ -28,8 +26,7 @@ fun BlinkApp(
     val settings by settingsViewModel.state.collectAsStateWithLifecycle()
     val current = settings ?: return
     var surface by rememberSaveable { mutableStateOf(Surface.Home) }
-    // Leaving Blink, or pressing Home on Settings, always comes back to home.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { surface = Surface.Home }
+    // Preserve Settings when returning from a permission page; Home always returns to the launcher.
     LaunchedEffect(homeEvents) { homeEvents.collect { surface = Surface.Home } }
 
     BlinkTheme(mode = current.themeMode, palette = current.palette) {

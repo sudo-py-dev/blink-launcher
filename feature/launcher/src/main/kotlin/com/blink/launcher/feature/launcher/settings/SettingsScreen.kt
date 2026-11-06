@@ -7,44 +7,62 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.InvertColors
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PanTool
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -53,21 +71,33 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.crash.CrashLog
+import com.blink.launcher.core.data.settings.BlinkSettings
+import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.ArcHold
+import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
@@ -75,9 +105,10 @@ import com.blink.launcher.core.model.ThemeMode
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.voice.VoiceDialog
 import kotlinx.coroutines.launch
 
-/** One page, five groups: Launch, Home, Search, Look, About. */
+/** Frequently used controls first, with thumb-accessible categories that stay on screen. */
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,
@@ -88,19 +119,33 @@ fun SettingsScreen(
     val settings = s ?: return
     val hidden by vm.hiddenApps.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var category by rememberSaveable { mutableStateOf(SettingsCategory.Quick) }
+    var voiceOpen by remember { mutableStateOf(false) }
+    var contactsGranted by remember { mutableStateOf(hasContacts(context)) }
+    var callsGranted by remember { mutableStateOf(hasPermission(context, Manifest.permission.CALL_PHONE)) }
+    var dotsGranted by remember { mutableStateOf(vm.dotsAccessGranted()) }
     var confirmReset by remember { mutableStateOf(false) }
+    var learnedOpen by remember { mutableStateOf(false) }
     val contactsPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            contactsGranted = granted
             vm.update { it.copy(contactsInSearch = granted) }
             vm.onContactsPermissionResult()
         }
-    val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val callPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            callsGranted = granted
+            vm.update { it.copy(directCalls = granted) }
+        }
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<Int?>(null) }
     var pickPack by remember { mutableStateOf(false) }
     var usageOn by remember { mutableStateOf(vm.usageAccessGranted()) }
     LifecycleResumeEffect(Unit) {
         usageOn = vm.usageAccessGranted()
+        contactsGranted = hasContacts(context)
+        callsGranted = hasPermission(context, Manifest.permission.CALL_PHONE)
+        dotsGranted = vm.dotsAccessGranted()
         onPauseOrDispose { }
     }
     val exportLauncher =
@@ -127,199 +172,255 @@ fun SettingsScreen(
         }
     BackHandler(onBack = onBack)
 
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) {
-            Row(
-                Modifier.fillMaxWidth().padding(BlinkTheme.tokens.spaceS),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.settings_back),
-                    )
-                }
-                Text(stringResource(R.string.edit_settings), style = MaterialTheme.typography.titleLarge)
-            }
-
-            Group(R.string.settings_group_launch) {
-                SwitchRow(
-                    Icons.Rounded.PanTool,
-                    R.string.settings_left_handed,
-                    R.string.settings_left_handed_hint,
-                    settings.leftHanded,
-                ) { on ->
-                    vm.update { it.copy(leftHanded = on) }
-                }
-                SwitchRow(
-                    Icons.Rounded.ViewWeek,
-                    R.string.settings_prediction_row,
-                    R.string.settings_prediction_row_hint,
-                    settings.predictionRow,
-                ) { on ->
-                    vm.update { it.copy(predictionRow = on) }
-                }
-                ClickRow(
-                    Icons.Rounded.QueryStats,
-                    R.string.settings_usage,
-                    if (usageOn) R.string.settings_usage_on else R.string.settings_usage_off,
-                ) {
-                    runCatching { context.startActivity(vm.usageAccessIntent()) }
-                }
-                ClickRow(
-                    Icons.Rounded.Insights,
-                    R.string.settings_stats,
-                    R.string.settings_stats_hint,
-                    onClick = onOpenStats,
-                )
-                ClickRow(
-                    Icons.Rounded.RestartAlt,
-                    R.string.settings_reset_learning,
-                    R.string.settings_reset_learning_hint,
-                ) {
-                    confirmReset =
-                        true
-                }
-            }
-
-            Group(R.string.settings_group_home) {
-                Choice(
-                    R.string.settings_grid,
-                    GridPreset.entries,
-                    settings.gridPreset,
-                    label = { stringResource(it.labelRes()) },
-                    icon = Icons.Rounded.GridView,
-                    onSelect = vm::setGrid,
-                )
-            }
-
-            Group(R.string.settings_group_search) {
-                SwitchRow(
-                    Icons.Rounded.Contacts,
-                    R.string.settings_contacts,
-                    R.string.settings_contacts_hint,
-                    settings.contactsInSearch && hasContacts(context),
-                ) { on ->
-                    if (on) {
-                        contactsPermission.launch(Manifest.permission.READ_CONTACTS)
-                    } else {
-                        vm.update {
-                            it.copy(contactsInSearch = false)
-                        }
-                    }
-                }
-                ClickRow(Icons.Rounded.Call, R.string.settings_call_directly, R.string.settings_call_directly_hint) {
-                    callPermission.launch(Manifest.permission.CALL_PHONE)
-                }
-            }
-
-            Group(R.string.settings_group_look) {
-                Choice(
-                    R.string.settings_theme,
-                    ThemeMode.entries,
-                    settings.themeMode,
-                    label = { stringResource(it.labelRes()) },
-                    icon = Icons.Rounded.Palette,
-                    onSelect = { mode -> vm.update { it.copy(themeMode = mode) } },
-                )
-                Choice(
-                    R.string.settings_palette,
-                    Palette.entries,
-                    settings.palette,
-                    label = { stringResource(if (it == Palette.Google) R.string.palette_google else R.string.palette_wallpaper) },
-                    icon = Icons.Rounded.ColorLens,
-                    onSelect = { p -> vm.update { it.copy(palette = p) } },
-                )
-                Choice(
-                    R.string.settings_icon_shape,
-                    IconShape.entries,
-                    settings.iconShape,
-                    label = { stringResource(it.labelRes()) },
-                    icon = Icons.Rounded.Category,
-                    onSelect = { shape -> vm.update { it.copy(iconShape = shape) } },
-                )
-                ClickRow(
-                    Icons.Rounded.Style,
-                    R.string.settings_icon_pack,
-                    null,
-                    value =
-                        settings.iconPack?.let { pkg ->
-                            vm
-                                .installedIconPacks()
-                                .firstOrNull {
-                                    it.packageName ==
-                                        pkg
-                                }?.label
-                        },
-                ) {
-                    pickPack = true
-                }
-                SwitchRow(
-                    Icons.Rounded.InvertColors,
-                    R.string.settings_themed_icons,
-                    R.string.settings_themed_icons_hint,
-                    settings.themedIcons,
-                ) { on ->
-                    vm.update { it.copy(themedIcons = on) }
-                }
-                SwitchRow(
-                    Icons.Rounded.NotificationsActive,
-                    R.string.settings_dots,
-                    R.string.settings_dots_hint,
-                    settings.notificationDots && vm.dotsAccessGranted(),
-                ) { on ->
-                    vm.update { it.copy(notificationDots = on) }
-                    if (on && !vm.dotsAccessGranted()) runCatching { context.startActivity(vm.dotsAccessIntent()) }
-                }
-            }
-
-            if (hidden.isNotEmpty()) {
-                Group(R.string.settings_hidden_apps) {
-                    hidden.forEach { app ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(
-                                horizontal = BlinkTheme.tokens.spaceL,
-                                vertical = BlinkTheme.tokens.spaceS,
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AppIcon(app.key, BlinkTheme.tokens.iconS)
-                            Spacer(Modifier.width(BlinkTheme.tokens.spaceM))
-                            Text(app.label, Modifier.weight(1f))
-                            IconButton(onClick = { vm.unhide(app) }) {
-                                Icon(
-                                    Icons.Rounded.Visibility,
-                                    contentDescription = stringResource(R.string.settings_unhide),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Group(R.string.settings_group_about) {
-                LanguageChoice()
-                ClickRow(Icons.Rounded.Backup, R.string.settings_backup, R.string.settings_backup_hint) {
-                    exportLauncher.launch("blink-layout.json")
-                }
-                ClickRow(Icons.Rounded.SettingsBackupRestore, R.string.settings_restore, R.string.settings_restore_hint) {
-                    importLauncher.launch(arrayOf("application/json"))
-                }
-                if (CrashLog.entries(context).isNotEmpty()) {
-                    ClickRow(Icons.Rounded.BugReport, R.string.settings_crash_log, R.string.settings_crash_log_hint) {
-                        CrashLog.shareIntent(context)?.let { runCatching { context.startActivity(it) } }
-                    }
-                }
-                Text(
-                    stringResource(R.string.settings_about_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
-                )
-            }
-            Spacer(Modifier.height(BlinkTheme.tokens.spaceXl))
+    SettingsLayout(category, { category = it }, onBack) {
+        if (category == SettingsCategory.Quick) {
+            QuickSettingsCard(settings, vm::update, onVoice = { voiceOpen = true })
         }
+        Group(R.string.settings_group_launch, visible = category == SettingsCategory.Home) {
+            Choice(
+                R.string.settings_arc_hold,
+                ArcHold.entries,
+                settings.arcHold,
+                label = {
+                    stringResource(
+                        when (it) {
+                            ArcHold.Quick -> R.string.option_quick
+                            ArcHold.Normal -> R.string.option_normal
+                            ArcHold.Relaxed -> R.string.option_relaxed
+                        },
+                    )
+                },
+                icon = Icons.Rounded.PanTool,
+                onSelect = { value -> vm.update { it.copy(arcHold = value) } },
+            )
+            SwitchRow(
+                Icons.Rounded.Vibration,
+                R.string.settings_haptics,
+                R.string.settings_haptics_hint,
+                settings.haptics,
+            ) { value ->
+                vm.update { it.copy(haptics = value) }
+            }
+            SwitchRow(
+                Icons.Rounded.SwapHoriz,
+                R.string.settings_left_handed,
+                R.string.settings_left_handed_hint,
+                settings.leftHanded,
+            ) { on ->
+                vm.update { it.copy(leftHanded = on) }
+            }
+            SwitchRow(
+                Icons.Rounded.ViewWeek,
+                R.string.settings_prediction_row,
+                R.string.settings_prediction_row_hint,
+                settings.predictionRow,
+            ) { on ->
+                vm.update { it.copy(predictionRow = on) }
+            }
+            ClickRow(
+                Icons.Rounded.QueryStats,
+                R.string.settings_usage,
+                if (usageOn) R.string.settings_usage_on else R.string.settings_usage_off,
+            ) {
+                runCatching { context.startActivity(vm.usageAccessIntent()) }
+            }
+            ClickRow(
+                Icons.Rounded.AutoAwesome,
+                R.string.settings_learned,
+                R.string.settings_learned_hint,
+            ) { learnedOpen = true }
+            ClickRow(
+                Icons.Rounded.Insights,
+                R.string.settings_stats,
+                R.string.settings_stats_hint,
+                onClick = onOpenStats,
+            )
+        }
+
+        Group(R.string.settings_group_home, visible = category == SettingsCategory.Home) {
+            Choice(
+                R.string.settings_grid,
+                GridPreset.entries,
+                settings.gridPreset,
+                label = { stringResource(it.labelRes()) },
+                icon = Icons.Rounded.GridView,
+                onSelect = vm::setGrid,
+            )
+        }
+
+        Group(R.string.settings_group_search, visible = category == SettingsCategory.Search) {
+            Choice(
+                R.string.settings_auto_open,
+                AutoOpen.entries,
+                settings.autoOpen,
+                label = {
+                    stringResource(
+                        when (it) {
+                            AutoOpen.Off -> R.string.option_off
+                            AutoOpen.SingleMatch -> R.string.option_single_match
+                            AutoOpen.Learned -> R.string.option_learned
+                        },
+                    )
+                },
+                icon = Icons.Rounded.Bolt,
+                onSelect = { value -> vm.update { it.copy(autoOpen = value) } },
+            )
+            Text(
+                stringResource(R.string.settings_auto_open_hint),
+                Modifier.padding(horizontal = BlinkTheme.tokens.spaceL),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            SwitchRow(
+                Icons.Rounded.Keyboard,
+                R.string.settings_keyboard_on_open,
+                R.string.settings_keyboard_on_open_hint,
+                settings.keyboardOnOpen,
+            ) { value ->
+                vm.update { it.copy(keyboardOnOpen = value) }
+            }
+            SwitchRow(
+                Icons.Rounded.Contacts,
+                R.string.settings_contacts,
+                R.string.settings_contacts_hint,
+                settings.contactsInSearch && contactsGranted,
+            ) { on ->
+                if (on) {
+                    contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                } else {
+                    vm.update {
+                        it.copy(contactsInSearch = false)
+                    }
+                }
+            }
+            SwitchRow(
+                Icons.Rounded.Call,
+                R.string.settings_call_directly,
+                R.string.settings_call_directly_hint,
+                settings.directCalls && callsGranted,
+            ) { enabled ->
+                if (enabled) {
+                    callPermission.launch(Manifest.permission.CALL_PHONE)
+                } else {
+                    vm.update { it.copy(directCalls = false) }
+                }
+            }
+        }
+
+        Group(R.string.settings_group_look, visible = category == SettingsCategory.Look) {
+            Choice(
+                R.string.settings_theme,
+                ThemeMode.entries,
+                settings.themeMode,
+                label = { stringResource(it.labelRes()) },
+                icon = Icons.Rounded.Palette,
+                onSelect = { mode -> vm.update { it.copy(themeMode = mode) } },
+            )
+            Choice(
+                R.string.settings_palette,
+                Palette.entries,
+                settings.palette,
+                label = { stringResource(if (it == Palette.Google) R.string.palette_google else R.string.palette_wallpaper) },
+                icon = Icons.Rounded.ColorLens,
+                onSelect = { p -> vm.update { it.copy(palette = p) } },
+            )
+            Choice(
+                R.string.settings_icon_shape,
+                IconShape.entries,
+                settings.iconShape,
+                label = { stringResource(it.labelRes()) },
+                icon = Icons.Rounded.Category,
+                onSelect = { shape -> vm.update { it.copy(iconShape = shape) } },
+            )
+            ClickRow(
+                Icons.Rounded.Style,
+                R.string.settings_icon_pack,
+                null,
+                value =
+                    settings.iconPack?.let { pkg ->
+                        vm
+                            .installedIconPacks()
+                            .firstOrNull {
+                                it.packageName ==
+                                    pkg
+                            }?.label
+                    },
+            ) {
+                pickPack = true
+            }
+            SwitchRow(
+                Icons.Rounded.InvertColors,
+                R.string.settings_themed_icons,
+                R.string.settings_themed_icons_hint,
+                settings.themedIcons,
+            ) { on ->
+                vm.update { it.copy(themedIcons = on) }
+            }
+            SwitchRow(
+                Icons.Rounded.NotificationsActive,
+                R.string.settings_dots,
+                R.string.settings_dots_hint,
+                settings.notificationDots && dotsGranted,
+            ) { on ->
+                vm.update { it.copy(notificationDots = on) }
+                if (on && !vm.dotsAccessGranted()) runCatching { context.startActivity(vm.dotsAccessIntent()) }
+            }
+        }
+
+        if (hidden.isNotEmpty()) {
+            Group(R.string.settings_hidden_apps, visible = category == SettingsCategory.More) {
+                hidden.forEach { app ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(
+                            horizontal = BlinkTheme.tokens.spaceL,
+                            vertical = BlinkTheme.tokens.spaceS,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(app.key, BlinkTheme.tokens.iconS)
+                        Spacer(Modifier.width(BlinkTheme.tokens.spaceM))
+                        Text(app.label, Modifier.weight(1f))
+                        IconButton(onClick = { vm.unhide(app) }) {
+                            Icon(
+                                Icons.Rounded.Visibility,
+                                contentDescription = stringResource(R.string.settings_unhide),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Group(R.string.settings_group_about, visible = category == SettingsCategory.More) {
+            ClickRow(
+                Icons.Rounded.RestartAlt,
+                R.string.settings_reset_learning,
+                R.string.settings_reset_learning_hint,
+            ) {
+                confirmReset =
+                    true
+            }
+            LanguageChoice()
+            ClickRow(Icons.Rounded.Backup, R.string.settings_backup, R.string.settings_backup_hint) {
+                exportLauncher.launch("blink-layout.json")
+            }
+            ClickRow(Icons.Rounded.SettingsBackupRestore, R.string.settings_restore, R.string.settings_restore_hint) {
+                importLauncher.launch(arrayOf("application/json"))
+            }
+            if (CrashLog.entries(context).isNotEmpty()) {
+                ClickRow(Icons.Rounded.BugReport, R.string.settings_crash_log, R.string.settings_crash_log_hint) {
+                    CrashLog.shareIntent(context)?.let { runCatching { context.startActivity(it) } }
+                }
+            }
+            Text(
+                stringResource(R.string.settings_about_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+            )
+        }
+        Spacer(Modifier.height(BlinkTheme.tokens.spaceXl))
     }
+    if (voiceOpen) VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = { voiceOpen = false })
 
     message?.let { res ->
         AlertDialog(
@@ -360,6 +461,15 @@ fun SettingsScreen(
             },
         )
     }
+    if (learnedOpen) {
+        val learned by vm.learnedApps.collectAsStateWithLifecycle()
+        LearnedSheet(
+            learned,
+            onNeverSuggest = vm::setNeverSuggest,
+            onUnpin = vm::unpin,
+            onDismiss = { learnedOpen = false },
+        )
+    }
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
@@ -380,17 +490,88 @@ fun SettingsScreen(
     }
 }
 
-private fun hasContacts(context: android.content.Context) =
-    androidx.core.content.ContextCompat
-        .checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED
+private fun hasContacts(context: android.content.Context) = hasPermission(context, Manifest.permission.READ_CONTACTS)
+
+private fun hasPermission(
+    context: android.content.Context,
+    permission: String,
+) = androidx.core.content.ContextCompat
+    .checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** Per app: launches the ranker learned from, its arc pin, and a switch to never suggest it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LearnedSheet(
+    learned: List<LearnedApp>,
+    onNeverSuggest: (App, Boolean) -> Unit,
+    onUnpin: (LearnedApp) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = BlinkTheme.tokens
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(
+            stringResource(R.string.settings_learned),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS),
+        )
+        if (learned.isEmpty()) {
+            Text(
+                stringResource(R.string.learned_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceL),
+            )
+        }
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = tokens.spaceXl)) {
+            items(learned, key = { it.app.key.flatten() }) { entry ->
+                val suggest = !entry.neverSuggest
+                val suggestLabel = stringResource(R.string.learned_suggest, entry.app.label)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = suggest, role = Role.Switch) { onNeverSuggest(entry.app, !it) }
+                        .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppIcon(entry.app.key, tokens.iconS)
+                    Spacer(Modifier.width(tokens.spaceL))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.app.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            entry.pinnedSlot?.let { stringResource(R.string.learned_pinned, it + 1) }
+                                ?: pluralStringResource(R.plurals.learned_launches, entry.launches, entry.launches),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (entry.pinnedSlot != null) {
+                        IconButton(onClick = { onUnpin(entry) }) {
+                            Icon(
+                                Icons.Rounded.PushPin,
+                                contentDescription = stringResource(R.string.learned_unpin, entry.app.label),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = suggest,
+                        onCheckedChange = null,
+                        modifier = Modifier.semantics { contentDescription = suggestLabel },
+                    )
+                }
+            }
+        }
+    }
+}
 
 /** A titled group of rows in one rounded card, as in Google's own settings. */
 @Composable
 private fun Group(
     title: Int,
+    visible: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    if (!visible) return
     val tokens = BlinkTheme.tokens
     Text(
         stringResource(title),
@@ -424,7 +605,7 @@ private fun SwitchRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -437,7 +618,7 @@ private fun SwitchRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -579,3 +760,106 @@ private fun IconShape.labelRes(): Int =
         IconShape.Squircle -> R.string.shape_squircle
         IconShape.RoundedSquare -> R.string.shape_rounded
     }
+
+internal enum class SettingsCategory(
+    val label: Int,
+    val icon: ImageVector,
+) {
+    Quick(R.string.settings_quick, Icons.Rounded.Bolt),
+    Home(R.string.settings_group_home, Icons.Rounded.Home),
+    Search(R.string.settings_group_search, Icons.Rounded.Search),
+    Look(R.string.settings_group_look, Icons.Rounded.Palette),
+    More(R.string.settings_more, Icons.Rounded.MoreHoriz),
+}
+
+@Composable
+internal fun SettingsLayout(
+    category: SettingsCategory,
+    onCategory: (SettingsCategory) -> Unit,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Row(Modifier.fillMaxWidth().padding(BlinkTheme.tokens.spaceS), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.settings_back))
+                }
+                Column {
+                    Text(stringResource(R.string.edit_settings), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.settings_saved_automatically),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            key(category) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { content() }
+            }
+            NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
+                SettingsCategory.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = item == category,
+                        onClick = { onCategory(item) },
+                        icon = { Icon(item.icon, contentDescription = null) },
+                        label = { Text(stringResource(item.label)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuickSettingsCard(
+    settings: BlinkSettings,
+    onUpdate: ((BlinkSettings) -> BlinkSettings) -> Unit,
+    onVoice: () -> Unit,
+) {
+    Group(R.string.settings_quick) {
+        Choice(
+            R.string.settings_auto_open,
+            AutoOpen.entries,
+            settings.autoOpen,
+            label = {
+                stringResource(
+                    when (it) {
+                        AutoOpen.Off -> R.string.option_off
+                        AutoOpen.SingleMatch -> R.string.option_single_match
+                        AutoOpen.Learned -> R.string.option_learned
+                    },
+                )
+            },
+            icon = Icons.Rounded.Bolt,
+            onSelect = { value -> onUpdate { it.copy(autoOpen = value) } },
+        )
+        Text(
+            stringResource(R.string.settings_auto_open_hint),
+            Modifier.padding(horizontal = BlinkTheme.tokens.spaceL),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SwitchRow(
+            Icons.Rounded.Keyboard,
+            R.string.settings_keyboard_on_open,
+            R.string.settings_keyboard_on_open_hint,
+            settings.keyboardOnOpen,
+        ) { value -> onUpdate { it.copy(keyboardOnOpen = value) } }
+        SwitchRow(
+            Icons.Rounded.ViewWeek,
+            R.string.settings_prediction_row,
+            R.string.settings_prediction_row_hint,
+            settings.predictionRow,
+        ) { value -> onUpdate { it.copy(predictionRow = value) } }
+        SwitchRow(
+            Icons.Rounded.Vibration,
+            R.string.settings_haptics,
+            R.string.settings_haptics_hint,
+            settings.haptics,
+        ) { value -> onUpdate { it.copy(haptics = value) } }
+    }
+    Group(R.string.voice_title) {
+        ClickRow(Icons.Rounded.Mic, R.string.voice_title, R.string.settings_voice_hint, onClick = onVoice)
+    }
+}

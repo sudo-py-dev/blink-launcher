@@ -126,5 +126,6 @@ private fun LaunchSource.labelRes(): Int =
         LaunchSource.Widget -> R.string.source_widget
         LaunchSource.Shortcut -> R.string.source_shortcut
         LaunchSource.PredictionRow -> R.string.source_row
+        LaunchSource.Voice -> R.string.voice_title
         LaunchSource.Usage -> R.string.source_usage
     }

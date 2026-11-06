@@ -10,8 +10,8 @@ android {
     namespace = "com.blink.launcher"
     defaultConfig {
         applicationId = "com.blink.launcher"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.1.2"
     }
     androidResources.generateLocaleConfig = true
 

@@ -1,5 +1,6 @@
 package com.blink.launcher.feature.launcher
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
@@ -9,11 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.Cell
@@ -37,12 +41,16 @@ import com.blink.launcher.feature.launcher.home.HitRegistry
 import com.blink.launcher.feature.launcher.home.HomeScreen
 import com.blink.launcher.feature.launcher.home.HomeUiState
 import com.blink.launcher.feature.launcher.home.ItemCallbacks
+import com.blink.launcher.feature.launcher.settings.QuickSettingsCard
+import com.blink.launcher.feature.launcher.settings.SettingsCategory
+import com.blink.launcher.feature.launcher.settings.SettingsLayout
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 /** Roborazzi screenshots of the 4 key screens, light/dark × English/Hebrew (RTL). */
 @RunWith(AndroidJUnit4::class)
@@ -119,7 +127,18 @@ class ScreenshotTest {
         rtl: Boolean,
         content: @Composable () -> Unit,
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        val base = LocalContext.current
+        val baseConfiguration = LocalConfiguration.current
+        val config =
+            remember(baseConfiguration, rtl) {
+                Configuration(baseConfiguration).apply { setLocale(Locale.forLanguageTag(if (rtl) "he" else "en")) }
+            }
+        val localized = remember(base, config) { base.createConfigurationContext(config) }
+        CompositionLocalProvider(
+            LocalContext provides localized,
+            LocalConfiguration provides config,
+            LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        ) {
             BlinkTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light) {
                 Box(Modifier.fillMaxSize()) { content() }
             }
@@ -152,7 +171,15 @@ class ScreenshotTest {
                 onOpenSettings = {},
                 showPredictionRow = false,
                 onUsageReask = {},
+                onVoice = {},
             )
+        }
+
+    @Test fun settings() =
+        variants("settings") {
+            SettingsLayout(SettingsCategory.Quick, {}, {}) {
+                QuickSettingsCard(BlinkSettings(), {}, {})
+            }
         }
 
     @Test fun arc() =
@@ -177,7 +204,7 @@ class ScreenshotTest {
                     ArcGestureState().apply {
                         val snap = ArcSnapshot(homeState().slots, setOf(0), persistentListOf())
                         mirrored = rtl
-                        open(snap, slotCenters(Offset(700f, 1800f), snap.slots.size, size, geometry, rtl))
+                        open(snap, slotCenters(Offset(700f, 1800f), snap.slots.size, size, geometry, rtl), Offset(700f, 1800f))
                         setHighlight(0)
                     }
                 }
@@ -186,11 +213,11 @@ class ScreenshotTest {
 
     @Test fun drawer() =
         variants("drawer") {
-            DrawerScreen(drawerState(false), "", {}, remember { FocusRequester() }, {}, Modifier)
+            DrawerScreen(drawerState(false), "", {}, remember { FocusRequester() }, {}, Modifier, onVoice = {}, onOpenSettings = {})
         }
 
     @Test fun search() =
         variants("search") {
-            DrawerScreen(drawerState(true), "ma", {}, remember { FocusRequester() }, {}, Modifier)
+            DrawerScreen(drawerState(true), "ma", {}, remember { FocusRequester() }, {}, Modifier, onVoice = {}, onOpenSettings = {})
         }
 }
