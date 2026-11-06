@@ -119,6 +119,7 @@ data class DrawerUiState(
     /** Contacts in search is on but Blink was never allowed to read contacts: offer it in results. */
     val contactsPermissionNeeded: Boolean = false,
     /** Settings → Home → App drawer: list, grid, or left/right pages, and the grid size. */
+    val drawerOrder: List<String> = emptyList(),
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
     val showSuggestions: Boolean = true,
@@ -126,6 +127,14 @@ data class DrawerUiState(
 )
 
 sealed interface DrawerAction {
+    data class AddShortcutToHome(
+        val shortcut: AppShortcut,
+    ) : DrawerAction
+
+    data class Reorder(
+        val keys: List<String>,
+    ) : DrawerAction
+
     /** From the drawer's ⋮ menu. */
     data class SetLayout(
         val layout: DrawerLayout,
@@ -262,6 +271,7 @@ private data class Side(
     val contacts: List<Contact>,
     val suggestions: List<SlotTarget>,
     val contactsPermissionNeeded: Boolean,
+    val drawerOrder: List<String> = emptyList(),
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
     val showSuggestions: Boolean = true,
@@ -366,7 +376,7 @@ class DrawerViewModel
 
         private val side =
             combine(extras, contactResults, arcSlots.slots, contactsPrompt, settings.settings) { x, c, s, prompt, st ->
-                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid, st.drawerSuggestions, st.keyboardOnOpen)
+                Side(x, c, s.items, prompt, st.drawerOrder, st.drawerLayout, st.appsGrid, st.drawerSuggestions, st.keyboardOnOpen)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
@@ -391,6 +401,7 @@ class DrawerViewModel
                             ?: persistentListOf(),
                     suggestions = sd.suggestions.toImmutableList(),
                     contactsPermissionNeeded = sd.contactsPermissionNeeded,
+                    drawerOrder = sd.drawerOrder,
                     layout = sd.layout,
                     grid = sd.grid,
                     showSuggestions = sd.showSuggestions,
@@ -457,6 +468,23 @@ class DrawerViewModel
 
         fun onAction(action: DrawerAction) {
             when (action) {
+                is DrawerAction.AddShortcutToHome -> {
+                    io {
+                        if (shortcuts.pin(action.shortcut.key)) workspace.addShortcut(action.shortcut)
+                    }
+                }
+
+                is DrawerAction.Reorder -> {
+                    io {
+                        settings.update {
+                            it.copy(
+                                drawerOrder =
+                                    action.keys + it.drawerOrder.filterNot(action.keys::contains),
+                            )
+                        }
+                    }
+                }
+
                 is DrawerAction.SetLayout -> {
                     io { settings.update { it.copy(drawerLayout = action.layout) } }
                 }

@@ -9,8 +9,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
@@ -40,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
@@ -65,9 +62,13 @@ import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.PageIndicator
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
+import com.blink.launcher.feature.launcher.drawer.DrawerAppDrag
+import com.blink.launcher.feature.launcher.drawer.LocalDrawerAppDrag
+import com.blink.launcher.feature.launcher.drawer.drawerAppGestures
 import com.blink.launcher.feature.launcher.voice.VoiceMicButton
 import com.blink.launcher.feature.launcher.voice.VoiceMicController
 import com.blink.launcher.feature.launcher.voice.VoiceMicPopup
@@ -132,7 +133,12 @@ fun HomeScreen(
                 removeZoneBottom = { removeZoneBottom },
                 modifier = Modifier.weight(1f),
             )
-            PageIndicator(pages = pager.pageCount, current = pager.currentPage)
+            PageIndicator(
+                pages = pager.pageCount,
+                current = pager.currentPage,
+                activeColor = Color.White.copy(alpha = 0.95f),
+                inactiveColor = Color.White.copy(alpha = 0.5f),
+            )
             if (!state.isDefaultHome && state.canRequestDefaultHome && !editMode) {
                 DefaultHomeCard(onSetDefault = { onAction(HomeAction.SetAsDefaultHomeClicked) })
                 Spacer(Modifier.height(tokens.spaceS))
@@ -209,28 +215,6 @@ internal fun HomeSearchButton(
 }
 
 @Composable
-private fun PageIndicator(
-    pages: Int,
-    current: Int,
-) {
-    if (pages <= 1) return
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceS),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        repeat(pages) { i ->
-            Box(
-                Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(if (i == current) 8.dp else 6.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = if (i == current) 0.95f else 0.5f)),
-            )
-        }
-    }
-}
-
-@Composable
 private fun Dock(
     drag: DragState,
     apps: ImmutableList<App>,
@@ -239,17 +223,20 @@ private fun Dock(
     shortcutsFor: suspend (App) -> List<AppShortcut>,
     onAction: (HomeAction) -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned {
-                    drag.dockBounds = it.boundsInRoot()
-                }.padding(vertical = BlinkTheme.tokens.spaceM),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        apps.forEach { app ->
-            key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, shortcutsFor, onAction) }
+    val bridge = LocalDrawerAppDrag.current
+    CompositionLocalProvider(LocalDrawerAppDrag provides DrawerAppDrag(drag, fromDock = true, onDrop = { bridge?.onDrop?.invoke() })) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned {
+                        drag.dockBounds = it.boundsInRoot()
+                    }.padding(vertical = BlinkTheme.tokens.spaceM),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            apps.forEach { app ->
+                key(app.key) { DockIcon(app, "${app.key.packageName}#${app.key.userSerial}" in dots, hits, shortcutsFor, onAction) }
+            }
         }
     }
 }
@@ -276,9 +263,10 @@ private fun DockIcon(
                 Modifier
                     .trackLaunchOrigin(tracker)
                     .semantics { contentDescription = app.label }
-                    .combinedClickable(
-                        onClick = { onAction(HomeAction.Launch(app, tracker.origin())) },
-                        onLongClick = {
+                    .drawerAppGestures(
+                        app = app,
+                        onTap = { onAction(HomeAction.Launch(app, tracker.origin())) },
+                        onMenu = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen = true
                         },

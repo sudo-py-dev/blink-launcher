@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -33,12 +32,17 @@ class DrawerAppDragTest {
     private var menus = 0
     private var launches = 0
 
-    private fun setUp() {
+    private fun setUp(
+        revealHome: (Offset) -> Boolean = { true },
+        fromDock: Boolean = false,
+        expectedHome: Boolean = true,
+    ) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalDrawerAppDrag provides
-                    DrawerAppDrag(drag) {
-                        assertTrue(drag.fromDrawer)
+                    DrawerAppDrag(drag, revealHome = revealHome, fromDock = fromDock) {
+                        assertEquals(expectedHome, drag.fromDrawer)
+                        assertEquals(fromDock, drag.fromDock)
                         drops++
                         drag.clear()
                     },
@@ -67,6 +71,35 @@ class DrawerAppDragTest {
             assertEquals(0, launches)
             assertEquals(0, menus)
             assertNull(drag.item)
+        }
+    }
+
+    @Test fun drawerReorderKeepsDrawerVisible() {
+        setUp(revealHome = { false }, expectedHome = false)
+        compose.onNodeWithTag("app").performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            moveBy(Offset(70f, 100f))
+            up()
+        }
+        compose.runOnIdle {
+            assertEquals(1, drops)
+            assertEquals(0, menus)
+            assertNull(drag.item)
+        }
+    }
+
+    @Test fun dockDragPreservesSourceUntilDropAndClearsItAfterwards() {
+        setUp(fromDock = true)
+        compose.onNodeWithTag("app").performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            moveBy(Offset(70f, -100f))
+            up()
+        }
+        compose.runOnIdle {
+            assertEquals(1, drops)
+            assertEquals(false, drag.fromDock)
         }
     }
 

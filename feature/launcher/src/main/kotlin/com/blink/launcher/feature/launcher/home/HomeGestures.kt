@@ -82,6 +82,7 @@ class DragState {
         private set
     private var travelled = 0f
     var fromDrawer by mutableStateOf(false)
+    var fromDock by mutableStateOf(false)
 
     /** Live preview of the drop; the workspace animates icons out of the way to match it. */
     var plan by mutableStateOf<DropPlan?>(null)
@@ -122,6 +123,7 @@ class DragState {
         item = null
         moved = false
         fromDrawer = false
+        fromDock = false
         plan = null
     }
 }

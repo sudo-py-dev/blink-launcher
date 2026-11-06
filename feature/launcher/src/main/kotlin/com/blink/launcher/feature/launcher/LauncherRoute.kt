@@ -78,6 +78,8 @@ import com.blink.launcher.feature.launcher.common.LocalContactPhotos
 import com.blink.launcher.feature.launcher.common.LocalHapticsEnabled
 import com.blink.launcher.feature.launcher.common.LocalIconCache
 import com.blink.launcher.feature.launcher.common.LocalMessengerApps
+import com.blink.launcher.feature.launcher.common.cellAt
+import com.blink.launcher.feature.launcher.common.insertionIndexAt
 import com.blink.launcher.feature.launcher.drawer.DrawerAction
 import com.blink.launcher.feature.launcher.drawer.DrawerAppDrag
 import com.blink.launcher.feature.launcher.drawer.DrawerScreen
@@ -350,28 +352,31 @@ fun LauncherRoute(
             DrawerAppDrag(drag) {
                 val app = (drag.item as? HomeItem.AppItem)?.app
                 val point = drag.pointer
+                val dockBounds = drag.dockBounds
                 // Icons pushed aside for the new app stay put while it is saved.
                 drag.settling = drag.plan?.takeIf { it.folderTarget == null && it.displaced.isNotEmpty() }
                 if (app != null) {
-                    if (drag.dockBounds?.contains(point) == true) {
-                        homeViewModel.onAction(HomeAction.AddToDock(app))
+                    if (dockBounds?.contains(point) == true) {
+                        homeViewModel.onAction(
+                            HomeAction.AddToDock(
+                                app,
+                                dockBounds.insertionIndexAt(point, homeState.dock.size, layoutDir == LayoutDirection.Rtl),
+                            ),
+                        )
                     } else {
                         drag.workspaceMetrics?.let { m ->
                             val grid = homeState.settings.gridPreset
-                            val local = point - m.origin
-                            if (
-                                local.y >= 0 && local.y < m.cellHeight * grid.rows &&
-                                local.x >= 0 && local.x < m.cellWidth * grid.columns
-                            ) {
-                                val column = (local.x / m.cellWidth).toInt()
-                                val x = if (layoutDir == LayoutDirection.Rtl) grid.columns - 1 - column else column
+                            val cell =
+                                m.bounds(grid).cellAt(
+                                    point,
+                                    grid.columns,
+                                    grid.rows,
+                                    pager.currentPage,
+                                    layoutDir == LayoutDirection.Rtl,
+                                )
+                            if (cell != null) {
                                 homeViewModel.onAction(
-                                    HomeAction.AddFromDrawer(
-                                        app,
-                                        pager.currentPage,
-                                        x,
-                                        (local.y / m.cellHeight).toInt(),
-                                    ),
+                                    HomeAction.AddFromDrawer(app, cell.page, cell.x, cell.y, fromDock = drag.fromDock),
                                 )
                             }
                         }

@@ -88,6 +88,22 @@ class ShortcutsRepository
                 runCatching { launcherApps.getShortcuts(q, user) }.getOrNull()?.firstOrNull()?.also { infos[key] = it }
             }
 
+        suspend fun pin(key: ShortcutKey): Boolean =
+            withContext(Dispatchers.Default) {
+                val user = apps.userFor(key.userSerial) ?: return@withContext false
+                systemCall(false) {
+                    val existing =
+                        launcherApps
+                            .getShortcuts(
+                                ShortcutQuery().setPackage(key.packageName).setQueryFlags(ShortcutQuery.FLAG_MATCH_PINNED),
+                                user,
+                            ).orEmpty()
+                            .map { it.id }
+                    launcherApps.pinShortcuts(key.packageName, (existing + key.id).distinct(), user)
+                    true
+                }
+            }
+
         fun info(key: ShortcutKey): ShortcutInfo? = infos[key]
 
         fun start(

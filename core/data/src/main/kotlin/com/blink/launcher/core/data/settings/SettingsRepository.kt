@@ -42,6 +42,7 @@ data class BlinkSettings(
     val keyboardOnOpen: Boolean = true,
     val arcHold: ArcHold = ArcHold.Quick,
     val haptics: Boolean = true,
+    val drawerOrder: List<String> = emptyList(),
     val drawerLayout: DrawerLayout = DrawerLayout.List,
     val appsGrid: AppsGrid = AppsGrid.G4x6,
     val homeButton: HomeButtonAction = HomeButtonAction.Drawer,

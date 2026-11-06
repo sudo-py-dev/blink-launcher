@@ -1,0 +1,30 @@
+package com.blink.launcher.feature.launcher.common
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import com.blink.launcher.core.model.Cell
+
+/** Maps a root-coordinate pointer into a logical grid cell; column zero follows reading order. */
+internal fun Rect.cellAt(
+    point: Offset,
+    columns: Int,
+    rows: Int,
+    page: Int,
+    rtl: Boolean,
+): Cell? {
+    if (width <= 0 || height <= 0 || columns <= 0 || rows <= 0 || !contains(point)) return null
+    val column = ((point.x - left) / width * columns).toInt().coerceIn(0, columns - 1)
+    val row = ((point.y - top) / height * rows).toInt().coerceIn(0, rows - 1)
+    return Cell(page, if (rtl) columns - 1 - column else column, row)
+}
+
+/** Insertion position in a horizontal row, including an empty row and either layout direction. */
+internal fun Rect.insertionIndexAt(
+    point: Offset,
+    count: Int,
+    rtl: Boolean,
+): Int {
+    if (count <= 0 || width <= 0) return 0
+    val fraction = ((point.x - left) / width).coerceIn(0f, 1f)
+    return ((if (rtl) 1f - fraction else fraction) * count).toInt().coerceIn(0, count)
+}

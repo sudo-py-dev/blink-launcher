@@ -13,7 +13,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,8 +37,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -111,7 +108,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -163,7 +159,6 @@ import com.blink.launcher.core.model.AlphabetRail
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
-import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.Contact
 import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.RailEntry
@@ -218,7 +213,7 @@ fun DrawerScreen(
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             // No grab handle: drag this bar (or the search bar) down to close, like Samsung's drawer.
-            DrawerTopBar(state, onAction, onOpenSettings, handleModifier)
+            DrawerTopBar(state, onAction, onOpenSettings, modifier = handleModifier)
             Box(Modifier.weight(1f).then(bodyModifier)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
@@ -245,24 +240,24 @@ fun DrawerScreen(
 }
 
 /** Shared long-press menu wiring for app rows. */
-private class AppMenuHandler(
+internal class AppMenuHandler(
     val state: DrawerUiState,
     val onAction: (DrawerAction) -> Unit,
     val shortcutsFor: suspend (AppKey) -> List<AppShortcut>,
     val onRename: (App) -> Unit,
 )
 
-/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions, keyboard), as on One UI. */
+/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions, keyboard), as on One UI. [modifier] carries the drag handle. */
 @Composable
 private fun DrawerTopBar(
     state: DrawerUiState,
     onAction: (DrawerAction) -> Unit,
     onOpenSettings: (() -> Unit)?,
-    dragModifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(
-        Modifier.fillMaxWidth().then(dragModifier).padding(horizontal = BlinkTheme.tokens.spaceXs),
+        modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceXs),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Box {
@@ -1067,65 +1062,6 @@ private fun SectionGrid(
     }
 }
 
-/**
- * Samsung-style pages: A–Z icons in a fixed [grid], swiped left and right (mirrored in RTL), with
- * page dots. No letters or rail: you browse by page.
- */
-@Composable
-private fun AppPages(
-    sections: ImmutableList<DrawerSection>,
-    menu: AppMenuHandler,
-    grid: AppsGrid,
-) {
-    val pages = remember(sections, grid) { sections.flatMap { it.apps }.chunked(grid.columns * grid.rows) }
-    if (pages.isEmpty()) return
-    val pager = rememberPagerState { pages.size }
-    Column(Modifier.fillMaxSize()) {
-        HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
-            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = BlinkTheme.tokens.spaceS)) {
-                // Icons shrink to fit the row, so the name under each one always shows, whatever
-                // the grid size and screen height.
-                val iconSize = (maxHeight / grid.rows - TILE_LABEL - TILE_PADDING).coerceIn(MIN_PAGE_ICON, BlinkTheme.tokens.iconM)
-                Column(Modifier.fillMaxSize()) {
-                    pages[page].chunked(grid.columns).forEach { row ->
-                        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                            row.forEach { app -> key(app.key) { AppGridTile(app, menu, Modifier.weight(1f), iconSize, compact = true) } }
-                            repeat(grid.columns - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                    // Keep rows the same height on a short last page.
-                    repeat(grid.rows - (pages[page].size + grid.columns - 1) / grid.columns) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        if (pages.size > 1) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceS),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                repeat(pages.size) { i ->
-                    val current = i == pager.currentPage
-                    Box(
-                        Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(if (current) 8.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (current) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                        alpha = DIMMED,
-                                    )
-                                },
-                            ),
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun SectionHeader(section: DrawerSection) {
     Text(
@@ -1305,7 +1241,7 @@ private fun AppRow(
 /** Icon over its name, for the grid and pages layouts; same tap and long-press menu as a row. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppGridTile(
+internal fun AppGridTile(
     app: App,
     menu: AppMenuHandler,
     modifier: Modifier = Modifier,
@@ -1373,7 +1309,10 @@ private fun AppMenu(
         },
     )
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        AppShortcutItems(app.key, menu.shortcutsFor) { s ->
+        AppShortcutItems(app.key, menu.shortcutsFor, onAddToHome = { shortcut ->
+            onDismiss()
+            onAction(DrawerAction.AddShortcutToHome(shortcut))
+        }) { s ->
             onDismiss()
             onAction(DrawerAction.LaunchShortcut(s, origin()))
         }
@@ -1438,12 +1377,7 @@ private val TILE_WIDTH = 76.dp
 private const val MAX_APP_TILES = 8
 private val RAIL_WIDTH = 24.dp
 private val BUBBLE_SIZE = 64.dp
-private const val DIMMED = 0.35f
-
-/** Space a page tile needs besides its icon: the one-line name and the padding around both. */
-private val TILE_LABEL = 22.dp
-private val TILE_PADDING = 14.dp
-private val MIN_PAGE_ICON = 32.dp
+internal const val DIMMED = 0.35f
 
 /**
  * Phone numbers always read left to right, also inside Hebrew text: a left-to-right isolate

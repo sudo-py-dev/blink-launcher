@@ -96,10 +96,13 @@ sealed interface HomeAction {
         val page: Int,
         val x: Int,
         val y: Int,
+        val fromDock: Boolean = false,
     ) : HomeAction
 
     data class AddToDock(
         val app: App,
+        val index: Int = Int.MAX_VALUE,
+        val homeId: Long? = null,
     ) : HomeAction
 
     data class RemoveFromDock(
@@ -287,11 +290,19 @@ class HomeViewModel
                 }
 
                 is HomeAction.AddFromDrawer -> {
-                    io { workspace.addAppAt(action.app.key, action.page, action.x, action.y) }
+                    io {
+                        if (workspace.addAppAt(action.app.key, action.page, action.x, action.y, relocateExisting = action.fromDock) &&
+                            action.fromDock
+                        ) {
+                            dock.remove(action.app.key)
+                        }
+                    }
                 }
 
                 is HomeAction.AddToDock -> {
-                    io { dock.add(action.app.key) }
+                    io {
+                        if (dock.place(action.app.key, action.index)) action.homeId?.let { workspace.remove(it) }
+                    }
                 }
 
                 is HomeAction.RemoveFromDock -> {

@@ -38,7 +38,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -85,6 +85,9 @@ import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
 import com.blink.launcher.feature.launcher.common.BlinkMotion
+import com.blink.launcher.feature.launcher.common.DragPageNavigation
+import com.blink.launcher.feature.launcher.common.cellAt
+import com.blink.launcher.feature.launcher.common.insertionIndexAt
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
@@ -94,7 +97,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Cell metrics of the visible page, in root pixels. */
@@ -102,7 +104,9 @@ class GridMetrics(
     val origin: Offset,
     val cellWidth: Float,
     val cellHeight: Float,
-)
+) {
+    fun bounds(preset: GridPreset): Rect = Rect(origin, Size(cellWidth * preset.columns, cellHeight * preset.rows))
+}
 
 /** What a home item can do; the workspace and the folder overlay share it. */
 class ItemCallbacks(
@@ -130,31 +134,16 @@ fun Workspace(
     var metrics by remember { mutableStateOf<GridMetrics?>(null) }
     var selectedWidget by remember { mutableStateOf<Long?>(null) }
     val folderTitle = stringResource(R.string.folder_default_name)
-    var widthPx by remember { mutableFloatStateOf(0f) }
-    val edgePx = with(LocalDensity.current) { EDGE.toPx() }
+    var pageBounds by remember { mutableStateOf<Rect?>(null) }
     // RTL mirrors the grid like the rest of the UI: column 0 sits at the right edge.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    // Dragging to a screen edge flips the page after a short dwell.
-    LaunchedEffect(drag.item != null) {
-        var dwell = 0L
-        while (drag.item != null) {
-            delay(TICK_MS)
-            val x = drag.pointer.x
-            val dir =
-                when {
-                    x < edgePx -> -1
-                    widthPx > 0 && x > widthPx - edgePx -> 1
-                    else -> 0
-                }
-            dwell = if (dir == 0) 0 else dwell + TICK_MS
-            if (dwell >= DWELL_MS) {
-                val target = (pager.currentPage + dir).coerceIn(0, pager.pageCount - 1)
-                pager.animateScrollToPage(target)
-                dwell = 0
-            }
-        }
-    }
+    DragPageNavigation(
+        drag,
+        pager,
+        bounds = { pageBounds },
+        enabled = { drag.item?.id != -1L || drag.fromDrawer },
+    )
     if (!editMode) selectedWidget = null
 
     val latestItems by rememberUpdatedState(state.items)
@@ -162,16 +151,17 @@ fun Workspace(
     /** Where the drag would land at [pointer]: a folder, a free cell, or a cell made by pushing icons aside. */
     fun planFor(pointer: Offset): DropPlan? {
         val item = drag.item ?: return null
+        if (item.id == -1L && !drag.fromDrawer) return null
         val m = metrics ?: return null
         if (pointer.y < removeZoneBottom() || drag.dockBounds?.contains(pointer) == true) return null
         val cols = preset.columns
         val rows = preset.rows
         val local = pointer - m.origin
-        if (local.x < 0 || local.y < 0 || local.x >= m.cellWidth * cols || local.y >= m.cellHeight * rows) return null
         val page = pager.currentPage
-        val col = floor(local.x / m.cellWidth).toInt()
-        val row = floor(local.y / m.cellHeight).toInt()
-        val cx = if (rtl) cols - 1 - col else col
+        val cell = m.bounds(preset).cellAt(pointer, cols, rows, page, rtl) ?: return null
+        val cx = cell.x
+        val col = if (rtl) cols - 1 - cx else cx
+        val row = cell.y
         val others = latestItems.filter { it.id != item.id && it.cell.page == page }
         val under = others.firstOrNull { it.cell.contains(cx, row) }
         // The middle of an icon makes a folder; its edges push it aside.
@@ -183,7 +173,7 @@ fun Workspace(
         val span = item.cell
         val target =
             if (span.spanX == 1 && span.spanY == 1) {
-                Cell(page, cx, row)
+                cell
             } else {
                 val topLeft = pointer - drag.grab - m.origin
                 val left = (topLeft.x / m.cellWidth).roundToInt()
@@ -243,6 +233,13 @@ fun Workspace(
             callbacks.onAction(HomeAction.Remove(item.id))
             return
         }
+        if (item is HomeItem.AppItem && drag.dockBounds?.contains(pointer) == true) {
+            val bounds = drag.dockBounds!!
+            val index = bounds.insertionIndexAt(pointer, state.dock.size, rtl)
+            callbacks.onAction(HomeAction.AddToDock(item.app, index, item.id))
+            drag.clear()
+            return
+        }
         val plan = planFor(pointer)
         drag.clear()
         when {
@@ -276,7 +273,7 @@ fun Workspace(
     HorizontalPager(
         state = pager,
         beyondViewportPageCount = 1,
-        modifier = modifier.onGloballyPositioned { widthPx = it.size.width.toFloat() },
+        modifier = modifier.onGloballyPositioned { pageBounds = it.boundsInRoot() },
         key = { it },
     ) { page ->
         val scale = 1f - (1f - EDIT_SCALE) * editProgress
@@ -323,7 +320,7 @@ fun Workspace(
                     val hoverScale by animateFloatAsState(if (folderHover) FOLDER_HOVER_SCALE else 1f, label = "folder-hover")
                     Box(
                         Modifier
-                            .offset(x, y)
+                            .offset { IntOffset(x.roundToPx(), y.roundToPx()) }
                             .size(cellW * item.cell.spanX, cellH * item.cell.spanY)
                             .graphicsLayer {
                                 // The lifted item leaves its cell empty; the shadow under the finger is the item.
@@ -705,9 +702,6 @@ fun RemoveZone(
 
 private fun App.dotKey() = "${key.packageName}#${key.userSerial}"
 
-private val EDGE = 28.dp
-private const val TICK_MS = 100L
-private const val DWELL_MS = 600L
 private const val EDIT_SCALE = 0.9f
 private const val DRAG_SCALE = 1.12f
 private const val VANISH_SCALE = 0.4f

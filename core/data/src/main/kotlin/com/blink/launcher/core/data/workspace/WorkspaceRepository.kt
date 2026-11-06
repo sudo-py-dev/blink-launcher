@@ -101,10 +101,14 @@ class WorkspaceRepository
             page: Int,
             x: Int,
             y: Int,
+            relocateExisting: Boolean = false,
         ): Boolean =
             db.withTransaction {
                 val all = dao.all()
-                if (all.any { it.type == TYPE_APP && it.appKey == key.flatten() }) return@withTransaction false
+                val existing = all.firstOrNull { it.type == TYPE_APP && it.appKey == key.flatten() }
+                if (existing != null) {
+                    return@withTransaction relocateExisting && move(existing.id, page, x, y)
+                }
                 val requested = Cell(page, x, y)
                 val cell = if (makeRoom(requested, ignore = -1)) requested else freeCell(all, 1, 1, page)
                 if (cell == null) return@withTransaction false

@@ -8,6 +8,7 @@ import androidx.datastore.core.DataStore
 import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.model.IconOrder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -38,6 +39,19 @@ class DockRepository
             }
 
         suspend fun add(key: AppKey) = edit { keys -> if (key.flatten() in keys || keys.size >= MAX_SLOTS) keys else keys + key.flatten() }
+
+        suspend fun place(
+            key: AppKey,
+            index: Int,
+        ): Boolean {
+            var placed = false
+            edit { keys ->
+                val updated = IconOrder.place(keys, key.flatten(), index, MAX_SLOTS)
+                placed = updated != null
+                updated ?: keys
+            }
+            return placed
+        }
 
         suspend fun remove(key: AppKey) = edit { keys -> keys - key.flatten() }
 

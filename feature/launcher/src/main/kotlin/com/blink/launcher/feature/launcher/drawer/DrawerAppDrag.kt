@@ -30,6 +30,8 @@ import com.blink.launcher.feature.launcher.home.itemGestures
 
 internal class DrawerAppDrag(
     val state: DragState,
+    val revealHome: (Offset) -> Boolean = { true },
+    val fromDock: Boolean = false,
     val onDrop: () -> Unit,
 )
 
@@ -79,7 +81,10 @@ internal fun Modifier.drawerAppGestures(
                 onDrag = { delta ->
                     bridge?.state?.let { drag ->
                         drag.move(delta, slop)
-                        if (drag.moved) drag.fromDrawer = true
+                        if (drag.moved) {
+                            drag.fromDock = bridge?.fromDock == true
+                            if (bridge?.revealHome?.invoke(drag.pointer) == true) drag.fromDrawer = true
+                        }
                     }
                 },
                 onCancel = { bridge?.state?.clear() },
