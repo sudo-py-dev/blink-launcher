@@ -108,6 +108,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -437,21 +438,31 @@ private fun Suggestions(
     menu: AppMenuHandler,
 ) {
     if (targets.isEmpty()) return
-    ResultCard(R.string.drawer_suggested) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceS),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
+    val tokens = BlinkTheme.tokens
+    Column(Modifier.fillMaxWidth().padding(horizontal = tokens.spaceS)) {
+        Text(
+            text = stringResource(R.string.drawer_suggested),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
+        )
+        Row(Modifier.fillMaxWidth()) {
             targets.forEach { target ->
                 key(target.id) {
                     if (target is SlotTarget.AppTarget) {
-                        AppGridTile(target.app, menu, Modifier.width(TILE_WIDTH))
+                        AppGridTile(target.app, menu, Modifier.weight(1f))
                     } else {
-                        IconTile(target) { origin -> onAction(DrawerAction.LaunchTarget(target, origin)) }
+                        IconTile(target, modifier = Modifier.weight(1f)) { origin ->
+                            onAction(DrawerAction.LaunchTarget(target, origin))
+                        }
                     }
                 }
             }
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f),
+        )
     }
 }
 
@@ -459,12 +470,12 @@ private fun Suggestions(
 @Composable
 private fun IconTile(
     target: SlotTarget,
+    modifier: Modifier = Modifier,
     onClick: (com.blink.launcher.core.data.launch.LaunchOrigin?) -> Unit,
 ) {
     val tracker = rememberLaunchOriginTracker()
     Column(
-        Modifier
-            .width(TILE_WIDTH)
+        modifier
             .clip(MaterialTheme.shapes.medium)
             .clickable { onClick(tracker.origin()) }
             .padding(vertical = BlinkTheme.tokens.spaceS),
@@ -529,6 +540,7 @@ private fun Results(
                             key(r.app.key) {
                                 IconTile(
                                     SlotTarget.AppTarget(r.app),
+                                    modifier = Modifier.width(TILE_WIDTH),
                                 ) { origin -> onAction(DrawerAction.Launch(r.app, origin)) }
                             }
                         }
