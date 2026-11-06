@@ -169,17 +169,24 @@ class IconCache
                 if (look == IconLook.Themed || look == IconLook.Pastel || look == IconLook.Dark) {
                     val (bg, fg) = colorsFor(look, drawable)
                     canvas.drawColor(bg)
-                    // The app's own monochrome glyph, or the silhouette of its foreground layer.
+                    // The app's own monochrome glyph, else the silhouette of its foreground layer —
+                    // skipping a layer that fills the icon, whose silhouette would be a blank square.
                     val mono = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) drawable.monochrome else null
                     val glyph =
-                        mono?.mutate() ?: drawable.foreground
-                            ?.constantState
-                            ?.newDrawable()
-                            ?.mutate()
-                    glyph?.let {
-                        it.colorFilter = PorterDuffColorFilter(fg, PorterDuff.Mode.SRC_IN)
-                        it.bounds = bleed
-                        it.draw(canvas)
+                        listOf(mono, drawable.foreground)
+                            .firstNotNullOfOrNull { layer ->
+                                layer
+                                    ?.constantState
+                                    ?.newDrawable()
+                                    ?.mutate()
+                                    ?.takeUnless(::fillsIcon)
+                            }
+                    if (glyph != null) {
+                        glyph.colorFilter = PorterDuffColorFilter(fg, PorterDuff.Mode.SRC_IN)
+                        glyph.bounds = bleed
+                        glyph.draw(canvas)
+                    } else {
+                        canvas.drawBitmap(contrastGlyph(drawable, px, bleed, fg), 0f, 0f, null)
                     }
                 } else {
                     drawable.background?.let {
@@ -192,14 +199,20 @@ class IconCache
                     }
                 }
             } else {
-                // Legacy icon on a plate inside the shape: white, or the style's colour (icon in grey).
+                // Legacy icon on a plate inside the shape: white, or in a tinted style the style's
+                // colours with the icon reduced to a glyph (its own backdrop dropped, not drawn grey).
                 val tinted = look == IconLook.Themed || look == IconLook.Pastel || look == IconLook.Dark
-                canvas.drawColor(if (tinted) colorsFor(look, drawable).first else android.graphics.Color.WHITE)
                 val inset = (px * LEGACY_INSET).toInt()
-                drawable.mutate().setBounds(inset, inset, px - inset, px - inset)
-                if (tinted) drawable.colorFilter = grayscale()
-                drawable.draw(canvas)
-                drawable.colorFilter = null
+                val box = Rect(inset, inset, px - inset, px - inset)
+                if (tinted) {
+                    val (bg, fg) = colorsFor(look, drawable)
+                    canvas.drawColor(bg)
+                    canvas.drawBitmap(contrastGlyph(drawable, px, box, fg), 0f, 0f, null)
+                } else {
+                    canvas.drawColor(android.graphics.Color.WHITE)
+                    drawable.mutate().bounds = box
+                    drawable.draw(canvas)
+                }
             }
             if (look == IconLook.Grayscale) desaturate(bitmap)
             val badged = packageManager.getUserBadgedIcon(bitmap.toDrawable(context.resources), user)
@@ -296,7 +309,103 @@ class IconCache
             return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
         }
 
-        private fun grayscale() = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+        /** Whether [layer] covers most of the visible icon, so its silhouette carries no shape. */
+        private fun fillsIcon(layer: Drawable): Boolean {
+            val small = createBitmap(SAMPLE * 2, SAMPLE * 2)
+            val n = small.width
+            layer.bounds = Rect(-n / 4, -n / 4, n + n / 4, n + n / 4)
+            layer.draw(Canvas(small))
+            var opaque = 0
+            for (y in 0 until n) for (x in 0 until n) if (android.graphics.Color.alpha(small[x, y]) >= OPAQUE) opaque++
+            small.recycle()
+            return opaque > n * n * FILLED_FRACTION
+        }
+
+        /**
+         * A one-colour glyph from a full-colour icon: the icon drawn into [bounds], with every pixel
+         * close to the icon's backdrop colour dropped and the rest painted [color]. Used where the
+         * icon has no monochrome layer and no usable silhouette.
+         */
+        private fun contrastGlyph(
+            drawable: Drawable,
+            px: Int,
+            bounds: Rect,
+            color: Int,
+        ): Bitmap {
+            val bitmap = createBitmap(px, px)
+            val canvas = Canvas(bitmap)
+            val layers = if (drawable is AdaptiveIconDrawable) listOfNotNull(drawable.background, drawable.foreground) else listOf(drawable)
+            layers.forEach {
+                val d = it.constantState?.newDrawable()?.mutate() ?: it
+                d.bounds = bounds
+                d.draw(canvas)
+            }
+            val pixels = IntArray(px * px)
+            bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
+            val backdrop = backdropColor(pixels, px, bounds)
+            val rgb = color and 0xFFFFFF
+            for (i in pixels.indices) {
+                val p = pixels[i]
+                val alpha = android.graphics.Color.alpha(p)
+                val keep =
+                    if (backdrop == null) {
+                        1f
+                    } else {
+                        val dr = android.graphics.Color.red(p) - android.graphics.Color.red(backdrop)
+                        val dg = android.graphics.Color.green(p) - android.graphics.Color.green(backdrop)
+                        val db = android.graphics.Color.blue(p) - android.graphics.Color.blue(backdrop)
+                        val distance = kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
+                        ((distance - CONTRAST_FLOOR) / CONTRAST_RAMP).coerceIn(0f, 1f)
+                    }
+                pixels[i] = ((alpha * keep).toInt() shl 24) or rgb
+            }
+            bitmap.setPixels(pixels, 0, px, 0, 0, px, px)
+            return bitmap
+        }
+
+        /**
+         * The commonest opaque colour on a ring just inside the visible part of [bounds] — the
+         * icon's plate — or null when that ring is mostly transparent (the icon has no plate).
+         */
+        private fun backdropColor(
+            pixels: IntArray,
+            px: Int,
+            bounds: Rect,
+        ): Int? {
+            val left = maxOf(bounds.left, 0)
+            val top = maxOf(bounds.top, 0)
+            val right = minOf(bounds.right, px) - 1
+            val bottom = minOf(bounds.bottom, px) - 1
+            val inset = ((right - left) * RING_INSET).toInt()
+            val (l, t, r, b) = listOf(left + inset, top + inset, right - inset, bottom - inset)
+            val counts = HashMap<Int, Int>()
+            var samples = 0
+            fun sample(
+                x: Int,
+                y: Int,
+            ) {
+                samples++
+                val p = pixels[y * px + x]
+                if (android.graphics.Color.alpha(p) < OPAQUE) return
+                // Quantised to 5 bits a channel, so gradients and anti-aliasing still vote together.
+                val key = p and 0xF8F8F8
+                counts[key] = (counts[key] ?: 0) + 1
+            }
+            val step = maxOf(1, (r - l) / RING_SAMPLES)
+            for (x in l..r step step) {
+                sample(x, t)
+                sample(x, b)
+            }
+            for (y in t..b step step) {
+                sample(l, y)
+                sample(r, y)
+            }
+            val opaque = counts.values.sum()
+            if (opaque < samples / 2) return null
+            return counts.maxByOrNull { it.value }?.key?.let { it or 0xFF000000.toInt() }
+        }
+
+        private fun grayscale() =ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
 
         private fun desaturate(bitmap: Bitmap) {
             val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -343,6 +452,11 @@ class IconCache
             const val LEGACY_INSET = 0.18f
             const val SAMPLE = 8
             const val OPAQUE = 200
+            const val FILLED_FRACTION = 0.5f
+            const val CONTRAST_FLOOR = 28f
+            const val CONTRAST_RAMP = 48f
+            const val RING_INSET = 0.08f
+            const val RING_SAMPLES = 24
             const val DARK_PLATE = 0xFF1F1F1F.toInt()
             const val DARK_GLYPH = 0xFFE3E3E3.toInt()
             const val FALLBACK_HUE = 0xFF4285F4.toInt()
