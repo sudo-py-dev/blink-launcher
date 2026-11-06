@@ -85,7 +85,7 @@
     <string name="onboarding_back">חזרה</string>
     <string name="onboarding_next">הבא</string>
     <string name="onboarding_start">מתחילים</string>
-    <string name="home_arc_hint">לחיצה ארוכה בכל מקום, והחלקה לאפליקציה</string>
+    <string name="home_arc_hint">לחיצה ארוכה והחלקה לאפליקציה · החזקה ללא תזוזה לווידג׳טים</string>
     <string name="usage_reask_title">לאפשר ל-Blink ללמוד מכל הפתיחות?</string>
     <string name="usage_reask_body">כרגע הוא לומד רק מאפליקציות שנפתחו דרכו. גישה לנתוני שימוש מוסיפה פתיחות מהתראות ומאפליקציות אחרות; המידע לא יוצא מהמכשיר.</string>
     <string name="usage_reask_no">לא עכשיו</string>
@@ -235,4 +235,7 @@
     <string name="look_grayscale">גווני אפור</string>
     <string name="icon_style_packs">חבילות סמלים מותקנות</string>
     <string name="icon_style_find_more">חיפוש חבילות סמלים ב-Google Play</string>
+    <string name="arc_home_options">שחרור לווידג׳טים ולטפט</string>
+    <string name="settings_edit_home">עריכת מסך הבית</string>
+    <string name="settings_edit_home_hint">ווידג׳טים, טפט ועמודים. במסך הבית: החזקה ללא תזוזה, או צביטה פנימה</string>
 </resources>

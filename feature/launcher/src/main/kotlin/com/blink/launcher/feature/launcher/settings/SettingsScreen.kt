@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -126,6 +127,7 @@ fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
     onOpenStats: () -> Unit,
+    onEditHome: () -> Unit = {},
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
@@ -209,6 +211,7 @@ fun SettingsScreen(
             SettingsEvent.Restore -> importLauncher.launch(arrayOf("application/json"))
             SettingsEvent.ShareCrashLog -> CrashLog.shareIntent(context)?.let { runCatching { context.startActivity(it) } }
             SettingsEvent.OpenVoice -> voiceOpen = true
+            SettingsEvent.EditHome -> onEditHome()
         }
     }
     if (voiceOpen) VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = { voiceOpen = false })
@@ -309,6 +312,8 @@ sealed interface SettingsEvent {
     data object ShareCrashLog : SettingsEvent
 
     data object OpenVoice : SettingsEvent
+
+    data object EditHome : SettingsEvent
 }
 
 /** Stateless Settings: one category at a time, bottom navigation between them. Previewable. */
@@ -389,6 +394,9 @@ internal fun SettingsContent(
                 icon = Icons.Rounded.GridView,
                 onSelect = { onEvent(SettingsEvent.SetGrid(it)) },
             )
+            ClickRow(Icons.Rounded.Widgets, R.string.settings_edit_home, R.string.settings_edit_home_hint) {
+                onEvent(SettingsEvent.EditHome)
+            }
         }
 
         Group(R.string.settings_group_search, visible = shown == SettingsCategory.Search) {

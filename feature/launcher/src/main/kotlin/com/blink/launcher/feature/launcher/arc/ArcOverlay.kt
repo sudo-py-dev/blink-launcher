@@ -7,7 +7,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -98,6 +101,43 @@ private fun ArcContent(
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         Slots(state, geometry)
+        HomeOptionsHint(state, geometry)
+    }
+}
+
+/** Above the still finger: "release for widgets & wallpaper", once holding still has armed it. */
+@Composable
+private fun HomeOptionsHint(
+    state: ArcGestureState,
+    g: ArcGeometry,
+) {
+    // Where the app name usually shows (nothing is highlighted while the finger is still).
+    val first = state.slotCenters.firstOrNull()
+    val top = first?.let { it.y - g.slotRadiusPx * (LABEL_BOTTOM + LABEL_HEIGHT) } ?: (state.origin.y - g.radiusPx)
+    val band = with(LocalDensity.current) { (g.slotRadiusPx * LABEL_HEIGHT).toDp() }
+    AnimatedVisibility(
+        visible = state.homeOptions,
+        enter = fadeIn(tween(HINT_FADE_MS)) + scaleIn(tween(HINT_FADE_MS), initialScale = 0.9f),
+        exit = fadeOut(tween(HINT_FADE_MS)),
+        modifier = Modifier.fillMaxWidth().height(band).absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceM),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Widgets, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.width(BlinkTheme.tokens.spaceS))
+                Text(
+                    stringResource(R.string.arc_home_options),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
     }
 }
 
@@ -129,7 +169,8 @@ private fun Slots(
                     val s = t * grow
                     scaleX = s
                     scaleY = s
-                    alpha = t
+                    // Holding still for home options: the apps step back.
+                    alpha = t * if (state.homeOptions) DIMMED_SLOT else 1f
                     // Grow out of the finger: start at the touch point, travel to the slot.
                     translationX = (origin.x - center.x) * (1f - t)
                     translationY = (origin.y - center.y) * (1f - t)
@@ -277,3 +318,6 @@ private fun ContactTargetIcon(
         }
     }
 }
+
+private const val HINT_FADE_MS = 150
+private const val DIMMED_SLOT = 0.3f

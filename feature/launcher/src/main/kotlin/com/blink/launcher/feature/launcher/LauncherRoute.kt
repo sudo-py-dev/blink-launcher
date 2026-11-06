@@ -105,6 +105,8 @@ enum class HomeEvent {
 fun LauncherRoute(
     homeEvents: Flow<HomeEvent>,
     onOpenSettings: () -> Unit,
+    openEditMode: Boolean = false,
+    onEditModeOpened: () -> Unit = {},
     homeViewModel: HomeViewModel = hiltViewModel(),
     drawerViewModel: DrawerViewModel = hiltViewModel(),
 ) {
@@ -233,6 +235,12 @@ fun LauncherRoute(
             }
         }
     }
+    LaunchedEffect(openEditMode) {
+        if (openEditMode) {
+            editMode = true
+            onEditModeOpened()
+        }
+    }
     LifecycleResumeEffect(homeViewModel) {
         resumed = true
         homeViewModel.onAction(HomeAction.Resumed)
@@ -330,6 +338,10 @@ fun LauncherRoute(
                             snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots) },
                             onResult = { result ->
                                 when (result) {
+                                    ArcResult.HomeOptions -> {
+                                        editMode = true
+                                    }
+
                                     is ArcResult.Pin -> {
                                         homeViewModel.onAction(HomeAction.TogglePin(result.slot, result.target))
                                     }

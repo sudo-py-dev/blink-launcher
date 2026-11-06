@@ -35,6 +35,9 @@ sealed interface ArcResult {
         val center: Offset,
     ) : ArcResult
 
+    /** Held still, then released: open home options (widgets, wallpaper, pages, settings). */
+    data object HomeOptions : ArcResult
+
     /** Released on the pin badge: pin (or unpin) [app] in [slot]. */
     data class Pin(
         val slot: Int,
@@ -81,6 +84,14 @@ class ArcGestureState {
     var mirrored by mutableStateOf(false)
         internal set
 
+    /** Held still long enough: releasing now opens home options instead of cancelling. */
+    var homeOptions by mutableStateOf(false)
+        private set
+
+    internal fun setHomeOptions(ready: Boolean) {
+        homeOptions = ready
+    }
+
     /** Slot showing the pin badge (after resting on it for 1 s), or -1. */
     var pinBadge by mutableStateOf(-1)
         private set
@@ -100,6 +111,7 @@ class ArcGestureState {
         pinned = snapshot.pinned
         pinBadge = -1
         pinBadgeHot = false
+        homeOptions = false
         slotCenters = centers
         highlighted = -1
         visible = true
@@ -192,8 +204,8 @@ internal fun slotCenters(
 
 /**
  * Press and hold empty home for [holdMillis], glide onto a slot, release. Rest on a slot for 1 s
- * and a pin badge appears beside it; release on the badge to pin or unpin. Releasing anywhere
- * else cancels. (The A–Z letter list lives in the app drawer, not on home.)
+ * and a pin badge appears beside it; release on the badge to pin or unpin. Hold still instead and,
+ * after a moment, releasing opens home options (widgets, wallpaper). Releasing anywhere else cancels. (The A–Z letter list lives in the app drawer, not on home.)
  *
  * Once the arc is open it consumes the touch in the Initial pass, so pages never scroll under it.
  */
@@ -231,23 +243,33 @@ fun Modifier.blinkGesture(
 
             val g = geometry()
             val snap = snapshot()
-            if (snap.slots.isEmpty()) return@awaitEachGesture
             state.mirrored = rtl
             state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl), down.position, g.radiusPx)
             tick(view, state.haptics)
 
             var result: ArcResult? = null
             var highlightSince = 0L
+            val openedAt = SystemClock.uptimeMillis()
+            // Gliding away even once means "I want an app": home options stay off for this touch.
+            var movedAway = false
             while (true) {
-                val waitBadge =
-                    if (state.highlighted >= 0 && state.pinBadge < 0) {
-                        (highlightSince + PIN_REST_MS - SystemClock.uptimeMillis()).coerceAtLeast(1)
+                val now = SystemClock.uptimeMillis()
+                val badgeAt = if (state.highlighted >= 0 && state.pinBadge < 0) highlightSince + PIN_REST_MS else Long.MAX_VALUE
+                val homeAt = if (!movedAway && !state.homeOptions) openedAt + HOME_OPTIONS_MS else Long.MAX_VALUE
+                val deadline = minOf(badgeAt, homeAt)
+                val event =
+                    if (deadline == Long.MAX_VALUE) {
+                        awaitPointerEvent(PointerEventPass.Initial)
                     } else {
-                        Long.MAX_VALUE
+                        withTimeoutOrNull((deadline - now).coerceAtLeast(1)) { awaitPointerEvent(PointerEventPass.Initial) }
                     }
-                val event = withTimeoutOrNull(waitBadge) { awaitPointerEvent(PointerEventPass.Initial) }
                 if (event == null) {
-                    state.setPinBadge(state.highlighted)
+                    if (homeAt <= badgeAt) {
+                        state.setHomeOptions(true)
+                        result = ArcResult.HomeOptions
+                    } else {
+                        state.setPinBadge(state.highlighted)
+                    }
                     tick(view, state.haptics)
                     continue
                 }
@@ -266,6 +288,10 @@ fun Modifier.blinkGesture(
                 if (state.pinBadgeHot) state.setPinBadge(state.pinBadge, hot = false)
 
                 val glided = (pos - down.position).getDistance() >= g.minGlidePx
+                if (glided) {
+                    movedAway = true
+                    if (state.homeOptions) state.setHomeOptions(false)
+                }
                 val hit = if (glided) pickSlot(state.slotCenters, state.arcCenter, pos, g) else -1
                 if (hit != state.highlighted) {
                     state.setHighlight(hit)
@@ -273,7 +299,12 @@ fun Modifier.blinkGesture(
                     if (badge != null && hit >= 0) state.setPinBadge(-1)
                     if (hit >= 0) tick(view, state.haptics)
                 }
-                result = if (hit >= 0) ArcResult.Slot(snap.slots[hit], state.slotCenters[hit]) else null
+                result =
+                    when {
+                        hit >= 0 -> ArcResult.Slot(snap.slots[hit], state.slotCenters[hit])
+                        state.homeOptions -> ArcResult.HomeOptions
+                        else -> null
+                    }
             }
             state.close()
             result?.let(onResult)
@@ -346,6 +377,9 @@ private fun tick(
 
 private const val SLOT_HIT_SCALE = 1.1f
 private const val PIN_REST_MS = 1_000L
+
+/** Holding still this long after the arc opens offers home options (about 0.9 s in all). */
+private const val HOME_OPTIONS_MS = 800L
 
 /** Direction picking works from half the radius out to a bit past the icons. */
 private const val MIN_REACH = 0.5f

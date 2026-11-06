@@ -34,6 +34,8 @@ fun BlinkApp(
     val settings by settingsViewModel.state.collectAsStateWithLifecycle()
     val current = settings ?: return
     var surface by rememberSaveable { mutableStateOf(Surface.Home) }
+    // Settings → Edit home screen: go home and open edit mode once.
+    var editHome by rememberSaveable { mutableStateOf(false) }
     // Preserve Settings when returning from a permission page; Home always returns to the launcher.
     LaunchedEffect(homeEvents) { homeEvents.collect { surface = Surface.Home } }
 
@@ -66,6 +68,10 @@ fun BlinkApp(
                                 settingsViewModel,
                                 onBack = { surface = Surface.Home },
                                 onOpenStats = { surface = Surface.Stats },
+                                onEditHome = {
+                                    editHome = true
+                                    surface = Surface.Home
+                                },
                             )
                         }
 
@@ -74,7 +80,12 @@ fun BlinkApp(
                         }
 
                         Screen.Home -> {
-                            LauncherRoute(homeEvents = homeEvents, onOpenSettings = { surface = Surface.Settings })
+                            LauncherRoute(
+                                homeEvents = homeEvents,
+                                onOpenSettings = { surface = Surface.Settings },
+                                openEditMode = editHome,
+                                onEditModeOpened = { editHome = false },
+                            )
                         }
                     }
                 }

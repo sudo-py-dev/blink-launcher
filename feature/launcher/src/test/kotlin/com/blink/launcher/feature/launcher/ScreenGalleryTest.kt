@@ -287,6 +287,7 @@ class ScreenGalleryTest {
         rtl: Boolean = false,
         highlight: Int = 0,
         badge: Int = -1,
+        homeOptions: Boolean = false,
     ) {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -301,6 +302,7 @@ class ScreenGalleryTest {
                                 open(snap, slotCenters(at, snap.slots.size, size, g, rtl), at, g.radiusPx)
                                 setHighlight(highlight)
                                 if (badge >= 0) setPinBadge(badge)
+                                if (homeOptions) setHomeOptions(true)
                             }
                         }
                     Box(
@@ -314,6 +316,8 @@ class ScreenGalleryTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onRoot().captureRoboImage("build/gallery/$name.png")
     }
+
+    @Test fun arcHomeOptions() = arcShot("05e_arc_home_options", Offset(616f, 1700f), highlight = -1, homeOptions = true)
 
     @Test fun arcMiddle() = arcShot("05a_arc_middle", Offset(616f, 1500f))
 

@@ -85,7 +85,7 @@
     <string name="onboarding_back">Back</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Start</string>
-    <string name="home_arc_hint">Press and hold anywhere, glide to an app</string>
+    <string name="home_arc_hint">Hold anywhere and glide to an app · hold still for widgets</string>
     <string name="usage_reask_title">Let Blink learn from all your launches?</string>
     <string name="usage_reask_body">Right now it only learns from apps opened in Blink. Usage access adds launches from notifications and other apps; it never leaves this device.</string>
     <string name="usage_reask_no">Not now</string>
@@ -232,4 +232,7 @@
     <string name="look_grayscale">Grayscale</string>
     <string name="icon_style_packs">Installed icon packs</string>
     <string name="icon_style_find_more">Find icon packs on Google Play</string>
+    <string name="arc_home_options">Release for widgets &amp; wallpaper</string>
+    <string name="settings_edit_home">Edit home screen</string>
+    <string name="settings_edit_home_hint">Widgets, wallpaper and pages. On home: hold still, or pinch in</string>
 </resources>
