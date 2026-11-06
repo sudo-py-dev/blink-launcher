@@ -1,7 +1,6 @@
 package com.blink.launcher.feature.launcher.drawer
 
 import android.Manifest
-import android.text.BidiFormatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -522,7 +521,7 @@ private fun BestMatch(
 
             is SearchResult.CallNumber -> {
                 ActionRow(
-                    stringResource(R.string.search_call_number, BidiFormatter.getInstance().unicodeWrap(best.number)),
+                    stringResource(R.string.search_call_number, ltr(best.number)),
                     Icons.Rounded.Call,
                     GoogleColors.Green,
                 ) { onAction(DrawerAction.CallNumber(best.number)) }
@@ -550,7 +549,7 @@ private fun WebActions(
     query: String,
     onAction: (DrawerAction) -> Unit,
 ) {
-    val wrapped = remember(query) { BidiFormatter.getInstance().unicodeWrap(query.trim()) }
+    val wrapped = remember(query) { isolate(query.trim()) }
     ResultCard(null) {
         ActionRow(stringResource(R.string.drawer_search_web, wrapped), Icons.Rounded.TravelExplore, GoogleColors.Blue) {
             onAction(DrawerAction.SearchWeb)
@@ -626,7 +625,7 @@ private fun ContactRow(
             )
             contact.phones.firstOrNull()?.let {
                 Text(
-                    BidiFormatter.getInstance().unicodeWrap(it),
+                    ltr(it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1162,3 +1161,12 @@ private const val MAX_APP_TILES = 8
 private val RAIL_WIDTH = 24.dp
 private val BUBBLE_SIZE = 64.dp
 private const val DIMMED = 0.35f
+
+/**
+ * Phone numbers always read left to right, also inside Hebrew text: a left-to-right isolate
+ * (LRI … PDI) keeps "+972 50-123-4567" from being reordered by the surrounding direction.
+ */
+private fun ltr(text: String) = "\u2066$text\u2069"
+
+/** User text inside a sentence: a first-strong isolate takes its direction from the text itself. */
+private fun isolate(text: String) = "\u2068$text\u2069"

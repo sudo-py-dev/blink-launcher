@@ -10,9 +10,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.ui.BlinkTheme
-import com.blink.launcher.feature.launcher.settings.QuickSettingsCard
 import com.blink.launcher.feature.launcher.settings.SettingsCategory
+import com.blink.launcher.feature.launcher.settings.SettingsContent
 import com.blink.launcher.feature.launcher.settings.SettingsLayout
+import com.blink.launcher.feature.launcher.settings.SettingsStatus
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,13 +26,11 @@ import kotlin.test.assertFalse
 class SettingsControlsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun quickControlsUpdateTheSelectedPreference() {
+    @Test fun searchControlsUpdateTheSelectedPreference() {
         var settings by mutableStateOf(BlinkSettings())
         compose.setContent {
             BlinkTheme {
-                SettingsLayout(SettingsCategory.Quick, {}, {}) {
-                    QuickSettingsCard(settings, { settings = it(settings) }, {})
-                }
+                SettingsContent(SettingsCategory.Search, {}, {}, settings, emptyList(), SettingsStatus(), { settings = it(settings) }, {})
             }
         }
         compose.onNodeWithText("Off").performClick()
@@ -41,7 +40,7 @@ class SettingsControlsTest {
     }
 
     @Test fun navigationRemainsAvailableWhileChangingSections() {
-        var category by mutableStateOf(SettingsCategory.Quick)
+        var category by mutableStateOf(SettingsCategory.Launch)
         compose.setContent {
             BlinkTheme {
                 SettingsLayout(category, { category = it }, {}) {}
@@ -49,7 +48,7 @@ class SettingsControlsTest {
         }
         compose.onNodeWithText("Search").performClick()
         compose.runOnIdle { assertEquals(SettingsCategory.Search, category) }
-        compose.onNodeWithText("Quick").performClick()
-        compose.runOnIdle { assertEquals(SettingsCategory.Quick, category) }
+        compose.onNodeWithText("Launch").performClick()
+        compose.runOnIdle { assertEquals(SettingsCategory.Launch, category) }
     }
 }

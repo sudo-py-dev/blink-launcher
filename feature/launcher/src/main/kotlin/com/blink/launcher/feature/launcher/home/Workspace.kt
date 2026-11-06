@@ -1,6 +1,5 @@
 package com.blink.launcher.feature.launcher.home
 
-import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,6 +33,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +48,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.model.App
@@ -64,6 +67,7 @@ import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.coroutines.delay
@@ -105,6 +109,8 @@ fun Workspace(
     val folderTitle = stringResource(R.string.folder_default_name)
     var widthPx by remember { mutableStateOf(0f) }
     val edgePx = with(LocalDensity.current) { EDGE.toPx() }
+    // RTL mirrors the grid like the rest of the UI: column 0 sits at the right edge.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     // Dragging to a screen edge flips the page after a short dwell.
     LaunchedEffect(drag.item != null) {
@@ -141,7 +147,8 @@ fun Workspace(
         }
         val page = pager.currentPage
         val local = pointer - m.origin
-        val cx = floor(local.x / m.cellWidth).toInt()
+        val col = floor(local.x / m.cellWidth).toInt()
+        val cx = if (rtl) preset.columns - 1 - col else col
         val cy = floor(local.y / m.cellHeight).toInt()
         val target = state.items.firstOrNull { it.id != item.id && it.cell.page == page && it.cell.contains(cx, cy) }
         if (item is HomeItem.AppItem && (target is HomeItem.AppItem || target is HomeItem.Folder)) {
@@ -149,7 +156,8 @@ fun Workspace(
             return
         }
         val topLeft = pointer - grab - m.origin
-        val x = (topLeft.x / m.cellWidth).roundToInt().coerceIn(0, preset.columns - item.cell.spanX)
+        val left = (topLeft.x / m.cellWidth).roundToInt()
+        val x = (if (rtl) preset.columns - item.cell.spanX - left else left).coerceIn(0, preset.columns - item.cell.spanX)
         val y = (topLeft.y / m.cellHeight).roundToInt().coerceIn(0, preset.rows - item.cell.spanY)
         callbacks.onAction(HomeAction.Move(item.id, page, x, y))
     }
@@ -191,7 +199,7 @@ fun Workspace(
                     val dragging = drag.item?.id == item.id
                     Box(
                         Modifier
-                            .absoluteOffset(cellW * item.cell.x, cellH * item.cell.y)
+                            .offset(cellW * item.cell.x, cellH * item.cell.y)
                             .size(cellW * item.cell.spanX, cellH * item.cell.spanY)
                             .graphicsLayer { alpha = if (dragging && drag.moved) DRAG_SOURCE_ALPHA else 1f },
                     ) {
@@ -371,6 +379,8 @@ private fun ResizeFrame(
 ) {
     var extra by remember(item.cell) { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
+    // The widget grows toward the end edge: right in LTR, left in RTL.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -382,7 +392,7 @@ private fun ResizeFrame(
         val handleOffset = liveSize(metrics, item, extra)
         Box(
             Modifier
-                .absoluteOffset { IntOffset(handleOffset.width.roundToInt() - HANDLE_PX, handleOffset.height.roundToInt() - HANDLE_PX) }
+                .offset { IntOffset(handleOffset.width.roundToInt() - HANDLE_PX, handleOffset.height.roundToInt() - HANDLE_PX) }
                 .size(28.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
@@ -399,7 +409,7 @@ private fun ResizeFrame(
                         onDragCancel = { extra = Offset.Zero },
                     ) { change, amount ->
                         change.consume()
-                        extra += amount
+                        extra += if (rtl) Offset(-amount.x, amount.y) else amount
                     }
                 },
         )
@@ -430,35 +440,38 @@ fun DragShadow(
     val density = LocalDensity.current
     val topLeft = drag.pointer - drag.grab
     val iconSize = BlinkTheme.tokens.iconM
-    Box(
-        Modifier
-            .absoluteOffset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
-            .size(with(density) { drag.tileSize.width.toDp() }, with(density) { drag.tileSize.height.toDp() })
-            .graphicsLayer {
-                scaleX = DRAG_SCALE
-                scaleY = DRAG_SCALE
-            },
-    ) {
-        when (item) {
-            is HomeItem.AppItem -> {
-                AppTile(item.app, dot = false, iconSize = iconSize)
-            }
+    // Pointer positions are root (left-based) coordinates, so anchor to the absolute top-left.
+    Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
+        Box(
+            Modifier
+                .absoluteOffset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
+                .size(with(density) { drag.tileSize.width.toDp() }, with(density) { drag.tileSize.height.toDp() })
+                .graphicsLayer {
+                    scaleX = DRAG_SCALE
+                    scaleY = DRAG_SCALE
+                },
+        ) {
+            when (item) {
+                is HomeItem.AppItem -> {
+                    AppTile(item.app, dot = false, iconSize = iconSize)
+                }
 
-            is HomeItem.Folder -> {
-                FolderTile(item, state.dots, iconSize)
-            }
+                is HomeItem.Folder -> {
+                    FolderTile(item, state.dots, iconSize)
+                }
 
-            is HomeItem.Shortcut -> {
-                ShortcutTile(item, iconSize)
-            }
+                is HomeItem.Shortcut -> {
+                    ShortcutTile(item, iconSize)
+                }
 
-            is HomeItem.Widget -> {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-                )
+                is HomeItem.Widget -> {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(MaterialTheme.shapes.large)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                    )
+                }
             }
         }
     }

@@ -1,17 +1,21 @@
 package com.blink.launcher.feature.launcher.common
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.blink.launcher.core.data.apps.IconCache
 import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.ui.GoogleColors
 
 /** Null in previews and tests: icons then render as empty space. */
 val LocalIconCache = staticCompositionLocalOf<IconCache?> { null }
@@ -31,6 +35,9 @@ fun AppIcon(
     val image = bitmap
     if (image != null) {
         Image(bitmap = image, contentDescription = null, modifier = modifier.size(size))
+    } else if (cache == null) {
+        // Previews and screenshot tests have no icon cache: a colored disc stands in for the icon.
+        Box(modifier.size(size).clip(CircleShape).background(GoogleColors.accentFor(key.packageName)))
     } else {
         Box(modifier.size(size))
     }

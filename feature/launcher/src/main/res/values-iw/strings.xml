@@ -4,9 +4,9 @@
     <string name="home_default_body">‏Blink יכול לפתוח אפליקציות בנגיעה אחת רק כשהוא אפליקציית הבית שמוגדרת כברירת מחדל.</string>
     <string name="home_default_action">הגדרה כברירת מחדל</string>
 
-    <string name="drawer_search_hint">חיפוש אפליקציות</string>
-    <string name="drawer_search_web">חיפוש באינטרנט: ”%1$s“</string>
-    <string name="drawer_search_play">חיפוש ב-Play: ”%1$s“</string>
+    <string name="drawer_search_hint">חיפוש אפליקציות, אנשים והגדרות</string>
+    <string name="drawer_search_web">חיפוש באינטרנט&#x200F;: ”%1$s“</string>
+    <string name="drawer_search_play">חיפוש בחנות Play&#x200F;: ”%1$s“</string>
 
     <string name="menu_add_to_dock">הוספה למעגן</string>
     <string name="menu_remove_from_dock">הסרה מהמעגן</string>
@@ -128,7 +128,7 @@
     <string name="stats_never">עדיין לא</string>
     <string name="stats_fit_accepted">משקלים חדשים</string>
     <string name="stats_fit_kept">נשמרו הקודמים</string>
-    <string name="stats_source_value">%1$d · %2$s / %3$s</string>
+    <string name="stats_source_value">%1$d · חציון %2$s · P95 %3$s</string>
     <string name="stats_seconds">%1$.2f שנ׳</string>
     <string name="source_gesture">מחוות Blink</string>
     <string name="source_rail">פס האותיות</string>
@@ -203,8 +203,6 @@
     <string name="voice_speech_settings">הגדרות דיבור</string>
     <string name="voice_action_failed">לא ניתן לפתוח את הפעולה. ייתכן שהיישום או דף המערכת אינם זמינים.</string>
     <string name="voice_examples">נסה: ״פתח וואטסאפ״, ״התקשר אל דני״, ״שלח הודעה לדני״, ״פתח הגדרות בלוטוס״, ״הגדרות בלינק״, ״חפש קפה״, ״ביטול״. לשיחה בוחרים מספר; הודעה נפתחת כטיוטה.</string>
-    <string name="settings_quick">מהיר</string>
-    <string name="settings_more">עוד</string>
     <string name="settings_saved_automatically">השינויים נשמרים אוטומטית</string>
     <string name="settings_voice_hint">פתיחת יישומים, חיוג וגישה להגדרות באמצעות פקודות קוליות</string>
     <string name="voice_device_mode">דיבור במכשיר</string>
@@ -227,4 +225,8 @@
     <string name="learned_suggest">להציע את %1$s</string>
     <string name="onboarding_usage_done">גישה לנתוני שימוש פעילה. Blink יכול ללמוד מכל הפתיחות שלך.</string>
     <string name="edit_voice">קול</string>
+    <string name="stats_group_time">זמן עד פתיחה</string>
+    <string name="stats_group_suggestions">הצעות</string>
+    <string name="stats_group_sources">לפי מקור</string>
+    <string name="onboarding_skip">דילוג</string>
 </resources>

@@ -41,9 +41,9 @@ import com.blink.launcher.feature.launcher.home.HitRegistry
 import com.blink.launcher.feature.launcher.home.HomeScreen
 import com.blink.launcher.feature.launcher.home.HomeUiState
 import com.blink.launcher.feature.launcher.home.ItemCallbacks
-import com.blink.launcher.feature.launcher.settings.QuickSettingsCard
 import com.blink.launcher.feature.launcher.settings.SettingsCategory
-import com.blink.launcher.feature.launcher.settings.SettingsLayout
+import com.blink.launcher.feature.launcher.settings.SettingsContent
+import com.blink.launcher.feature.launcher.settings.SettingsStatus
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
@@ -177,9 +177,7 @@ class ScreenshotTest {
 
     @Test fun settings() =
         variants("settings") {
-            SettingsLayout(SettingsCategory.Quick, {}, {}) {
-                QuickSettingsCard(BlinkSettings(), {}, {})
-            }
+            SettingsContent(SettingsCategory.Launch, {}, {}, BlinkSettings(), emptyList(), SettingsStatus(), {}, {})
         }
 
     @Test fun arc() =

@@ -106,13 +106,25 @@ private fun Slots(
     val label = state.slots.getOrNull(state.highlighted)?.label
     if (label != null) {
         val top = state.slotCenters.minOf { it.y } - with(density) { (slotSize + 28.dp).toPx() }
-        Text(
-            text = label,
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.fillMaxWidth().absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
-            textAlign = TextAlign.Center,
-        )
+        // A dark pill, like the system's own tooltips: readable over any wallpaper.
+        Box(
+            Modifier.fillMaxWidth().absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.inverseSurface)
+                        .padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+            )
+        }
     }
 }
 

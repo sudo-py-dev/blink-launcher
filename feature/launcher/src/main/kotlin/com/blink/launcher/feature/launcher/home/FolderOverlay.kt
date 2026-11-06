@@ -158,6 +158,7 @@ private fun FolderApp(
                 entry.app,
                 dot = "${entry.app.key.packageName}#${entry.app.key.userSerial}" in dots,
                 iconSize = BlinkTheme.tokens.iconM,
+                onSurface = true,
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

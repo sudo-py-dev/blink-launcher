@@ -4,7 +4,7 @@
     <string name="home_default_body">Blink can only open apps in one touch when it is your default home app.</string>
     <string name="home_default_action">Set as default</string>
 
-    <string name="drawer_search_hint">Search apps</string>
+    <string name="drawer_search_hint">Search apps, people, settings</string>
     <string name="drawer_search_web">Search the web for “%1$s”</string>
     <string name="drawer_search_play">Search Play Store for “%1$s”</string>
 
@@ -128,7 +128,7 @@
     <string name="stats_never">Not yet</string>
     <string name="stats_fit_accepted">new weights</string>
     <string name="stats_fit_kept">kept previous</string>
-    <string name="stats_source_value">%1$d · %2$s / %3$s</string>
+    <string name="stats_source_value">%1$d · median %2$s · P95 %3$s</string>
     <string name="stats_seconds">%1$.2f s</string>
     <string name="source_gesture">Blink gesture</string>
     <string name="source_rail">Letter rail</string>
@@ -201,8 +201,6 @@
     <string name="voice_speech_settings">Speech settings</string>
     <string name="voice_action_failed">This action could not open. The app or system page may be unavailable.</string>
     <string name="voice_examples">Try: “open WhatsApp”, “call Alex”, “message Alex”, “open Bluetooth settings”, “open blink settings”, “search for coffee”, “cancel”. Calls ask you to choose a number; messages open a draft.</string>
-    <string name="settings_quick">Quick</string>
-    <string name="settings_more">More</string>
     <string name="settings_saved_automatically">Changes save automatically</string>
     <string name="settings_voice_hint">Open apps, call people, and reach settings with voice commands</string>
     <string name="voice_device_mode">Device speech</string>
@@ -224,4 +222,8 @@
     <string name="learned_suggest">Suggest %1$s</string>
     <string name="onboarding_usage_done">Usage access is on. Blink can learn from all your launches.</string>
     <string name="edit_voice">Voice</string>
+    <string name="stats_group_time">Time to launch</string>
+    <string name="stats_group_suggestions">Suggestions</string>
+    <string name="stats_group_sources">By source</string>
+    <string name="onboarding_skip">Skip</string>
 </resources>

@@ -53,6 +53,8 @@ fun AppTile(
     iconSize: Dp,
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
+    /** On a surface (an open folder) instead of the wallpaper: plain on-surface text, no shadow. */
+    onSurface: Boolean = false,
 ) {
     Column(
         modifier.fillMaxSize(),
@@ -66,7 +68,15 @@ fun AppTile(
         if (showLabel) {
             Text(
                 app.label,
-                style = wallpaperLabelStyle(),
+                style =
+                    if (onSurface) {
+                        MaterialTheme.typography.labelMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        wallpaperLabelStyle()
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp),
