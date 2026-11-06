@@ -104,18 +104,23 @@ fun Modifier.itemGestures(
     onLongPress: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onRelease: () -> Unit,
+    observeFirst: Boolean = false,
 ): Modifier =
-    pointerInput(key) {
+    pointerInput(key, observeFirst) {
+        // [observeFirst] (widgets): watch the touch before the hosted view does, without taking it,
+        // so taps and scrolls still reach the widget; only a still long-press lifts it for dragging,
+        // and the widget then gets a cancel.
+        val pass = if (observeFirst) PointerEventPass.Initial else PointerEventPass.Main
         awaitEachGesture {
-            val down = awaitFirstDown()
+            val down = awaitFirstDown(requireUnconsumed = !observeFirst, pass = pass)
             val slop = viewConfiguration.touchSlop
             val outcome =
                 withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                     while (true) {
                         val change =
-                            awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id }
                                 ?: return@withTimeoutOrNull MOVED
-                        if (change.isConsumed) return@withTimeoutOrNull MOVED
+                        if (!observeFirst && change.isConsumed) return@withTimeoutOrNull MOVED
                         if (!change.pressed) return@withTimeoutOrNull TAPPED
                         if ((change.position - down.position).getDistance() > slop) return@withTimeoutOrNull MOVED
                     }

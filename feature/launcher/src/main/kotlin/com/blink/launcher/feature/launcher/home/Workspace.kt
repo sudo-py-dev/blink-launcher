@@ -6,6 +6,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -268,9 +270,13 @@ private fun HomeItemView(
     fun tap() {
         when (item) {
             is HomeItem.AppItem -> callbacks.onAction(HomeAction.Launch(item.app, tracker.origin(), LaunchSource.Dock))
+
             is HomeItem.Folder -> callbacks.onOpenFolder(item)
+
             is HomeItem.Shortcut -> callbacks.onAction(HomeAction.LaunchShortcut(item.shortcut, tracker.origin()))
-            is HomeItem.Widget -> onSelectWidget()
+
+            // Outside edit mode a tap belongs to the widget itself.
+            is HomeItem.Widget -> if (editMode) onSelectWidget()
         }
     }
 
@@ -293,6 +299,7 @@ private fun HomeItemView(
                 onRelease = {
                     if (drag.moved) onRelease() else drag.clear()
                 },
+                observeFirst = item is HomeItem.Widget,
             ).semantics {
                 contentDescription = label
                 onClick {
@@ -310,7 +317,8 @@ private fun HomeItemView(
             .fillMaxSize()
             .onGloballyPositioned {
                 coords = it
-                if (item !is HomeItem.Widget || editMode) hits.put(item.id, it.boundsInRoot()) else hits.remove(item.id)
+                // Widgets too: a long press on a widget lifts it, it never opens the app arc.
+                hits.put(item.id, it.boundsInRoot())
             }.trackLaunchOrigin(tracker),
     ) {
         when (item) {
@@ -327,9 +335,15 @@ private fun HomeItemView(
             }
 
             is HomeItem.Widget -> {
-                WidgetTile(item, cellW * item.cell.spanX, cellH * item.cell.spanY)
-                // In edit mode a transparent layer takes the widget's touches for move/select.
-                if (editMode) Box(Modifier.fillMaxSize().then(gestures))
+                Box(Modifier.fillMaxSize().then(gestures)) {
+                    WidgetTile(item, cellW * item.cell.spanX, cellH * item.cell.spanY)
+                    // In edit mode the widget itself stays still: a layer on top takes its touches.
+                    if (editMode) {
+                        Box(
+                            Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } },
+                        )
+                    }
+                }
                 if (selected) ResizeFrame(item, preset, callbacks.onAction, metrics)
             }
         }

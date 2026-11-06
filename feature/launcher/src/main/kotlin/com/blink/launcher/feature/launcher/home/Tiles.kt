@@ -168,7 +168,15 @@ fun WidgetTile(
     key(item.appWidgetId) {
         AndroidView(
             factory = { context -> bridge.create(context, item.appWidgetId) ?: FrameLayout(context) },
-            update = { view -> if (view is AppWidgetHostView) bridge.report(view, widthDp, heightDp) },
+            update = { view ->
+                // Only when the size really changed: every report makes the widget's app redraw it,
+                // and reporting on each recomposition made widgets flash.
+                val size = widthDp to heightDp
+                if (view is AppWidgetHostView && view.tag != size) {
+                    view.tag = size
+                    bridge.report(view, widthDp, heightDp)
+                }
+            },
             modifier = modifier.fillMaxSize(),
         )
     }
