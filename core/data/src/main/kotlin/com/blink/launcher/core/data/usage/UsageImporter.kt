@@ -15,6 +15,7 @@ import com.blink.launcher.core.data.db.LaunchEventDao
 import com.blink.launcher.core.data.db.LaunchEventEntity
 import com.blink.launcher.core.data.state.AppStateRepository
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.LearningLimits
 import com.blink.launcher.core.prediction.ResumeEvent
 import com.blink.launcher.core.prediction.UsageLaunch
 import com.blink.launcher.core.prediction.UsageSessions
@@ -114,7 +115,7 @@ class UsageImporter
                     val now = System.currentTimeMillis()
                     val last = state.current().lastUsageImport
                     if (!force && last != 0L && !due(last, now, IMPORT_INTERVAL_MS)) return@withContext
-                    val since = if (last == 0L) now - TimeUnit.DAYS.toMillis(HISTORY_DAYS) else last
+                    val since = maxOf(last, now - LearningLimits.LAUNCH_KEEP_MS)
                     val events = readResumes(since, now)
                     // Personal profile only: work and private apps never enter the log this way.
                     val byPackage =
@@ -159,17 +160,19 @@ class UsageImporter
         ): List<ResumeEvent> {
             val usm = context.getSystemService(UsageStatsManager::class.java)
             val events = runCatching { usm.queryEvents(from, to) }.getOrNull() ?: return emptyList()
-            val out = ArrayList<ResumeEvent>()
+            val out = ArrayDeque<ResumeEvent>()
             val e = UsageEvents.Event()
             while (events.hasNextEvent()) {
                 events.getNextEvent(e)
-                if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) out += ResumeEvent(e.packageName, e.timeStamp)
+                if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
+                    if (out.size >= LearningLimits.MAX_LAUNCH_ROWS * 2) out.removeFirst()
+                    out.addLast(ResumeEvent(e.packageName, e.timeStamp))
+                }
             }
-            return out
+            return out.toList()
         }
 
         private companion object {
-            const val HISTORY_DAYS = 28L
             const val MERGE_MS = 2_000L
             const val WEEK_DAYS = 7L
             const val MS_PER_MINUTE = 60_000.0

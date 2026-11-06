@@ -5,6 +5,7 @@ import com.blink.launcher.core.data.db.LaunchEventEntity
 import com.blink.launcher.core.data.db.QueryChoiceDao
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.LearningLimits
 import com.blink.launcher.core.prediction.LaunchContext
 import com.blink.launcher.core.prediction.LaunchRecord
 import kotlinx.coroutines.flow.Flow
@@ -37,7 +38,10 @@ class LaunchLogRepository
         /** typed query → (flattened app key → times chosen). */
         fun learnedChoices(): Flow<Map<String, Map<String, Int>>> =
             choices.all().map { rows ->
-                rows.groupBy { it.typed }.mapValues { (_, picks) -> picks.associate { it.appKey to it.count } }
+                val now = System.currentTimeMillis()
+                rows.groupBy { it.typed }.mapValues { (_, picks) ->
+                    picks.associate { it.appKey to LearningLimits.evidence(it.count, it.lastUsed, now) }.filterValues { it > 0 }
+                }
             }
 
         suspend fun recordContactChoice(

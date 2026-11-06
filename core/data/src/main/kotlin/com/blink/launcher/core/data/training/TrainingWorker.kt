@@ -8,7 +8,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.blink.launcher.core.data.db.LaunchEventDao
 import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.state.AppStateRepository
 import com.blink.launcher.core.data.usage.UsageImporter
@@ -20,7 +19,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Nightly, while charging and idle: import usage, fit new weights, keep them only if replay
- * hit@5 on the last 7 days does not drop, and prune launches older than 90 days.
+ * hit@5 on the last 7 days does not drop. Prune bounded learning data before fitting; reclaim
+ * physical database space only when enough pages are free.
  */
 @HiltWorker
 class TrainingWorker
@@ -30,12 +30,18 @@ class TrainingWorker
         @Assisted params: WorkerParameters,
         private val usage: UsageImporter,
         private val log: LaunchLogRepository,
-        private val launches: LaunchEventDao,
+        private val maintenance: LearningMaintenance,
         private val state: AppStateRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            maintenance.prune()
             usage.importIncremental(force = true)
             val history = log.history()
+            val lastFit = state.current().lastFitAt
+            if (history.none { it.timestamp > lastFit }) {
+                maintenance.compactIfUseful()
+                return Result.success()
+            }
             val outcome = Training.fitGated(history, state.weights.first())
             state.update {
                 it.copy(
@@ -46,13 +52,12 @@ class TrainingWorker
                     lastHitAt5After = outcome.after.hitAt5,
                 )
             }
-            launches.deleteOlderThan(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(KEEP_DAYS))
+            maintenance.compactIfUseful()
             return Result.success()
         }
 
         companion object {
             private const val NAME = "blink-nightly-fit"
-            private const val KEEP_DAYS = 90L
 
             fun schedule(context: Context) {
                 val request =
