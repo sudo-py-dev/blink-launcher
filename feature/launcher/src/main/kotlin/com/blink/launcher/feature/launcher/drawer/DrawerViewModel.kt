@@ -32,6 +32,7 @@ import com.blink.launcher.core.model.ScriptIndex
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.prediction.search.AppVocabulary
 import com.blink.launcher.core.prediction.search.SearchItem
+import com.blink.launcher.core.prediction.search.SearchLearning
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -431,32 +432,48 @@ class DrawerViewModel
 
         /** Called only after typing settles while the drawer is fully open. */
         suspend fun tryAutoOpen(typed: String): Boolean {
-            val mode = settings.settings.first().autoOpen
+            val config = settings.settings.first()
+            val mode = config.autoOpen
             val normalized = TextNormalizer.normalize(typed.trim())
             if (mode == AutoOpen.Off || normalized.length < 2 || query.value != typed) return false
             val state = uiState.value
             if (state.query != typed) return false
             // Query contacts again so an older debounced response cannot open the wrong person.
-            val people = contacts.search(typed)
+            val people = if (config.contactsInSearch) contacts.search(typed) else emptyList()
             if (query.value != typed) return false
             val appMatches = state.results.filterIsInstance<SearchResult.AppResult>()
-            val choices = learning.value.choices[normalized].orEmpty()
-            if (mode == AutoOpen.Learned) {
-                val ranked = choices.entries.sortedByDescending { it.value }
-                val winner = ranked.firstOrNull()
-                if (winner != null && winner.value >= 3 && winner.value >= 2 * (ranked.getOrNull(1)?.value ?: 0)) {
-                    val app = appMatches.firstOrNull { it.app.key.flatten() == winner.key }
-                    if (app != null) {
-                        launch(app.app, null)
-                        return true
+            val otherLabels =
+                people.map { it.name } +
+                    state.results.mapNotNull {
+                        when (it) {
+                            is SearchResult.ShortcutResult -> it.shortcut.shortLabel
+                            is SearchResult.SettingResult -> it.link.label
+                            else -> null
+                        }
                     }
-                    val person = people.firstOrNull { "c:${it.lookupKey}" == winner.key }
-                    if (person != null) return contacts.openContact(person)
-                }
+            val exact = SearchLearning.exactApp(normalized, appMatches.associate { it.app.key.flatten() to it.app.label }, otherLabels)
+            appMatches.firstOrNull { it.app.key.flatten() == exact }?.let { return launch(it.app, null, manual = false) }
+            if (mode == AutoOpen.Learned) {
+                val eligible =
+                    state.results
+                        .mapNotNull {
+                            when (it) {
+                                is SearchResult.AppResult -> it.app.key.flatten()
+                                is SearchResult.ShortcutResult -> SlotTarget.shortcutId(it.shortcut.key)
+                                else -> null
+                            }
+                        }.toSet() + people.map { "c:${it.lookupKey}" }
+                val scores = SearchLearning.scores(normalized, learning.value.choices)
+                val winner = SearchLearning.preferred(scores, eligible)
+                val app = appMatches.firstOrNull { it.app.key.flatten() == winner }
+                if (app != null) return launch(app.app, null, manual = false)
+                // Contact cards require stronger evidence and never place a call automatically.
+                val contactWinner = SearchLearning.preferred(scores, eligible, minimum = 3)
+                val person = people.firstOrNull { "c:${it.lookupKey}" == contactWinner }
+                if (person != null) return contacts.openContact(person)
             }
             if (appMatches.size == 1 && people.isEmpty() && state.results.size == 1) {
-                launch(appMatches.single().app, null)
-                return true
+                return launch(appMatches.single().app, null, manual = false)
             }
             return false
         }
@@ -506,7 +523,12 @@ class DrawerViewModel
                 }
 
                 is DrawerAction.LaunchShortcut -> {
-                    launcher.launchShortcut(action.shortcut.key, LaunchSource.Search, action.origin)
+                    launcher.launchShortcut(
+                        action.shortcut.key,
+                        LaunchSource.Search,
+                        action.origin,
+                        normalizedQuery = TextNormalizer.normalize(query.value.trim()),
+                    )
                 }
 
                 DrawerAction.LaunchTopResult -> {
@@ -625,25 +647,10 @@ class DrawerViewModel
                 idx.matcher
                     .search(
                         trimmed,
-                        learned = learnedFor(l, normalized),
+                        learned = SearchLearning.scores(normalized, l.choices),
                         prior = { prior(l, it) },
                     ).distinct()
             return out.take(MAX_RESULTS).toImmutableList()
-        }
-
-        /**
-         * The query→choice prefix table: picks made after typing [q] or anything longer that starts
-         * with it ("maps" → Maps also counts for "ma"), so learning carries over to shorter queries.
-         */
-        private fun learnedFor(
-            l: Learning,
-            q: String,
-        ): Map<String, Int> {
-            val out = HashMap<String, Int>()
-            for ((typed, picks) in l.choices) {
-                if (typed.startsWith(q)) picks.forEach { (id, n) -> out.merge(id, n, Int::plus) }
-            }
-            return out
         }
 
         /** Apps break ties by how often they were opened; other kinds rank just below them. */
@@ -664,7 +671,11 @@ class DrawerViewModel
                 }
 
                 is SearchResult.ShortcutResult -> {
-                    launcher.launchShortcut(top.shortcut.key, LaunchSource.Search)
+                    launcher.launchShortcut(
+                        top.shortcut.key,
+                        LaunchSource.Search,
+                        normalizedQuery = TextNormalizer.normalize(query.value.trim()),
+                    )
                 }
 
                 is SearchResult.SettingResult -> {
@@ -723,10 +734,11 @@ class DrawerViewModel
         private fun launch(
             app: App,
             origin: LaunchOrigin?,
-        ) {
+            manual: Boolean = true,
+        ): Boolean {
             val normalized = TextNormalizer.normalize(query.value.trim())
             val source = if (normalized.isEmpty()) LaunchSource.Drawer else LaunchSource.Search
-            launcher.launch(app.key, source, origin, normalizedQuery = normalized.ifEmpty { null })
+            return launcher.launch(app.key, source, origin, normalizedQuery = normalized.takeIf { manual && it.isNotEmpty() })
         }
 
         private fun io(block: suspend () -> Unit) {

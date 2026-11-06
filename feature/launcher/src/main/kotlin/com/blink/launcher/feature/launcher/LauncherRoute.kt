@@ -332,7 +332,7 @@ fun LauncherRoute(
     val drawerFullyOpen = progress.value >= 0.999f
     LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen, drag.item) {
         if (drawerFullyOpen && resumed && drag.item == null && query.trim().length >= 2) {
-            delay(650)
+            delay(if (query.trim().length >= 3) AUTO_OPEN_DELAY_MS else SHORT_QUERY_DELAY_MS)
             if (drawerViewModel.tryAutoOpen(query)) close(animate = false)
         }
     }
@@ -613,3 +613,6 @@ private const val CORNER_RAMP = 6f
 private const val HOME_FADE = 1.6f
 private const val MAX_BLUR = 60f
 private const val BLUR_STEP = 6
+
+private const val AUTO_OPEN_DELAY_MS = 450L
+private const val SHORT_QUERY_DELAY_MS = 650L

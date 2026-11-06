@@ -94,10 +94,11 @@ class LaunchUseCase
             key: ShortcutKey,
             source: LaunchSource,
             origin: LaunchOrigin? = null,
+            normalizedQuery: String? = null,
         ): Boolean {
             val timeToLaunch = homeVisibleAt.takeIf { it > 0 }?.let { SystemClock.uptimeMillis() - it }
             val started = shortcuts.start(key, origin)
-            if (started) logLaunch(SlotTarget.shortcutId(key), source, timeToLaunch, null)
+            if (started) logLaunch(SlotTarget.shortcutId(key), source, timeToLaunch, normalizedQuery)
             return started
         }
 

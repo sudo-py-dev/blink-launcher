@@ -158,7 +158,7 @@
     <string name="search_setting_panel">חלונית מהירה, נפתחת מעל מסך הבית</string>
     <string name="chip_notifications">התראות</string>
     <string name="settings_auto_open">פתיחה בזמן הקלדה</string>
-    <string name="settings_auto_open_hint">לאחר הפסקה קצרה ושתי אותיות לפחות, היישום היחיד שתואם ייפתח. במצב למידה ייפתחו גם יישומים או כרטיסי אנשי קשר שנבחרו שוב ושוב עבור אותן אותיות. לא תתבצע שיחה אוטומטית.</string>
+    <string name="settings_auto_open_hint">לאחר הפסקה קצרה תיפתח אפליקציה שמתאימה בבירור. במצב למידה, תחיליות באורך שלוש אותיות ומעלה חולקות בחירות, והעדפה לאפליקציה נלמדת אחרי שתי בחירות עקביות. לכרטיסי אנשי קשר נדרשת ודאות גבוהה יותר; לא תתבצע שיחה אוטומטית.</string>
     <string name="option_off">כבוי</string>
     <string name="option_single_match">יישום יחיד</string>
     <string name="option_learned">למידה</string>

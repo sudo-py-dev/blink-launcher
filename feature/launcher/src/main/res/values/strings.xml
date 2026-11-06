@@ -156,7 +156,7 @@
     <string name="search_setting_panel">Quick panel, opens over home</string>
     <string name="chip_notifications">Notifications</string>
     <string name="settings_auto_open">Open while typing</string>
-    <string name="settings_auto_open_hint">After a short pause and at least two letters, open the only matching app. Learned mode also opens apps or contact cards repeatedly chosen for those letters. Contacts never call automatically.</string>
+    <string name="settings_auto_open_hint">After a short pause, open a clear app match. Learned mode shares choices between prefixes of three or more letters and learns an app preference after two consistent picks. Contact cards need stronger evidence; contacts never call automatically.</string>
     <string name="option_off">Off</string>
     <string name="option_single_match">One app</string>
     <string name="option_learned">Learned</string>
