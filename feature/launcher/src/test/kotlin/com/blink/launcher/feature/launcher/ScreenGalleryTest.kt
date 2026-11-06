@@ -333,6 +333,22 @@ class ScreenGalleryTest {
 
     @Test fun drawerScreens() {
         shot("07_drawer", wallpaper = true) { Drawer(drawerState()) }
+        shot("07b_drawer_grid", wallpaper = true) {
+            Drawer(
+                drawerState().copy(
+                    layout = com.blink.launcher.core.model.DrawerLayout.Grid,
+                    grid = com.blink.launcher.core.model.AppsGrid.G4x6,
+                ),
+            )
+        }
+        shot("07c_drawer_pages", wallpaper = true) {
+            Drawer(
+                drawerState().copy(
+                    layout = com.blink.launcher.core.model.DrawerLayout.Pages,
+                    grid = com.blink.launcher.core.model.AppsGrid.G4x5,
+                ),
+            )
+        }
         shot("08_drawer_work", wallpaper = true) { Drawer(drawerState(work = true)) }
         shot("09_search", wallpaper = true) { Drawer(drawerState("ma")) }
         shot("10_search_number", wallpaper = true) { Drawer(drawerState("0501234567")) }

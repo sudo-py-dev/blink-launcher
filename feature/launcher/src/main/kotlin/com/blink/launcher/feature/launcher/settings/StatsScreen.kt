@@ -55,20 +55,8 @@ fun StatsContent(
     onBack: () -> Unit,
 ) {
     val tokens = BlinkTheme.tokens
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())) {
-            Row(
-                Modifier.fillMaxWidth().padding(tokens.spaceS),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.settings_back),
-                    )
-                }
-                Text(stringResource(R.string.settings_stats), style = MaterialTheme.typography.titleLarge)
-            }
+    FullScreenPage(R.string.settings_stats, onBack) { padding ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             val s = stats
             if (s == null) {
                 CircularProgressIndicator(Modifier.padding(tokens.spaceXl).align(Alignment.CenterHorizontally))

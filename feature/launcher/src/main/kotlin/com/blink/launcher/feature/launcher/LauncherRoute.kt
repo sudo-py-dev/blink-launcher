@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.launch.LaunchOrigin
+import com.blink.launcher.core.model.HomeButtonAction
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.feature.launcher.arc.ArcGeometry
@@ -167,16 +169,19 @@ fun LauncherRoute(
     val pager =
         rememberPagerState(pageCount = { homeState.pageCount + if (editMode || drag.item != null) 1 else 0 })
 
-    fun requestKeyboard() {
+    fun requestKeyboard(force: Boolean = false) {
         // "Keyboard on open" off: swipe up shows the app list to browse; tap the search bar to type.
-        if (keyboardRequested || !homeState.settings.keyboardOnOpen) return
+        if (keyboardRequested || !(force || homeState.settings.keyboardOnOpen)) return
         keyboardRequested = true
         runCatching { focusRequester.requestFocus() }
         keyboard?.show()
     }
 
-    fun open(initialVelocity: Float = 0f) {
-        requestKeyboard()
+    fun open(
+        initialVelocity: Float = 0f,
+        keyboard: Boolean = false,
+    ) {
+        requestKeyboard(force = keyboard)
         scope.launch { progress.animateTo(1f, SheetSpring, initialVelocity) }
     }
 
@@ -229,9 +234,24 @@ fun LauncherRoute(
     LaunchedEffect(homeEvents) {
         homeEvents.collect {
             when {
-                editMode -> editMode = false
-                progress.targetValue > 0f -> close()
-                else -> open()
+                editMode -> {
+                    editMode = false
+                }
+
+                progress.targetValue > 0f -> {
+                    close()
+                }
+
+                // Settings → Home → Home button on home.
+                else -> {
+                    when (homeState.settings.homeButton) {
+                        HomeButtonAction.Drawer -> open()
+                        HomeButtonAction.Search -> open(keyboard = true)
+                        HomeButtonAction.FirstPage -> scope.launch { pager.animateScrollToPage(0) }
+                        HomeButtonAction.Notifications -> if (!homeViewModel.expandNotifications()) open()
+                        HomeButtonAction.Nothing -> Unit
+                    }
+                }
             }
         }
     }
@@ -405,8 +425,14 @@ fun LauncherRoute(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationY = (1f - progress.value) * size.height }
-                        .then(if (isOpen) Modifier else Modifier.clearAndSetSemantics { }),
+                        .graphicsLayer {
+                            val p = progress.value
+                            translationY = (1f - p) * size.height
+                            // Rounded while it slides, square once it fills the screen.
+                            val corner = SHEET_CORNER.toPx() * ((1f - p) * CORNER_RAMP).coerceIn(0f, 1f)
+                            shape = RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = 0f, bottomStart = 0f)
+                            clip = true
+                        }.then(if (isOpen) Modifier else Modifier.clearAndSetSemantics { }),
             )
             if (voiceOpen) {
                 VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = onOpenSettings)
@@ -462,5 +488,7 @@ private val SheetSpring =
     spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
 private val SHADE_THRESHOLD = 48.dp
 private const val SCRIM_ALPHA = 0.4f
+private val SHEET_CORNER = 32.dp
+private const val CORNER_RAMP = 6f
 private const val MAX_BLUR = 60f
 private const val BLUR_STEP = 6

@@ -19,9 +19,11 @@ import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
+import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.Contact
 import com.blink.launcher.core.model.ContactAction
+import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.model.MessengerHandle
@@ -115,6 +117,9 @@ data class DrawerUiState(
     val suggestions: ImmutableList<SlotTarget> = persistentListOf(),
     /** Contacts in search is on but Blink was never allowed to read contacts: offer it in results. */
     val contactsPermissionNeeded: Boolean = false,
+    /** Settings → Home → App drawer: list, grid, or left/right pages, and the grid size. */
+    val layout: DrawerLayout = DrawerLayout.List,
+    val grid: AppsGrid = AppsGrid.G4x6,
 )
 
 sealed interface DrawerAction {
@@ -241,6 +246,8 @@ private data class Side(
     val contacts: List<Contact>,
     val suggestions: List<SlotTarget>,
     val contactsPermissionNeeded: Boolean,
+    val layout: DrawerLayout = DrawerLayout.List,
+    val grid: AppsGrid = AppsGrid.G4x6,
 )
 
 /**
@@ -329,8 +336,9 @@ class DrawerViewModel
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val side =
-            combine(extras, contactResults, arcSlots.slots, contactsPrompt) { x, c, s, prompt -> Side(x, c, s.items, prompt) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
+            combine(extras, contactResults, arcSlots.slots, contactsPrompt, settings.settings) { x, c, s, prompt, st ->
+                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid)
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
             combine(query, index, sections, learning, side) { q, idx, (personal, work, private), l, sd ->
@@ -354,6 +362,8 @@ class DrawerViewModel
                             ?: persistentListOf(),
                     suggestions = sd.suggestions.toImmutableList(),
                     contactsPermissionNeeded = sd.contactsPermissionNeeded,
+                    layout = sd.layout,
+                    grid = sd.grid,
                     sections = personal,
                     workSections = work,
                     work = workProfile?.let { WorkProfileUi(it.userSerial, it.paused) },

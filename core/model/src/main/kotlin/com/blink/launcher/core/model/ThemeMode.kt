@@ -25,3 +25,44 @@ enum class ArcHold(
     Normal(200),
     Relaxed(320),
 }
+
+/** How the app drawer lays out apps. */
+enum class DrawerLayout {
+    /** A–Z list with letter headers and a fast-scroll rail. */
+    List,
+
+    /** A–Z icon grid that scrolls up and down, with letter headers. */
+    Grid,
+
+    /** Icon pages that swipe left and right, like Samsung's One UI. */
+    Pages,
+}
+
+/** Icon grid size for [DrawerLayout.Grid] (columns only) and [DrawerLayout.Pages]. */
+enum class AppsGrid(
+    val columns: Int,
+    val rows: Int,
+) {
+    G4x5(4, 5),
+    G4x6(4, 6),
+    G5x5(5, 5),
+    G5x6(5, 6),
+}
+
+/** What pressing Home does when you are already on the home screen. */
+enum class HomeButtonAction {
+    /** Open the app drawer (search keyboard follows the "Search on swipe up" setting). */
+    Drawer,
+
+    /** Open the drawer with the search keyboard up. */
+    Search,
+
+    /** Go back to the first home page. */
+    FirstPage,
+
+    /** Pull down the notification shade. */
+    Notifications,
+
+    /** Do nothing. */
+    Nothing,
+}

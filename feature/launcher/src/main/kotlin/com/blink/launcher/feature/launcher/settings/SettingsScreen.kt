@@ -29,6 +29,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bolt
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -49,6 +51,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
@@ -65,11 +68,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -77,6 +82,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -89,8 +95,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -107,9 +115,12 @@ import com.blink.launcher.core.data.crash.CrashLog
 import com.blink.launcher.core.data.iconpack.IconPack
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.ArcHold
 import com.blink.launcher.core.model.AutoOpen
+import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.GridPreset
+import com.blink.launcher.core.model.HomeButtonAction
 import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
@@ -397,6 +408,43 @@ internal fun SettingsContent(
             ClickRow(Icons.Rounded.Widgets, R.string.settings_edit_home, R.string.settings_edit_home_hint) {
                 onEvent(SettingsEvent.EditHome)
             }
+            RadioChoiceRow(
+                R.string.settings_home_button,
+                Icons.Rounded.RadioButtonChecked,
+                HomeButtonAction.entries,
+                settings.homeButton,
+                label = { stringResource(it.labelRes()) },
+                onSelect = { value -> onUpdate { it.copy(homeButton = value) } },
+            )
+        }
+
+        Group(R.string.settings_group_drawer, visible = shown == SettingsCategory.Home) {
+            Choice(
+                R.string.settings_drawer_layout,
+                DrawerLayout.entries,
+                settings.drawerLayout,
+                label = {
+                    stringResource(
+                        when (it) {
+                            DrawerLayout.List -> R.string.layout_list
+                            DrawerLayout.Grid -> R.string.layout_grid
+                            DrawerLayout.Pages -> R.string.layout_pages
+                        },
+                    )
+                },
+                icon = Icons.Rounded.Apps,
+                onSelect = { value -> onUpdate { it.copy(drawerLayout = value) } },
+            )
+            if (settings.drawerLayout != DrawerLayout.List) {
+                Choice(
+                    R.string.settings_apps_grid,
+                    AppsGrid.entries,
+                    settings.appsGrid,
+                    label = { "${it.columns}×${it.rows}" },
+                    icon = Icons.Rounded.GridOn,
+                    onSelect = { value -> onUpdate { it.copy(appsGrid = value) } },
+                )
+            }
         }
 
         Group(R.string.settings_group_search, visible = shown == SettingsCategory.Search) {
@@ -623,6 +671,55 @@ internal fun LearnedSheet(
             }
         }
     }
+}
+
+private fun HomeButtonAction.labelRes(): Int =
+    when (this) {
+        HomeButtonAction.Drawer -> R.string.home_button_drawer
+        HomeButtonAction.Search -> R.string.home_button_search
+        HomeButtonAction.FirstPage -> R.string.home_button_first_page
+        HomeButtonAction.Notifications -> R.string.home_button_notifications
+        HomeButtonAction.Nothing -> R.string.home_button_nothing
+    }
+
+/** A setting with more choices than fit in a row: shows the current one, opens a radio list. */
+@Composable
+private fun <T> RadioChoiceRow(
+    title: Int,
+    icon: ImageVector,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    ClickRow(icon, title, null, value = label(selected)) { open = true }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(title)) },
+        text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .selectable(selected = option == selected, role = Role.RadioButton) {
+                                onSelect(option)
+                                open = false
+                            }.padding(vertical = BlinkTheme.tokens.spaceS),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Spacer(Modifier.width(BlinkTheme.tokens.spaceM))
+                        Text(label(option), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
 }
 
 internal fun IconLook.labelRes(): Int =
@@ -932,40 +1029,64 @@ internal fun SettingsLayout(
     onBack: () -> Unit,
     content: @Composable (SettingsCategory) -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(BlinkTheme.tokens.spaceS), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.settings_back))
-                }
-                Column {
-                    Text(stringResource(R.string.edit_settings), style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        stringResource(R.string.settings_saved_automatically),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            // Fade through between tabs; each tab gets its own scroll position.
-            AnimatedContent(
-                targetState = category,
-                transitionSpec = { BlinkMotion.fadeThrough() },
-                modifier = Modifier.weight(1f),
-                label = "settings-tab",
-            ) { shown ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(shown) }
-            }
-            NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
-                SettingsCategory.entries.forEach { item ->
-                    NavigationBarItem(
-                        selected = item == category,
-                        onClick = { onCategory(item) },
-                        icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(stringResource(item.label)) },
-                    )
-                }
+    FullScreenPage(R.string.edit_settings, onBack, bottomBar = {
+        NavigationBar {
+            SettingsCategory.entries.forEach { item ->
+                NavigationBarItem(
+                    selected = item == category,
+                    onClick = { onCategory(item) },
+                    icon = { Icon(item.icon, contentDescription = null) },
+                    label = { Text(stringResource(item.label)) },
+                )
             }
         }
+    }) { padding ->
+        // Fade through between tabs; each tab gets its own scroll position.
+        AnimatedContent(
+            targetState = category,
+            transitionSpec = { BlinkMotion.fadeThrough() },
+            modifier = Modifier.fillMaxSize(),
+            label = "settings-tab",
+        ) { shown ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) { content(shown) }
+        }
     }
+}
+
+/**
+ * Google's own settings layout, edge to edge: a large title that collapses into a slim bar as
+ * the page scrolls, so content gets the whole screen; the page colour runs behind the status bar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FullScreenPage(
+    title: Int,
+    onBack: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val background = MaterialTheme.colorScheme.surfaceContainerLow
+    Scaffold(
+        modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+        containerColor = background,
+        topBar = {
+            LargeTopAppBar(
+                title = { Text(stringResource(title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.settings_back))
+                    }
+                },
+                scrollBehavior = scroll,
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+            )
+        },
+        bottomBar = bottomBar,
+        content = content,
+    )
 }

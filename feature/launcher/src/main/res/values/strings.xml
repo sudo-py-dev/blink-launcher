@@ -195,7 +195,6 @@
     <string name="voice_speech_failed">Speech recognition could not finish. Try again or type the command.</string>
     <string name="voice_speech_settings">Speech settings</string>
     <string name="voice_action_failed">This action could not open. The app or system page may be unavailable.</string>
-    <string name="settings_saved_automatically">Changes save automatically</string>
     <string name="settings_voice_hint">Open apps, call people, and reach settings with voice commands</string>
     <string name="voice_device_mode">Device speech</string>
     <string name="voice_device_mode_hint">More languages through the phone speech provider. Audio may be processed online.</string>
@@ -235,4 +234,16 @@
     <string name="arc_home_options">Release for widgets &amp; wallpaper</string>
     <string name="settings_edit_home">Edit home screen</string>
     <string name="settings_edit_home_hint">Widgets, wallpaper and pages. On home: hold still, or pinch in</string>
+    <string name="settings_group_drawer">App drawer</string>
+    <string name="settings_drawer_layout">Layout</string>
+    <string name="layout_list">List</string>
+    <string name="layout_grid">Grid</string>
+    <string name="layout_pages">Pages ⇆</string>
+    <string name="settings_apps_grid">Grid size</string>
+    <string name="settings_home_button">Home button on home</string>
+    <string name="home_button_drawer">Open app drawer</string>
+    <string name="home_button_search">Open search with keyboard</string>
+    <string name="home_button_first_page">Go to first home page</string>
+    <string name="home_button_notifications">Show notifications</string>
+    <string name="home_button_nothing">Do nothing</string>
 </resources>

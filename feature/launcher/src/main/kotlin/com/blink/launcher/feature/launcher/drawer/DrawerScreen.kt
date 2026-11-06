@@ -30,8 +30,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -129,6 +136,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -147,7 +155,9 @@ import com.blink.launcher.core.model.AlphabetRail
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
+import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.Contact
+import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.RailEntry
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
@@ -187,13 +197,15 @@ fun DrawerScreen(
     var renaming by remember { mutableStateOf<App?>(null) }
     val menu = AppMenuHandler(state, onAction, shortcutsFor) { renaming = it }
     Surface(
-        modifier = modifier.statusBarsPadding().padding(top = BlinkTheme.tokens.spaceS),
+        // Full screen: the sheet's colour runs behind the status bar; only its content is inset.
+        modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SHEET_ALPHA),
         // A translucent color has no matching "on" color, so text would default to black in dark mode.
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+        // Corners come from the caller's draw layer, so they can flatten as the sheet opens.
+        shape = RectangleShape,
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth()) {
                 DragHandle()
                 if (onOpenSettings != null) {
@@ -817,7 +829,7 @@ private fun AllApps(
         }
         when (tab) {
             DrawerTab.Personal -> {
-                SectionList(state.sections, menu)
+                AppsBody(state.sections, menu)
             }
 
             DrawerTab.Work -> {
@@ -832,7 +844,7 @@ private fun AllApps(
                         R.string.drawer_work_resume,
                     ) { onAction(DrawerAction.SetWorkPaused(false)) }
                 } else {
-                    SectionList(state.workSections, menu)
+                    AppsBody(state.workSections, menu)
                 }
             }
 
@@ -847,7 +859,7 @@ private fun AllApps(
                         onAction(DrawerAction.SetPrivateLocked(false))
                     }
                 } else {
-                    SectionList(state.privateSections, menu)
+                    AppsBody(state.privateSections, menu)
                 }
             }
         }
@@ -885,42 +897,152 @@ private fun Paused(
     }
 }
 
+/** Settings → Home → App drawer decides the layout: list, grid, or left/right pages. */
+@Composable
+private fun AppsBody(
+    sections: ImmutableList<DrawerSection>,
+    menu: AppMenuHandler,
+) {
+    when (menu.state.layout) {
+        DrawerLayout.List -> SectionList(sections, menu)
+        DrawerLayout.Grid -> SectionGrid(sections, menu, menu.state.grid.columns)
+        DrawerLayout.Pages -> AppPages(sections, menu, menu.state.grid)
+    }
+}
+
+/** Index of each section's header in a list that puts a header before each section's apps. */
+private fun headerPositions(sections: List<DrawerSection>): List<Int> {
+    var position = 0
+    return sections.map { section -> position.also { position += section.apps.size + 1 } }
+}
+
 @Composable
 private fun SectionList(
     sections: ImmutableList<DrawerSection>,
     menu: AppMenuHandler,
 ) {
     val listState = rememberLazyListState()
-    val headerPositions =
-        remember(sections) {
-            var position = 0
-            sections.map { section -> position.also { position += section.apps.size + 1 } }
+    val positions = remember(sections) { headerPositions(sections) }
+    WithFastScroll(sections, onJump = { listState.scrollToItem(positions[it]) }) { modifier ->
+        LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(bottom = BlinkTheme.tokens.spaceS)) {
+            sections.forEach { section ->
+                item(key = "header-${section.index}", contentType = "header") { SectionHeader(section) }
+                items(section.apps, key = { it.key.flatten() }, contentType = { "app" }) { app -> AppRow(app, menu) }
+            }
         }
+    }
+}
+
+/** Icons in rows of [columns], letter headers across the full width, the same fast-scroll rail. */
+@Composable
+private fun SectionGrid(
+    sections: ImmutableList<DrawerSection>,
+    menu: AppMenuHandler,
+    columns: Int,
+) {
+    val gridState = rememberLazyGridState()
+    val positions = remember(sections) { headerPositions(sections) }
+    WithFastScroll(sections, onJump = { gridState.scrollToItem(positions[it]) }) { modifier ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            state = gridState,
+            modifier = modifier.padding(horizontal = BlinkTheme.tokens.spaceXs),
+            contentPadding = PaddingValues(bottom = BlinkTheme.tokens.spaceS),
+        ) {
+            sections.forEach { section ->
+                item(key = "header-${section.index}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                    SectionHeader(section)
+                }
+                items(section.apps, key = { it.key.flatten() }, contentType = { "app" }) { app -> AppGridTile(app, menu) }
+            }
+        }
+    }
+}
+
+/**
+ * Samsung-style pages: A–Z icons in a fixed [grid], swiped left and right (mirrored in RTL), with
+ * page dots. No letters or rail: you browse by page.
+ */
+@Composable
+private fun AppPages(
+    sections: ImmutableList<DrawerSection>,
+    menu: AppMenuHandler,
+    grid: AppsGrid,
+) {
+    val pages = remember(sections, grid) { sections.flatMap { it.apps }.chunked(grid.columns * grid.rows) }
+    if (pages.isEmpty()) return
+    val pager = rememberPagerState { pages.size }
+    Column(Modifier.fillMaxSize()) {
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
+            Column(Modifier.fillMaxSize().padding(horizontal = BlinkTheme.tokens.spaceS)) {
+                pages[page].chunked(grid.columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        row.forEach { app -> key(app.key) { AppGridTile(app, menu, Modifier.weight(1f)) } }
+                        repeat(grid.columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                // Keep rows the same height on a short last page.
+                repeat(grid.rows - (pages[page].size + grid.columns - 1) / grid.columns) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (pages.size > 1) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceS),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                repeat(pages.size) { i ->
+                    val current = i == pager.currentPage
+                    Box(
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(if (current) 8.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (current) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                        alpha = DIMMED,
+                                    )
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(section: DrawerSection) {
+    Text(
+        text = section.index.letter,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = BlinkTheme.tokens.spaceL, top = BlinkTheme.tokens.spaceM, bottom = BlinkTheme.tokens.spaceXs),
+    )
+}
+
+/** A list or grid with the A–Z rail at its end edge and the big letter bubble while scrubbing. */
+@Composable
+private fun WithFastScroll(
+    sections: ImmutableList<DrawerSection>,
+    onJump: suspend (Int) -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
     val rail = remember(sections) { AlphabetRail.build(sections.map { it.index }) }
     var bubble by remember { mutableStateOf<String?>(null) }
     var bubbleY by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
-            LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                sections.forEach { section ->
-                    item(key = "header-${section.index}", contentType = "header") {
-                        Text(
-                            text = section.index.letter,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = BlinkTheme.tokens.spaceL, top = BlinkTheme.tokens.spaceM),
-                        )
-                    }
-                    items(section.apps, key = { it.key.flatten() }, contentType = { "app" }) { app -> AppRow(app, menu) }
-                }
-            }
+            content(Modifier.weight(1f).fillMaxHeight())
             FastScrollRail(
                 entries = rail,
                 onSelect = { entry, y ->
                     bubble = entry.letter
                     bubbleY = y
-                    scope.launch { listState.scrollToItem(headerPositions[entry.section]) }
+                    scope.launch { onJump(entry.section) }
                 },
                 onRelease = { bubble = null },
             )
@@ -1037,24 +1159,6 @@ private fun AppRow(
     val tracker = rememberLaunchOriginTracker()
     val haptics = rememberBlinkHaptics()
     var menuOpen by remember { mutableStateOf(false) }
-    val state = menu.state
-    val onAction = menu.onAction
-    val inDock = app.key in state.dockKeys
-    val never = app.key.flatten() in state.neverSuggest
-
-    fun item(
-        label: Int,
-        icon: ImageVector,
-        action: () -> Unit,
-    ): @Composable () -> Unit =
-        {
-            DropdownMenuItem(text = {
-                Text(stringResource(label))
-            }, leadingIcon = { Icon(icon, contentDescription = null) }, onClick = {
-                menuOpen = false
-                action()
-            })
-        }
     Box {
         Row(
             modifier =
@@ -1063,7 +1167,7 @@ private fun AppRow(
                     .padding(horizontal = tokens.spaceS)
                     .clip(MaterialTheme.shapes.medium)
                     .combinedClickable(
-                        onClick = { onAction(DrawerAction.Launch(app, tracker.origin())) },
+                        onClick = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen = true
@@ -1080,36 +1184,94 @@ private fun AppRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            AppShortcutItems(app.key, menu.shortcutsFor) { s ->
-                menuOpen = false
-                onAction(DrawerAction.LaunchShortcut(s, tracker.origin()))
-            }
-            item(R.string.menu_add_to_home, Icons.AutoMirrored.Rounded.AddToHomeScreen) { onAction(DrawerAction.AddToHome(app)) }()
-            when {
-                inDock -> {
-                    item(R.string.menu_remove_from_dock, Icons.Rounded.RemoveCircleOutline) {
-                        onAction(DrawerAction.RemoveFromDock(app))
-                    }()
-                }
+        AppMenu(app, menu, menuOpen, { menuOpen = false }, tracker::origin)
+    }
+}
 
-                !state.dockFull -> {
-                    item(
-                        R.string.menu_add_to_dock,
-                        Icons.Rounded.Dock,
-                    ) { onAction(DrawerAction.AddToDock(app)) }()
-                }
-            }
-            item(R.string.menu_rename, Icons.Rounded.Edit) { menu.onRename(app) }()
-            item(R.string.menu_hide, Icons.Rounded.VisibilityOff) { onAction(DrawerAction.Hide(app)) }()
-            item(
-                if (never) R.string.menu_allow_suggest else R.string.menu_never_suggest,
-                if (never) Icons.Rounded.AutoAwesome else Icons.Rounded.Block,
-            ) {
-                onAction(DrawerAction.SetNeverSuggest(app, !never))
-            }()
-            item(R.string.menu_app_info, Icons.Rounded.Info) { onAction(DrawerAction.AppInfo(app, tracker.origin())) }()
+/** Icon over its name, for the grid and pages layouts; same tap and long-press menu as a row. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AppGridTile(
+    app: App,
+    menu: AppMenuHandler,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = BlinkTheme.tokens
+    val tracker = rememberLaunchOriginTracker()
+    val haptics = rememberBlinkHaptics()
+    var menuOpen by remember { mutableStateOf(false) }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .combinedClickable(
+                    onClick = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    },
+                ).padding(vertical = tokens.spaceS),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AppIcon(app.key, tokens.iconM, Modifier.trackLaunchOrigin(tracker))
+            Text(
+                app.label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
+            )
         }
+        AppMenu(app, menu, menuOpen, { menuOpen = false }, tracker::origin)
+    }
+}
+
+/** The app's long-press menu: its shortcuts, then home, dock, rename, hide, suggestions, info. */
+@Composable
+private fun AppMenu(
+    app: App,
+    menu: AppMenuHandler,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    origin: () -> com.blink.launcher.core.data.launch.LaunchOrigin?,
+) {
+    val state = menu.state
+    val onAction = menu.onAction
+    val inDock = app.key in state.dockKeys
+    val never = app.key.flatten() in state.neverSuggest
+
+    @Composable
+    fun item(
+        label: Int,
+        icon: ImageVector,
+        action: () -> Unit,
+    ) = DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        onClick = {
+            onDismiss()
+            action()
+        },
+    )
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        AppShortcutItems(app.key, menu.shortcutsFor) { s ->
+            onDismiss()
+            onAction(DrawerAction.LaunchShortcut(s, origin()))
+        }
+        item(R.string.menu_add_to_home, Icons.AutoMirrored.Rounded.AddToHomeScreen) { onAction(DrawerAction.AddToHome(app)) }
+        when {
+            inDock -> item(R.string.menu_remove_from_dock, Icons.Rounded.RemoveCircleOutline) { onAction(DrawerAction.RemoveFromDock(app)) }
+            !state.dockFull -> item(R.string.menu_add_to_dock, Icons.Rounded.Dock) { onAction(DrawerAction.AddToDock(app)) }
+        }
+        item(R.string.menu_rename, Icons.Rounded.Edit) { menu.onRename(app) }
+        item(R.string.menu_hide, Icons.Rounded.VisibilityOff) { onAction(DrawerAction.Hide(app)) }
+        item(
+            if (never) R.string.menu_allow_suggest else R.string.menu_never_suggest,
+            if (never) Icons.Rounded.AutoAwesome else Icons.Rounded.Block,
+        ) { onAction(DrawerAction.SetNeverSuggest(app, !never)) }
+        item(R.string.menu_app_info, Icons.Rounded.Info) { onAction(DrawerAction.AppInfo(app, origin())) }
     }
 }
 
@@ -1155,7 +1317,6 @@ private fun RenameDialog(
 }
 
 private const val SHEET_ALPHA = 0.97f
-private val SHEET_CORNER = 32.dp
 private val TILE_WIDTH = 76.dp
 private const val MAX_APP_TILES = 8
 private val RAIL_WIDTH = 24.dp

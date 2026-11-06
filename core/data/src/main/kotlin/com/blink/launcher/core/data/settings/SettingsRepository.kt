@@ -1,9 +1,12 @@
 package com.blink.launcher.core.data.settings
 
 import androidx.datastore.core.DataStore
+import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.ArcHold
 import com.blink.launcher.core.model.AutoOpen
+import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.GridPreset
+import com.blink.launcher.core.model.HomeButtonAction
 import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
@@ -39,6 +42,9 @@ data class BlinkSettings(
     val keyboardOnOpen: Boolean = true,
     val arcHold: ArcHold = ArcHold.Quick,
     val haptics: Boolean = true,
+    val drawerLayout: DrawerLayout = DrawerLayout.List,
+    val appsGrid: AppsGrid = AppsGrid.G4x6,
+    val homeButton: HomeButtonAction = HomeButtonAction.Drawer,
 ) {
     /** The built-in style in effect, counting the old themed-icons switch. */
     val iconStyle: IconLook get() = if (iconLook == IconLook.Original && themedIcons) IconLook.Themed else iconLook

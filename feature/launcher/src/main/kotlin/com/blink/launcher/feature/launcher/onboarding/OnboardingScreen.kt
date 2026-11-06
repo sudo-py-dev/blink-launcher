@@ -8,16 +8,20 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
@@ -108,96 +112,104 @@ fun OnboardingContent(
     val tokens = BlinkTheme.tokens
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(tokens.spaceXl),
-            verticalArrangement = Arrangement.Bottom,
-        ) {
-            // Steps slide along one axis: forward to the next step, back to the previous one.
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = { sharedAxisByDepth(rtl) { it } },
-                label = "onboarding-step",
-            ) { shown ->
-                Column {
-                    Box(
-                        Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            when (shown) {
-                                0 -> Icons.Rounded.Home
-                                1 -> Icons.Rounded.Insights
-                                else -> Icons.Rounded.GridView
-                            },
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    Spacer(Modifier.height(tokens.spaceL))
-                    Text(
-                        stringResource(R.string.onboarding_step, shown + 1, STEPS),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.height(tokens.spaceS))
-                    when (shown) {
-                        0 -> {
-                            Title(R.string.onboarding_home_title)
-                            Body(R.string.onboarding_home_body)
-                            Spacer(Modifier.height(tokens.spaceXl))
-                            if (isDefault) {
-                                Body(R.string.onboarding_home_done)
-                            } else {
-                                Button(onClick = onSetDefault, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(R.string.home_default_action))
-                                }
-                            }
-                        }
-
-                        1 -> {
-                            Title(R.string.onboarding_usage_title)
-                            Body(R.string.onboarding_usage_body)
-                            Spacer(Modifier.height(tokens.spaceXl))
-                            if (usageOn) {
-                                Body(R.string.onboarding_usage_done)
-                            } else {
-                                OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(R.string.onboarding_usage_action))
-                                }
-                            }
-                        }
-
-                        else -> {
-                            Title(R.string.onboarding_layout_title)
-                            Body(R.string.onboarding_layout_body)
-                            Choice(
-                                R.string.settings_grid,
-                                GridPreset.entries,
-                                preset,
-                                label = { stringResource(it.labelRes()) },
-                                onSelect = onPreset,
+        // Edge to edge and scrollable on small screens, content still at the bottom for one-hand reach.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .safeDrawingPadding()
+                    .padding(tokens.spaceXl),
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                // Steps slide along one axis: forward to the next step, back to the previous one.
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = { sharedAxisByDepth(rtl) { it } },
+                    label = "onboarding-step",
+                ) { shown ->
+                    Column {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                when (shown) {
+                                    0 -> Icons.Rounded.Home
+                                    1 -> Icons.Rounded.Insights
+                                    else -> Icons.Rounded.GridView
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
-                            Spacer(Modifier.height(tokens.spaceL))
-                            Body(R.string.onboarding_arc_hint)
-                            Spacer(Modifier.height(tokens.spaceM))
-                            PracticeArea(practice) { }
+                        }
+                        Spacer(Modifier.height(tokens.spaceL))
+                        Text(
+                            stringResource(R.string.onboarding_step, shown + 1, STEPS),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(tokens.spaceS))
+                        when (shown) {
+                            0 -> {
+                                Title(R.string.onboarding_home_title)
+                                Body(R.string.onboarding_home_body)
+                                Spacer(Modifier.height(tokens.spaceXl))
+                                if (isDefault) {
+                                    Body(R.string.onboarding_home_done)
+                                } else {
+                                    Button(onClick = onSetDefault, modifier = Modifier.fillMaxWidth()) {
+                                        Text(stringResource(R.string.home_default_action))
+                                    }
+                                }
+                            }
+
+                            1 -> {
+                                Title(R.string.onboarding_usage_title)
+                                Body(R.string.onboarding_usage_body)
+                                Spacer(Modifier.height(tokens.spaceXl))
+                                if (usageOn) {
+                                    Body(R.string.onboarding_usage_done)
+                                } else {
+                                    OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth()) {
+                                        Text(stringResource(R.string.onboarding_usage_action))
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                Title(R.string.onboarding_layout_title)
+                                Body(R.string.onboarding_layout_body)
+                                Choice(
+                                    R.string.settings_grid,
+                                    GridPreset.entries,
+                                    preset,
+                                    label = { stringResource(it.labelRes()) },
+                                    onSelect = onPreset,
+                                )
+                                Spacer(Modifier.height(tokens.spaceL))
+                                Body(R.string.onboarding_arc_hint)
+                                Spacer(Modifier.height(tokens.spaceM))
+                                PracticeArea(practice) { }
+                            }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(tokens.spaceXl))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Google setup style: no Back on the first step, primary action at the end.
-                if (step > 0) TextButton(onClick = { onStep(step - 1) }) { Text(stringResource(R.string.onboarding_back)) }
-                Spacer(Modifier.weight(1f))
-                val next = { if (step < STEPS - 1) onStep(step + 1) else onFinish() }
-                // While the step's own button is still waiting, it stays the only filled one: "Skip" is secondary.
-                val pending = (step == 0 && !isDefault) || (step == 1 && !usageOn)
-                if (pending) {
-                    TextButton(onClick = next) { Text(stringResource(R.string.onboarding_skip)) }
-                } else {
-                    Button(onClick = next) {
-                        Text(stringResource(if (step < STEPS - 1) R.string.onboarding_next else R.string.onboarding_start))
+                Spacer(Modifier.height(tokens.spaceXl))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // Google setup style: no Back on the first step, primary action at the end.
+                    if (step > 0) TextButton(onClick = { onStep(step - 1) }) { Text(stringResource(R.string.onboarding_back)) }
+                    Spacer(Modifier.weight(1f))
+                    val next = { if (step < STEPS - 1) onStep(step + 1) else onFinish() }
+                    // While the step's own button is still waiting, it stays the only filled one: "Skip" is secondary.
+                    val pending = (step == 0 && !isDefault) || (step == 1 && !usageOn)
+                    if (pending) {
+                        TextButton(onClick = next) { Text(stringResource(R.string.onboarding_skip)) }
+                    } else {
+                        Button(onClick = next) {
+                            Text(stringResource(if (step < STEPS - 1) R.string.onboarding_next else R.string.onboarding_start))
+                        }
                     }
                 }
             }

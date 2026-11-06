@@ -197,7 +197,6 @@
     <string name="voice_speech_failed">זיהוי הדיבור לא הושלם. נסה שוב או הקלד פקודה.</string>
     <string name="voice_speech_settings">הגדרות דיבור</string>
     <string name="voice_action_failed">לא ניתן לפתוח את הפעולה. ייתכן שהיישום או דף המערכת אינם זמינים.</string>
-    <string name="settings_saved_automatically">השינויים נשמרים אוטומטית</string>
     <string name="settings_voice_hint">פתיחת יישומים, חיוג וגישה להגדרות באמצעות פקודות קוליות</string>
     <string name="voice_device_mode">דיבור במכשיר</string>
     <string name="voice_device_mode_hint">שפות נוספות באמצעות ספק הדיבור של הטלפון. ייתכן שהשמע יעובד באינטרנט.</string>
@@ -238,4 +237,16 @@
     <string name="arc_home_options">שחרור לווידג׳טים ולטפט</string>
     <string name="settings_edit_home">עריכת מסך הבית</string>
     <string name="settings_edit_home_hint">ווידג׳טים, טפט ועמודים. במסך הבית: החזקה ללא תזוזה, או צביטה פנימה</string>
+    <string name="settings_group_drawer">מגירת האפליקציות</string>
+    <string name="settings_drawer_layout">פריסה</string>
+    <string name="layout_list">רשימה</string>
+    <string name="layout_grid">רשת</string>
+    <string name="layout_pages">עמודים ⇆</string>
+    <string name="settings_apps_grid">גודל הרשת</string>
+    <string name="settings_home_button">כפתור הבית במסך הבית</string>
+    <string name="home_button_drawer">פתיחת מגירת האפליקציות</string>
+    <string name="home_button_search">פתיחת חיפוש עם מקלדת</string>
+    <string name="home_button_first_page">מעבר לעמוד הבית הראשון</string>
+    <string name="home_button_notifications">הצגת התראות</string>
+    <string name="home_button_nothing">ללא פעולה</string>
 </resources>
