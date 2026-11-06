@@ -376,7 +376,11 @@ fun LauncherRoute(
                 },
                 modifier =
                     Modifier
-                        .draggable(
+                        .graphicsLayer {
+                            // Home fades out as the drawer rises, so only the wallpaper shows through
+                            // the see-through sheet (no search button or dots under its page dots).
+                            alpha = if (drag.fromDrawer) 1f else (1f - progress.value * HOME_FADE).coerceIn(0f, 1f)
+                        }.draggable(
                             state = sheetDrag,
                             orientation = Orientation.Vertical,
                             enabled = !editMode && drag.item == null,
@@ -545,5 +549,8 @@ private val SHADE_THRESHOLD = 48.dp
 private const val SCRIM_ALPHA = 0.4f
 private val SHEET_CORNER = 32.dp
 private const val CORNER_RAMP = 6f
+
+/** Home is gone by the time the drawer is ~60% open. */
+private const val HOME_FADE = 1.6f
 private const val MAX_BLUR = 60f
 private const val BLUR_STEP = 6

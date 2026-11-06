@@ -53,6 +53,18 @@ data class DropPlan(
     val folderTarget: Long? = null,
 )
 
+/**
+ * A dropped item flying from under the finger to where it lands. [from] and [to] are tile
+ * top-lefts in root coordinates; [vanish] shrinks and fades it instead (removed, or into a folder).
+ */
+data class Landing(
+    val item: HomeItem,
+    val from: Offset,
+    val to: Offset,
+    val size: IntSize,
+    val vanish: Boolean = false,
+)
+
 /** The item being dragged on home, in root coordinates. */
 @Stable
 class DragState {
@@ -73,6 +85,9 @@ class DragState {
 
     /** Live preview of the drop; the workspace animates icons out of the way to match it. */
     var plan by mutableStateOf<DropPlan?>(null)
+
+    /** The drop animation in flight; the shadow draws it after the drag itself has ended. */
+    var landing by mutableStateOf<Landing?>(null)
 
     /** The plan just dropped: icons hold their new places until the saved layout arrives. */
     var settling by mutableStateOf<DropPlan?>(null)

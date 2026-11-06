@@ -1,17 +1,13 @@
 package com.blink.launcher.feature.launcher.home
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.unit.IntSize
+import com.blink.launcher.feature.launcher.common.BlinkMotion
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.unit.Dp
-import com.blink.launcher.core.model.Cell
-import com.blink.launcher.core.model.GridOccupancy
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.abs
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -48,7 +44,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,12 +69,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppShortcut
+import com.blink.launcher.core.model.Cell
+import com.blink.launcher.core.model.GridOccupancy
 import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
@@ -87,6 +88,11 @@ import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -211,24 +217,53 @@ fun Workspace(
         if (drag.settling === settling) drag.settling = null
     }
 
+    /** Root top-left of [cell] on the visible page, mirrored in RTL. */
+    fun cellTopLeft(cell: Cell): Offset? {
+        val m = metrics ?: return null
+        val col = if (rtl) preset.columns - cell.spanX - cell.x else cell.x
+        return m.origin + Offset(col * m.cellWidth, cell.y * m.cellHeight)
+    }
+
     fun drop() {
         val item = drag.item ?: return
         val pointer = drag.pointer
+        val from = pointer - drag.grab
+        val size = drag.tileSize
+
+        fun land(
+            to: Offset?,
+            vanish: Boolean = false,
+        ) {
+            drag.landing = Landing(item, from, to ?: from, size, vanish = vanish || to == null)
+        }
         if (metrics != null && pointer.y < removeZoneBottom()) {
             drag.clear()
+            land(null, vanish = true)
             callbacks.onAction(HomeAction.Remove(item.id))
             return
         }
         val plan = planFor(pointer)
         drag.clear()
-        if (plan == null) return
-        if (plan.folderTarget != null) {
-            callbacks.onAction(HomeAction.DropOnto(item.id, plan.folderTarget, folderTitle))
-            return
+        when {
+            // No room: it flies back home.
+            plan == null -> {
+                land(if (item.cell.page == pager.currentPage) cellTopLeft(item.cell) else null)
+            }
+
+            // Into the folder (or the new one): it shrinks into the icon it was dropped on.
+            plan.folderTarget != null -> {
+                val target = state.items.firstOrNull { it.id == plan.folderTarget }
+                land(target?.let { cellTopLeft(it.cell) }, vanish = true)
+                callbacks.onAction(HomeAction.DropOnto(item.id, plan.folderTarget, folderTitle))
+            }
+
+            else -> {
+                land(cellTopLeft(plan.cell))
+                if (plan.cell == item.cell && plan.displaced.isEmpty()) return
+                drag.settling = plan
+                callbacks.onAction(HomeAction.Move(item.id, plan.cell.page, plan.cell.x, plan.cell.y))
+            }
         }
-        if (plan.cell == item.cell && plan.displaced.isEmpty()) return
-        drag.settling = plan
-        callbacks.onAction(HomeAction.Move(item.id, plan.cell.page, plan.cell.x, plan.cell.y))
     }
 
     // Pages zoom out into edit mode and back with a spring, never a jump.
@@ -291,7 +326,7 @@ fun Workspace(
                             .size(cellW * item.cell.spanX, cellH * item.cell.spanY)
                             .graphicsLayer {
                                 // The lifted item leaves its cell empty; the shadow under the finger is the item.
-                                alpha = if (dragging && drag.moved) 0f else 1f
+                                alpha = if ((dragging && drag.moved) || drag.landing?.item?.id == item.id) 0f else 1f
                                 scaleX = hoverScale
                                 scaleY = hoverScale
                             }.then(
@@ -540,27 +575,82 @@ private fun liveSize(
     )
 }
 
-/** The dragged item, drawn under the finger above everything. */
+/**
+ * The dragged item, drawn above everything: it lifts with a spring, leans a little in the
+ * direction it moves, and on drop flies into its cell (or shrinks away) instead of vanishing.
+ */
 @Composable
 fun DragShadow(
     drag: DragState,
     state: HomeUiState,
 ) {
+    drag.landing?.let { landing -> key(landing) { LandingShadow(landing, drag, state) } }
     val item = drag.item ?: return
     if (!drag.moved) return
+    val lift = remember(item.id) { Animatable(1f) }
+    val tilt = remember(item.id) { Animatable(0f) }
+    LaunchedEffect(item.id) { lift.animateTo(DRAG_SCALE, LiftSpring) }
+    // Lean into horizontal motion and settle back upright when the finger rests.
+    LaunchedEffect(item.id) {
+        var lastX = drag.pointer.x
+        while (true) {
+            withFrameNanos { }
+            val dx = drag.pointer.x - lastX
+            lastX = drag.pointer.x
+            val target = (dx * TILT_PER_PX).coerceIn(-MAX_TILT, MAX_TILT)
+            tilt.snapTo(tilt.value + (target - tilt.value) * TILT_EASE)
+        }
+    }
+    ShadowTile(item, state, drag.pointer - drag.grab, drag.tileSize) {
+        scaleX = lift.value
+        scaleY = lift.value
+        rotationZ = tilt.value
+    }
+}
+
+@Composable
+private fun LandingShadow(
+    landing: Landing,
+    drag: DragState,
+    state: HomeUiState,
+) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, if (landing.vanish) tween(VANISH_MS, easing = BlinkMotion.Accelerate) else LandSpring)
+        if (drag.landing === landing) drag.landing = null
+    }
+    val p = progress.value
+    val position = landing.from + (landing.to - landing.from) * p
+    ShadowTile(landing.item, state, position, landing.size) {
+        val scale =
+            if (landing.vanish) {
+                DRAG_SCALE + (VANISH_SCALE - DRAG_SCALE) * p
+            } else {
+                DRAG_SCALE + (1f - DRAG_SCALE) * p
+            }
+        scaleX = scale
+        scaleY = scale
+        alpha = if (landing.vanish) 1f - p else 1f
+    }
+}
+
+@Composable
+private fun ShadowTile(
+    item: HomeItem,
+    state: HomeUiState,
+    topLeft: Offset,
+    size: IntSize,
+    layer: GraphicsLayerScope.() -> Unit,
+) {
     val density = LocalDensity.current
-    val topLeft = drag.pointer - drag.grab
     val iconSize = BlinkTheme.tokens.iconM
     // Pointer positions are root (left-based) coordinates, so anchor to the absolute top-left.
     Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         Box(
             Modifier
                 .absoluteOffset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
-                .size(with(density) { drag.tileSize.width.toDp() }, with(density) { drag.tileSize.height.toDp() })
-                .graphicsLayer {
-                    scaleX = DRAG_SCALE
-                    scaleY = DRAG_SCALE
-                },
+                .size(with(density) { size.width.toDp() }, with(density) { size.height.toDp() })
+                .graphicsLayer(layer),
         ) {
             when (item) {
                 is HomeItem.AppItem -> {
@@ -618,11 +708,18 @@ private val EDGE = 28.dp
 private const val TICK_MS = 100L
 private const val DWELL_MS = 600L
 private const val EDIT_SCALE = 0.9f
-private const val DRAG_SCALE = 1.1f
+private const val DRAG_SCALE = 1.12f
+private const val VANISH_SCALE = 0.4f
+private const val VANISH_MS = 220
+private const val TILT_PER_PX = 0.35f
+private const val MAX_TILT = 7f
+private const val TILT_EASE = 0.18f
+private val LiftSpring = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
+private val LandSpring = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
 private const val REORDER_DELAY_MS = 180L
 private const val FOLDER_DELAY_MS = 350L
 private const val SETTLE_TIMEOUT_MS = 1_000L
 private const val FOLDER_ZONE = 0.28f
 private const val FOLDER_HOVER_SCALE = 1.12f
-private val ReflowSpring = spring<Dp>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+private val ReflowSpring = spring<Dp>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
 private const val HANDLE_PX = 42
