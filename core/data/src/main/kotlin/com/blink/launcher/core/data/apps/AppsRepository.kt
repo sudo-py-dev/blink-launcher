@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -138,7 +139,9 @@ class AppsRepository
                     context.unregisterReceiver(profileReceiver)
                 }
             }.conflate()
-                .map { loadAll() }
+                // A failed read (Binder overflow, a profile going away) keeps the last good list.
+                .map { runCatching { loadAll() }.getOrNull() }
+                .filterNotNull()
                 .flowOn(Dispatchers.Default)
                 .stateIn(scope, SharingStarted.Eagerly, Snapshot(emptyList(), emptyList()))
 
@@ -200,9 +203,10 @@ class AppsRepository
                 val serial = userManager.getSerialNumberForUser(user)
                 val isPrivate = user != me && isPrivateProfile(user)
                 val isWork = user != me && !isPrivate
-                val paused = user != me && userManager.isQuietModeEnabled(user)
+                val paused = user != me && runCatching { userManager.isQuietModeEnabled(user) }.getOrDefault(false)
                 profiles += ProfileState(serial, isWork, paused, isPrivate)
-                for (info in launcherApps.getActivityList(null, user)) {
+                val activities = runCatching { launcherApps.getActivityList(null, user) }.getOrDefault(emptyList())
+                for (info in activities) {
                     val component = info.componentName
                     if (component.packageName == context.packageName) continue
                     val key = AppKey(component.packageName, component.className, serial)

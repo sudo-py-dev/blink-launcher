@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.room.Room
+import com.blink.launcher.core.data.crash.CrashLog
 import com.blink.launcher.core.data.db.BlinkDatabase
 import com.blink.launcher.core.data.db.ContactPrefDao
 import com.blink.launcher.core.data.db.LaunchEventDao
@@ -22,6 +23,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +41,14 @@ object DataModule {
     @Provides
     @Singleton
     @ApplicationScope
-    fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    fun applicationScope(
+        @ApplicationContext context: Context,
+    ): CoroutineScope =
+        // A launcher must not die because one background refresh failed: log it and carry on.
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Default +
+                CoroutineExceptionHandler { _, error -> CrashLog.recordHandled(context, error) },
+        )
 
     @Provides
     fun launcherApps(

@@ -19,6 +19,10 @@ import com.blink.launcher.core.model.WidgetProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,6 +45,27 @@ class WidgetHostRepository
         private val host = AppWidgetHost(context, HOST_ID)
         private var pendingConfigure: CompletableDeferred<Boolean>? = null
 
+        /**
+         * Installed widget providers, fetched once per picker visit. The list is large (often 150+
+         * entries) and travels over Binder: asking again for every preview overflowed the binder
+         * buffer and crashed Blink (BadParcelableException / DeadObjectException).
+         */
+        @Volatile
+        private var providerInfos: List<AppWidgetProviderInfo>? = null
+        private val providersLock = Mutex()
+
+        /** Previews decode bitmaps; a few at a time keeps memory and Binder traffic low. */
+        private val previewSlots = Semaphore(MAX_PARALLEL_PREVIEWS)
+
+        private suspend fun installed(refresh: Boolean = false): List<AppWidgetProviderInfo> =
+            providersLock.withLock {
+                providerInfos?.takeUnless { refresh } ?: withContext(Dispatchers.IO) {
+                    launcherApps.profiles
+                        .flatMap { user -> runCatching { manager.getInstalledProvidersForProfile(user) }.getOrDefault(emptyList()) }
+                        .also { providerInfos = it }
+                }
+            }
+
         fun startListening() {
             runCatching { host.startListening() }
         }
@@ -49,13 +74,15 @@ class WidgetHostRepository
             runCatching { host.stopListening() }
         }
 
-        suspend fun providers(): List<WidgetProvider> =
-            withContext(Dispatchers.Default) {
-                launcherApps.profiles
-                    .flatMap { user -> manager.getInstalledProvidersForProfile(user) }
-                    .map(::toProvider)
+        /** Every installed widget, freshly read: called when the picker opens. */
+        suspend fun providers(): List<WidgetProvider> {
+            val infos = installed(refresh = true)
+            return withContext(Dispatchers.Default) {
+                infos
+                    .mapNotNull { runCatching { toProvider(it) }.getOrNull() }
                     .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
             }
+        }
 
         fun toProvider(info: AppWidgetProviderInfo): WidgetProvider {
             val pm = context.packageManager
@@ -77,26 +104,33 @@ class WidgetHostRepository
         suspend fun preview(
             provider: WidgetProvider,
             sizePx: Int,
-        ): ImageBitmap? =
-            withContext(Dispatchers.Default) {
-                val info = info(provider) ?: return@withContext null
-                val dpi = context.resources.displayMetrics.densityDpi
-                val drawable =
-                    info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@withContext null
-                val w = drawable.intrinsicWidth.coerceAtLeast(1)
-                val h = drawable.intrinsicHeight.coerceAtLeast(1)
-                val scale = sizePx.toFloat() / max(w, h)
-                drawable
-                    .toBitmap(
-                        (w * scale).toInt().coerceAtLeast(1),
-                        (h * scale).toInt().coerceAtLeast(1),
-                    ).asImageBitmap()
+        ): ImageBitmap? {
+            val info = info(provider) ?: return null
+            return previewSlots.withPermit {
+                withContext(Dispatchers.IO) {
+                    // A broken provider (bad resources, an uninstall mid-way) must not take the picker down.
+                    runCatching {
+                        val dpi = context.resources.displayMetrics.densityDpi
+                        val drawable =
+                            info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@runCatching null
+                        val w = drawable.intrinsicWidth.coerceAtLeast(1)
+                        val h = drawable.intrinsicHeight.coerceAtLeast(1)
+                        val scale = sizePx.toFloat() / max(w, h)
+                        drawable
+                            .toBitmap(
+                                (w * scale).toInt().coerceAtLeast(1),
+                                (h * scale).toInt().coerceAtLeast(1),
+                            ).asImageBitmap()
+                    }.getOrNull()
+                }
             }
+        }
 
-        fun allocate(): Int = host.allocateAppWidgetId()
+        /** A new widget id, or null if the system refused (it can, under memory pressure). */
+        fun allocate(): Int? = runCatching { host.allocateAppWidgetId() }.getOrNull()
 
         /** True when the widget was bound without asking (rare for third-party launchers). */
-        fun bindIfAllowed(
+        suspend fun bindIfAllowed(
             appWidgetId: Int,
             provider: WidgetProvider,
         ): Boolean {
@@ -106,7 +140,7 @@ class WidgetHostRepository
             }.getOrDefault(false)
         }
 
-        fun bindIntent(
+        suspend fun bindIntent(
             appWidgetId: Int,
             provider: WidgetProvider,
         ): Intent? {
@@ -118,7 +152,7 @@ class WidgetHostRepository
         }
 
         fun needsConfigure(appWidgetId: Int): Boolean {
-            val info = manager.getAppWidgetInfo(appWidgetId) ?: return false
+            val info = runCatching { manager.getAppWidgetInfo(appWidgetId) }.getOrNull() ?: return false
             val optional = info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0
             return info.configure != null && !optional
         }
@@ -155,8 +189,8 @@ class WidgetHostRepository
             context: Context,
             appWidgetId: Int,
         ): AppWidgetHostView? {
-            val info = manager.getAppWidgetInfo(appWidgetId) ?: return null
-            return host.createView(context, appWidgetId, info)
+            val info = runCatching { manager.getAppWidgetInfo(appWidgetId) }.getOrNull() ?: return null
+            return runCatching { host.createView(context, appWidgetId, info) }.getOrNull()
         }
 
         /** Tells the widget its size in dp so it can pick a layout. */
@@ -165,13 +199,14 @@ class WidgetHostRepository
             widthDp: Float,
             heightDp: Float,
         ) {
-            view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp)))
+            runCatching { view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp))) }
         }
 
-        private fun info(provider: WidgetProvider): AppWidgetProviderInfo? {
+        /** From the list fetched when the picker opened: no Binder call per widget. */
+        private suspend fun info(provider: WidgetProvider): AppWidgetProviderInfo? {
             val component = ComponentName.unflattenFromString(provider.provider) ?: return null
             val user = apps.userFor(provider.userSerial) ?: return null
-            return manager.getInstalledProvidersForProfile(user).firstOrNull { it.provider == component }
+            return installed().firstOrNull { it.provider == component && it.profile == user }
         }
 
         /** Launcher3's approximation: n cells span 70·n − 30 dp. */
@@ -189,5 +224,6 @@ class WidgetHostRepository
             private const val HOST_ID = 1_024
             private const val CELL_DP = 70f
             private const val CELL_GAP_DP = 30f
+            private const val MAX_PARALLEL_PREVIEWS = 3
         }
     }

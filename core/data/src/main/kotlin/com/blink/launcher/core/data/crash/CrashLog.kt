@@ -23,6 +23,17 @@ object CrashLog {
         }
     }
 
+    /**
+     * An error Blink survived (a failed background refresh), kept in the same local log so it can
+     * still be shared and fixed. The home screen keeps running.
+     */
+    fun recordHandled(
+        context: Context,
+        error: Throwable,
+    ) {
+        runCatching { write(context.applicationContext, Thread.currentThread(), error) }
+    }
+
     fun entries(context: Context): List<File> = dir(context).listFiles()?.sortedByDescending { it.name }.orEmpty()
 
     /** A share-sheet intent with the crash reports as plain text; null when there are none. */

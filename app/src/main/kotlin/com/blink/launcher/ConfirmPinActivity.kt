@@ -48,8 +48,9 @@ class ConfirmPinActivity : ComponentActivity() {
 
                 LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET -> {
                     val info = request.getAppWidgetProviderInfo(this)
-                    if (info != null) {
-                        val id = widgets.allocate()
+                    val id = widgets.allocate()
+                    if (info == null && id != null) widgets.delete(id)
+                    if (info != null && id != null) {
                         val accepted =
                             request.accept(
                                 Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) },

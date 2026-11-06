@@ -104,16 +104,11 @@ class IconCache
         ): ImageBitmap? =
             peek(key, sizePx) ?: withContext(Dispatchers.Default) {
                 val info = apps.activityInfo(key) ?: return@withContext null
-                val packIcon = style.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
-                val icon =
-                    if (packIcon !=
-                        null
-                    ) {
-                        renderPack(packIcon, sizePx, info.user)
-                    } else {
-                        render(info.getIcon(densityDpi), sizePx, info.user)
-                    }
-                icon.also { cache.put(appKey(key, sizePx), it) }
+                // An app with broken icon resources (or one uninstalled mid-way) shows no icon, not a crash.
+                runCatching {
+                    val packIcon = style.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
+                    if (packIcon != null) renderPack(packIcon, sizePx, info.user) else render(info.getIcon(densityDpi), sizePx, info.user)
+                }.getOrNull()?.also { cache.put(appKey(key, sizePx), it) }
             }
 
         /**
@@ -128,12 +123,14 @@ class IconCache
         ): ImageBitmap? =
             withContext(Dispatchers.Default) {
                 val info = apps.activityInfo(key) ?: return@withContext null
-                val packIcon = pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
-                if (packIcon != null) {
-                    renderPack(packIcon, sizePx, info.user)
-                } else {
-                    render(info.getIcon(densityDpi), sizePx, info.user, style.copy(look = look, pack = null))
-                }
+                runCatching {
+                    val packIcon = pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
+                    if (packIcon != null) {
+                        renderPack(packIcon, sizePx, info.user)
+                    } else {
+                        render(info.getIcon(densityDpi), sizePx, info.user, style.copy(look = look, pack = null))
+                    }
+                }.getOrNull()
             }
 
         fun peekShortcut(
@@ -151,7 +148,7 @@ class IconCache
                 val drawable =
                     runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull()
                         ?: return@withContext null
-                render(drawable, sizePx, info.userHandle).also { cache.put(shortcutKey(key, sizePx), it) }
+                runCatching { render(drawable, sizePx, info.userHandle) }.getOrNull()?.also { cache.put(shortcutKey(key, sizePx), it) }
             }
 
         private fun render(

@@ -369,14 +369,16 @@ class HomeViewModel
             provider: WidgetProvider,
             page: Int,
         ) {
-            val id = widgets.allocate()
+            val id = widgets.allocate() ?: return
             val pending = PendingWidget(id, provider, page)
             pendingWidget = pending
-            if (widgets.bindIfAllowed(id, provider)) {
-                afterBind(pending)
-            } else {
-                val intent = widgets.bindIntent(id, provider) ?: return cancelPending()
-                _widgetRequests.trySend(WidgetRequest.Bind(intent))
+            viewModelScope.launch {
+                if (widgets.bindIfAllowed(id, provider)) {
+                    afterBind(pending)
+                } else {
+                    val intent = widgets.bindIntent(id, provider) ?: return@launch cancelPending()
+                    _widgetRequests.trySend(WidgetRequest.Bind(intent))
+                }
             }
         }
 
