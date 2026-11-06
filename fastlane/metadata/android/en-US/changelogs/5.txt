@@ -1,0 +1,3 @@
+Voice commands use the new v4 on-device model: selfies, photos, video, alarms, timers and the flashlight, with better accuracy. New Bug reports page in Settings: view each report, then share, copy or delete it.
+
+Move apps between home and the dock, reorder dock icons, and rearrange drawer pages. Pin published app actions to home. Drawer suggestions now use evenly spaced icons with a simple label and divider.
