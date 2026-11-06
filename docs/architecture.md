@@ -46,6 +46,18 @@ A shared function earns its place when multiple callers need the same behavior o
 benefits from independent tests. Use parameters for real differences such as RTL or dot colors.
 Keep screen-specific policy, such as folder creation or revealing home, with its screen.
 
+## Icon identity and system navigation
+
+`common/AppIcon.kt` shares bitmap loading between app and shortcut icons. The Compose state is keyed
+by cache instance, full app/shortcut identity, and pixel size. Reused search rows therefore start
+with the new identity's cached icon or an empty placeholder, rather than displaying the old bitmap.
+Changing identity also disposes the previous load. `IconIdentityTest` checks app replacement and a
+shortcut whose replacement bitmap loads asynchronously.
+
+`HomeActivity` enables edge-to-edge drawing with a transparent navigation bar and disables Android's
+three-button navigation contrast scrim. Launcher content can continue behind the system controls.
+When the software keyboard is visible, Android and the keyboard own that portion of the window.
+
 ## Persistence and successful transfers
 
 `WorkspaceRepository` stores home cells and folder entries in Room. Home placement and displacement
