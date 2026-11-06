@@ -10,16 +10,18 @@ def kl(a,b):
     p=tf.nn.softmax(a);return tf.reduce_sum(p*(tf.nn.log_softmax(a)-tf.nn.log_softmax(b)),-1)
 def bernoulli_kl(a,b):return kl(tf.stack([a,tf.zeros_like(a)],-1),tf.stack([b,tf.zeros_like(b)],-1))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,default=20261112);parser.add_argument('--name',default='student-a');parser.add_argument('--epochs',type=int,default=12);parser.add_argument('--steps',type=int,default=100);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,default=20261112);parser.add_argument('--name',default='student-a');parser.add_argument('--epochs',type=int,default=12);parser.add_argument('--steps',type=int,default=100);parser.add_argument('--initial-student');parser.add_argument('--learning-rate',type=float,default=.0003);a=parser.parse_args()
     assert (ROOT/'teacher-heads/report.json').exists(),'Fit/evaluate teacher heads first'
     out=ROOT/a.name;out.mkdir(exist_ok=True)
     if (out/'best.npz').exists():raise SystemExit('Preserve previous weights; choose a new output name.')
     tf.random.set_seed(a.seed);rng=np.random.default_rng(a.seed);vocab=vocabulary();training=read('train');dev,indices=validation_rows();x,y,z,b,r=encode(training,vocab);vx,_,_,_,_=encode(dev,vocab);features,pooled=cached('train')
     teacher=Teacher(len(vocab)+3);load_weights(teacher,ROOT/'teacher-heads/best.npz')
-    model=Student(len(vocab)+3);initialise_core(model,ROOT.parent/'v2/run6');project=tf.Variable(tf.eye(128))
+    model=Student(len(vocab)+3);initialise_core(model,ROOT.parent/'v2/run6')
+    if a.initial_student:load_weights(model,ROOT/a.initial_student/'best.npz')
+    project=tf.Variable(tf.eye(128))
     variables=list(model.trainable_variables)+[project]
     from train import Schedule
-    optimizer=tf.keras.optimizers.AdamW(Schedule(a.epochs*a.steps,.0003),weight_decay=.0001)
+    optimizer=tf.keras.optimizers.AdamW(Schedule(a.epochs*a.steps,a.learning_rate),weight_decay=.0001)
     ema=[tf.Variable(v.numpy(),trainable=False) for v in model.trainable_variables];steps=tf.Variable(0.,trainable=False)
     @tf.function
     def step(tokens,original,feat,pool,labels,bio,bounds,risk):

@@ -1,0 +1,338 @@
+{
+  "calibration_examples": 1493,
+  "fold_sha256": "95ded39f616c82492b6bb9714a4a9120324f1f493f488a7f53012297b7c0feb1",
+  "criteria": {
+    "accepted_command_error_wilson_upper_max": 0.05,
+    "unknown_acceptance_wilson_upper_max": 0.01,
+    "min_accepted_examples": 80
+  },
+  "feasible_policy_count": 0,
+  "criteria_met": false,
+  "selected": {
+    "models": [
+      "student-a"
+    ],
+    "temperature": 1.5,
+    "threshold": 1.01,
+    "risk_limit": 0.5,
+    "support_min": 0.5,
+    "metrics": {
+      "count": 1493,
+      "accuracy": 0.6764902880107166,
+      "macro_f1": 0.08967017356949439,
+      "per_intent": {
+        "open_app": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 80
+        },
+        "open_setting": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 38
+        },
+        "open_launcher_settings": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "call_contact": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 130
+        },
+        "message_contact": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 168
+        },
+        "search_web": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 52
+        },
+        "home": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "help": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "unknown": {
+          "precision": 0.6764902880107166,
+          "recall": 1.0,
+          "f1": 0.8070315621254495,
+          "support": 1010
+        }
+      },
+      "whole_command_exact_match": 0.6764902880107166,
+      "entity_span_f1": 0.0,
+      "accepted_count": 0,
+      "correct_accepted_count": 0,
+      "accepted_command_precision": null,
+      "supported_count": 483,
+      "supported_acceptance_coverage": 0.0,
+      "correct_supported_coverage": 0.0,
+      "unknown_count": 1010,
+      "false_action_proposal_count": 0,
+      "false_action_rate_on_unknown": 0.0,
+      "unknown_rejection": 1.0,
+      "accepted_wrong_command_count": 0
+    }
+  },
+  "candidate_diagnostics": [
+    {
+      "models": [
+        "student-a"
+      ],
+      "temperature": 1.5,
+      "raw_structured": {
+        "count": 1493,
+        "accuracy": 0.8372404554588078,
+        "macro_f1": 0.682573832629494,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.10810810810810811,
+            "recall": 0.05,
+            "f1": 0.06837606837606838,
+            "support": 80
+          },
+          "open_setting": {
+            "precision": 1.0,
+            "recall": 0.6578947368421053,
+            "f1": 0.7936507936507936,
+            "support": 38
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333333333333333,
+            "support": 5
+          },
+          "call_contact": {
+            "precision": 0.9393939393939394,
+            "recall": 0.7153846153846154,
+            "f1": 0.8122270742358079,
+            "support": 130
+          },
+          "message_contact": {
+            "precision": 0.9888888888888889,
+            "recall": 0.5297619047619048,
+            "f1": 0.689922480620155,
+            "support": 168
+          },
+          "search_web": {
+            "precision": 0.9411764705882353,
+            "recall": 0.6153846153846154,
+            "f1": 0.7441860465116279,
+            "support": 52
+          },
+          "home": {
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1": 0.9090909090909091,
+            "support": 5
+          },
+          "help": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8888888888888888,
+            "support": 5
+          },
+          "unknown": {
+            "precision": 0.8329156223893066,
+            "recall": 0.9871287128712871,
+            "f1": 0.9034888989578613,
+            "support": 1010
+          }
+        },
+        "whole_command_exact_match": 0.7883456128600134,
+        "entity_span_f1": 0.5123639960435212,
+        "accepted_count": 296,
+        "correct_accepted_count": 180,
+        "accepted_command_precision": 0.6081081081081081,
+        "supported_count": 483,
+        "supported_acceptance_coverage": 0.5859213250517599,
+        "correct_supported_coverage": 0.37267080745341613,
+        "unknown_count": 1010,
+        "false_action_proposal_count": 13,
+        "false_action_rate_on_unknown": 0.01287128712871287,
+        "unknown_rejection": 0.9871287128712871,
+        "accepted_wrong_command_count": 116
+      }
+    },
+    {
+      "models": [
+        "student-b"
+      ],
+      "temperature": 1.4,
+      "raw_structured": {
+        "count": 1493,
+        "accuracy": 0.8479571332886805,
+        "macro_f1": 0.6966511678382566,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.14634146341463414,
+            "recall": 0.075,
+            "f1": 0.09917355371900827,
+            "support": 80
+          },
+          "open_setting": {
+            "precision": 1.0,
+            "recall": 0.6842105263157895,
+            "f1": 0.8125,
+            "support": 38
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333333333333333,
+            "support": 5
+          },
+          "call_contact": {
+            "precision": 0.926605504587156,
+            "recall": 0.7769230769230769,
+            "f1": 0.8451882845188284,
+            "support": 130
+          },
+          "message_contact": {
+            "precision": 0.970873786407767,
+            "recall": 0.5952380952380952,
+            "f1": 0.7380073800738007,
+            "support": 168
+          },
+          "search_web": {
+            "precision": 0.868421052631579,
+            "recall": 0.6346153846153846,
+            "f1": 0.7333333333333333,
+            "support": 52
+          },
+          "home": {
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1": 0.9090909090909091,
+            "support": 5
+          },
+          "help": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8888888888888888,
+            "support": 5
+          },
+          "unknown": {
+            "precision": 0.8497854077253219,
+            "recall": 0.9801980198019802,
+            "f1": 0.9103448275862069,
+            "support": 1010
+          }
+        },
+        "whole_command_exact_match": 0.7903549899531145,
+        "entity_span_f1": 0.5308056872037915,
+        "accepted_count": 328,
+        "correct_accepted_count": 190,
+        "accepted_command_precision": 0.5792682926829268,
+        "supported_count": 483,
+        "supported_acceptance_coverage": 0.6376811594202898,
+        "correct_supported_coverage": 0.39337474120082816,
+        "unknown_count": 1010,
+        "false_action_proposal_count": 20,
+        "false_action_rate_on_unknown": 0.019801980198019802,
+        "unknown_rejection": 0.9801980198019802,
+        "accepted_wrong_command_count": 138
+      }
+    },
+    {
+      "models": [
+        "student-a",
+        "student-b"
+      ],
+      "temperature": 1.5,
+      "raw_structured": {
+        "count": 1493,
+        "accuracy": 0.8446081714668453,
+        "macro_f1": 0.6928677645296509,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.13157894736842105,
+            "recall": 0.0625,
+            "f1": 0.0847457627118644,
+            "support": 80
+          },
+          "open_setting": {
+            "precision": 1.0,
+            "recall": 0.6842105263157895,
+            "f1": 0.8125,
+            "support": 38
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333333333333333,
+            "support": 5
+          },
+          "call_contact": {
+            "precision": 0.9339622641509434,
+            "recall": 0.7615384615384615,
+            "f1": 0.8389830508474576,
+            "support": 130
+          },
+          "message_contact": {
+            "precision": 0.9696969696969697,
+            "recall": 0.5714285714285714,
+            "f1": 0.7191011235955056,
+            "support": 168
+          },
+          "search_web": {
+            "precision": 0.8918918918918919,
+            "recall": 0.6346153846153846,
+            "f1": 0.7415730337078652,
+            "support": 52
+          },
+          "home": {
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1": 0.9090909090909091,
+            "support": 5
+          },
+          "help": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8888888888888888,
+            "support": 5
+          },
+          "unknown": {
+            "precision": 0.8435374149659864,
+            "recall": 0.9821782178217822,
+            "f1": 0.9075937785910339,
+            "support": 1010
+          }
+        },
+        "whole_command_exact_match": 0.7896851975887474,
+        "entity_span_f1": 0.525,
+        "accepted_count": 317,
+        "correct_accepted_count": 187,
+        "accepted_command_precision": 0.5899053627760252,
+        "supported_count": 483,
+        "supported_acceptance_coverage": 0.6190476190476191,
+        "correct_supported_coverage": 0.38716356107660455,
+        "unknown_count": 1010,
+        "false_action_proposal_count": 18,
+        "false_action_rate_on_unknown": 0.01782178217821782,
+        "unknown_rejection": 0.9821782178217822,
+        "accepted_wrong_command_count": 130
+      }
+    }
+  ],
+  "test_used": false
+}
