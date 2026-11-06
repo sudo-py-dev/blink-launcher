@@ -309,6 +309,19 @@ class IconCache
             return android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
         }
 
+        private fun luma(c: Int) =
+            0.299f * android.graphics.Color.red(c) + 0.587f * android.graphics.Color.green(c) + 0.114f * android.graphics.Color.blue(c)
+
+        private fun colorDistance(
+            a: Int,
+            b: Int,
+        ): Float {
+            val dr = android.graphics.Color.red(a) - android.graphics.Color.red(b)
+            val dg = android.graphics.Color.green(a) - android.graphics.Color.green(b)
+            val db = android.graphics.Color.blue(a) - android.graphics.Color.blue(b)
+            return kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
+        }
+
         /** Whether [layer] covers most of the visible icon, so its silhouette carries no shape. */
         private fun fillsIcon(layer: Drawable): Boolean {
             val small = createBitmap(SAMPLE * 2, SAMPLE * 2)
@@ -344,20 +357,52 @@ class IconCache
             bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
             val backdrop = backdropColor(pixels, px, bounds)
             val rgb = color and 0xFFFFFF
-            for (i in pixels.indices) {
-                val p = pixels[i]
-                val alpha = android.graphics.Color.alpha(p)
-                val keep =
-                    if (backdrop == null) {
-                        1f
-                    } else {
-                        val dr = android.graphics.Color.red(p) - android.graphics.Color.red(backdrop)
-                        val dg = android.graphics.Color.green(p) - android.graphics.Color.green(backdrop)
-                        val db = android.graphics.Color.blue(p) - android.graphics.Color.blue(backdrop)
-                        val distance = kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
-                        ((distance - CONTRAST_FLOOR) / CONTRAST_RAMP).coerceIn(0f, 1f)
+            if (backdrop == null) {
+                for (i in pixels.indices) pixels[i] = (pixels[i] and ALPHA_MASK) or rgb
+            } else {
+                // Keep only the side of the backdrop the drawing is on (a dark lens on a silver
+                // plate, not the plate's own shine), so the glyph keeps its holes and highlights.
+                val bgLuma = luma(backdrop)
+                var darker = 0f
+                var lighter = 0f
+                val strength = FloatArray(pixels.size)
+                val signs = ByteArray(pixels.size)
+                val lift = FloatArray(pixels.size)
+                for (i in pixels.indices) {
+                    val p = pixels[i]
+                    if (android.graphics.Color.alpha(p) < OPAQUE) continue
+                    val k = ((colorDistance(p, backdrop) - CONTRAST_FLOOR) / CONTRAST_RAMP).coerceIn(0f, 1f)
+                    if (k == 0f) continue
+                    val dl = luma(p) - bgLuma
+                    strength[i] = k
+                    lift[i] = kotlin.math.abs(dl)
+                    signs[i] =
+                        when {
+                            dl < -CONTRAST_FLOOR -> -1
+                            dl > CONTRAST_FLOOR -> 1
+                            else -> 0 // A change of hue, not of light: part of the drawing either way.
+                        }
+                    if (signs[i] < 0) {
+                        darker += k
+                    } else if (signs[i] > 0) {
+                        lighter += k
                     }
-                pixels[i] = ((alpha * keep).toInt() shl 24) or rgb
+                }
+                val keepSign: Byte = if (darker >= lighter) -1 else 1
+                // Shaded by how far each pixel is from the plate, so a black lens inside a grey ring
+                // keeps its rings instead of merging into one disc.
+                var deepest = 0f
+                for (i in pixels.indices) if (signs[i] == keepSign) deepest = maxOf(deepest, lift[i])
+                val range = (deepest - CONTRAST_FLOOR).coerceAtLeast(1f)
+                for (i in pixels.indices) {
+                    val keep =
+                        when (signs[i]) {
+                            0.toByte() -> strength[i]
+                            keepSign -> strength[i] * (MIN_SHADE + (1f - MIN_SHADE) * ((lift[i] - CONTRAST_FLOOR) / range).coerceIn(0f, 1f))
+                            else -> 0f
+                        }
+                    pixels[i] = ((android.graphics.Color.alpha(pixels[i]) * keep).toInt() shl 24) or rgb
+                }
             }
             bitmap.setPixels(pixels, 0, px, 0, 0, px, px)
             return bitmap
@@ -454,6 +499,8 @@ class IconCache
             const val SAMPLE = 8
             const val OPAQUE = 200
             const val FILLED_FRACTION = 0.5f
+            const val ALPHA_MASK = 0xFF000000.toInt()
+            const val MIN_SHADE = 0.35f
             const val CONTRAST_FLOOR = 28f
             const val CONTRAST_RAMP = 48f
             const val RING_INSET = 0.08f
