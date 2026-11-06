@@ -5,6 +5,7 @@ import android.content.Context
 import android.view.View
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -151,6 +152,21 @@ fun Modifier.itemGestures(
                 }
             }
         }
+    }
+
+/**
+ * In edit mode, a tap on empty space leaves it, like pressing Done. Taps on apps, widgets and
+ * folders ([hits]) keep their own meaning; buttons consume their taps, so they never reach here.
+ */
+fun Modifier.tapEmptyToExit(
+    enabled: Boolean,
+    hits: HitRegistry,
+    onExit: () -> Unit,
+): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(hits) { detectTapGestures { position -> if (!hits.hits(position)) onExit() } }
     }
 
 /** Two-finger pinch in: enters edit mode. Never consumes until it fires. */

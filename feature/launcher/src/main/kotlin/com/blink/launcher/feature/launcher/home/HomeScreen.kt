@@ -104,7 +104,12 @@ fun HomeScreen(
 
     BackHandler(enabled = editMode) { onEditModeChange(false) }
 
-    Box(modifier.fillMaxSize().pinchIn(enabled = !editMode) { onEditModeChange(true) }) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .pinchIn(enabled = !editMode) { onEditModeChange(true) }
+            .tapEmptyToExit(enabled = editMode, hits = hits) { onEditModeChange(false) },
+    ) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = tokens.spaceL),
             verticalArrangement = Arrangement.Bottom,
