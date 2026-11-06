@@ -180,7 +180,7 @@
     <string name="voice_listen">הקשב</string>
     <string name="voice_run">הפעל</string>
     <string name="voice_close">סגור</string>
-    <string name="voice_unknown">הפקודה לא זוהתה. נסה אחת מהדוגמאות למטה.</string>
+    <string name="voice_unknown">לא זוהתה פקודה. נסו „פתח מצלמה” או „התקשר לאמא”.</string>
     <string name="voice_no_match">לא נמצא יישום, הגדרה או איש קשר תואם. נסה שם מלא יותר.</string>
     <string name="voice_choose">בחר התאמה</string>
     <string name="voice_confirm_call">הקש על אדם ומספר לחיוג. חיוג ישיר פועל לפי הגדרות החיפוש; אחרת ייפתח החייגן.</string>

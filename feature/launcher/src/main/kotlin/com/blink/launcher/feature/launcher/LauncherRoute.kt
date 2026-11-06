@@ -88,7 +88,7 @@ import com.blink.launcher.feature.launcher.home.LocalWidgetBridge
 import com.blink.launcher.feature.launcher.home.WidgetBridge
 import com.blink.launcher.feature.launcher.home.WidgetPicker
 import com.blink.launcher.feature.launcher.home.WidgetRequest
-import com.blink.launcher.feature.launcher.voice.VoiceDialog
+import com.blink.launcher.feature.launcher.voice.rememberVoiceMic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -125,7 +125,7 @@ fun LauncherRoute(
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var query by rememberSaveable { mutableStateOf("") }
     var editMode by rememberSaveable { mutableStateOf(false) }
-    var voiceOpen by remember { mutableStateOf(false) }
+    val voiceMic = rememberVoiceMic(onOpenSettings)
     var widgetPickerOpen by remember { mutableStateOf(false) }
     val drag = remember { DragState() }
     val hits = remember { HitRegistry() }
@@ -366,8 +366,9 @@ fun LauncherRoute(
                 },
                 onVoice = {
                     close(animate = false)
-                    voiceOpen = true
+                    voiceMic.start()
                 },
+                voiceMic = voiceMic,
                 // The arc already offers these five; the row exists only for TalkBack, which cannot glide.
                 showPredictionRow = talkBackOn,
                 onUsageReask = { open ->
@@ -402,7 +403,7 @@ fun LauncherRoute(
                             mirrored = mirrored,
                             view = view,
                             holdMillis = homeState.settings.arcHold.millis,
-                            enabled = { !editMode && !isOpen && !voiceOpen && drag.item == null },
+                            enabled = { !editMode && !isOpen && !voiceMic.listening && drag.item == null },
                             blocked = hits::hits,
                             snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots) },
                             onResult = { result ->
@@ -464,7 +465,7 @@ fun LauncherRoute(
                 },
                 onVoice = {
                     close(animate = false)
-                    voiceOpen = true
+                    voiceMic.start()
                 },
                 handleModifier =
                     Modifier.draggable(
@@ -492,9 +493,6 @@ fun LauncherRoute(
             if (drag.fromDrawer) {
                 com.blink.launcher.feature.launcher.home
                     .DragShadow(drag, homeState)
-            }
-            if (voiceOpen) {
-                VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = onOpenSettings)
             }
             if (widgetPickerOpen) {
                 WidgetPicker(

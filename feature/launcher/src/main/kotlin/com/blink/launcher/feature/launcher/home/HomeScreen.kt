@@ -68,6 +68,9 @@ import com.blink.launcher.feature.launcher.common.AppShortcutItems
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
+import com.blink.launcher.feature.launcher.voice.VoiceMicButton
+import com.blink.launcher.feature.launcher.voice.VoiceMicController
+import com.blink.launcher.feature.launcher.voice.VoiceMicPopup
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -89,6 +92,7 @@ fun HomeScreen(
     onUsageReask: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onVoice: (() -> Unit)? = null,
+    voiceMic: VoiceMicController? = null,
     onSearch: (() -> Unit)? = null,
 ) {
     val tokens = BlinkTheme.tokens
@@ -137,8 +141,14 @@ fun HomeScreen(
                 if (state.showUsageReask) UsageReaskCard(onUsageReask)
                 if (showPredictionRow) PredictionRow(state.slots, onAction)
                 if (state.showArcHint) ArcHint()
-                if (onSearch != null) {
-                    HomeSearchButton(onSearch, Modifier.align(Alignment.CenterHorizontally))
+                if (onSearch != null || voiceMic != null) {
+                    Box(Modifier.align(Alignment.CenterHorizontally)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceM)) {
+                            if (onSearch != null) HomeSearchButton(onSearch)
+                            if (voiceMic != null) VoiceMicButton(voiceMic)
+                        }
+                        if (voiceMic != null) VoiceMicPopup(voiceMic)
+                    }
                 }
             }
             // The dock and the edit bar trade places with a short fade and lift.

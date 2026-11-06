@@ -328,7 +328,7 @@ fun VoiceDialog(
 
 /** One match: what it is (app icon, or a tinted symbol), its name and detail. Tap to do it. */
 @Composable
-private fun ChoiceRow(
+internal fun ChoiceRow(
     choice: VoiceChoice,
     enabled: Boolean,
     onClick: () -> Unit,

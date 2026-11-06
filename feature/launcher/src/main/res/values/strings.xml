@@ -178,7 +178,7 @@
     <string name="voice_listen">Listen</string>
     <string name="voice_run">Run</string>
     <string name="voice_close">Close</string>
-    <string name="voice_unknown">Command not recognized. Try one of the examples below.</string>
+    <string name="voice_unknown">Didn’t catch a command. Try “Open Camera” or “Call Mom”.</string>
     <string name="voice_no_match">No matching app, setting, or contact was found. Try a fuller name.</string>
     <string name="voice_choose">Choose a match</string>
     <string name="voice_confirm_call">Tap a person and number to call. Direct calling follows your Search settings; otherwise the dialer opens.</string>
