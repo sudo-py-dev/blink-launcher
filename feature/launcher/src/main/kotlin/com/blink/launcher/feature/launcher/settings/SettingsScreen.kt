@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -76,7 +77,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,6 +107,7 @@ import com.blink.launcher.core.model.ThemeMode
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.voice.VoiceDialog
 import kotlinx.coroutines.launch
 
@@ -329,8 +330,8 @@ internal fun SettingsContent(
     onUpdate: ((BlinkSettings) -> BlinkSettings) -> Unit,
     onEvent: (SettingsEvent) -> Unit,
 ) {
-    SettingsLayout(category, onCategory, onBack) {
-        Group(R.string.settings_group_launch, visible = category == SettingsCategory.Launch) {
+    SettingsLayout(category, onCategory, onBack) { shown ->
+        Group(R.string.settings_group_launch, visible = shown == SettingsCategory.Launch) {
             Choice(
                 R.string.settings_arc_hold,
                 ArcHold.entries,
@@ -394,7 +395,7 @@ internal fun SettingsContent(
             ) { onEvent(SettingsEvent.ResetLearning) }
         }
 
-        Group(R.string.settings_group_home, visible = category == SettingsCategory.Home) {
+        Group(R.string.settings_group_home, visible = shown == SettingsCategory.Home) {
             Choice(
                 R.string.settings_grid,
                 GridPreset.entries,
@@ -405,7 +406,7 @@ internal fun SettingsContent(
             )
         }
 
-        Group(R.string.settings_group_search, visible = category == SettingsCategory.Search) {
+        Group(R.string.settings_group_search, visible = shown == SettingsCategory.Search) {
             Choice(
                 R.string.settings_auto_open,
                 AutoOpen.entries,
@@ -467,7 +468,7 @@ internal fun SettingsContent(
             }
         }
 
-        Group(R.string.settings_group_look, visible = category == SettingsCategory.Look) {
+        Group(R.string.settings_group_look, visible = shown == SettingsCategory.Look) {
             Choice(
                 R.string.settings_theme,
                 ThemeMode.entries,
@@ -518,7 +519,7 @@ internal fun SettingsContent(
         }
 
         if (hidden.isNotEmpty()) {
-            Group(R.string.settings_hidden_apps, visible = category == SettingsCategory.Home) {
+            Group(R.string.settings_hidden_apps, visible = shown == SettingsCategory.Home) {
                 hidden.forEach { app ->
                     Row(
                         Modifier.fillMaxWidth().padding(
@@ -541,7 +542,7 @@ internal fun SettingsContent(
             }
         }
 
-        Group(R.string.settings_group_about, visible = category == SettingsCategory.About) {
+        Group(R.string.settings_group_about, visible = shown == SettingsCategory.About) {
             LanguageChoice()
             ClickRow(Icons.Rounded.Backup, R.string.settings_backup, R.string.settings_backup_hint) {
                 onEvent(SettingsEvent.Backup)
@@ -853,7 +854,7 @@ internal fun SettingsLayout(
     category: SettingsCategory,
     onCategory: (SettingsCategory) -> Unit,
     onBack: () -> Unit,
-    content: @Composable () -> Unit,
+    content: @Composable (SettingsCategory) -> Unit,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -870,8 +871,14 @@ internal fun SettingsLayout(
                     )
                 }
             }
-            key(category) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { content() }
+            // Fade through between tabs; each tab gets its own scroll position.
+            AnimatedContent(
+                targetState = category,
+                transitionSpec = { BlinkMotion.fadeThrough() },
+                modifier = Modifier.weight(1f),
+                label = "settings-tab",
+            ) { shown ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(shown) }
             }
             NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
                 SettingsCategory.entries.forEach { item ->

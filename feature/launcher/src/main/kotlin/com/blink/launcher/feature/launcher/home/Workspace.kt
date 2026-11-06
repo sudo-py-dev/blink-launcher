@@ -1,5 +1,8 @@
 package com.blink.launcher.feature.launcher.home
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -162,13 +165,20 @@ fun Workspace(
         callbacks.onAction(HomeAction.Move(item.id, page, x, y))
     }
 
+    // Pages zoom out into edit mode and back with a spring, never a jump.
+    val editProgress by animateFloatAsState(
+        if (editMode) 1f else 0f,
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "edit-mode",
+    )
     HorizontalPager(
         state = pager,
         beyondViewportPageCount = 1,
         modifier = modifier.onGloballyPositioned { widthPx = it.size.width.toFloat() },
         key = { it },
     ) { page ->
-        val scale = if (editMode) EDIT_SCALE else 1f
+        val scale = 1f - (1f - EDIT_SCALE) * editProgress
+        val outline = MaterialTheme.colorScheme.outline.copy(alpha = editProgress)
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -176,8 +186,8 @@ fun Workspace(
                     scaleX = scale
                     scaleY = scale
                 }.then(
-                    if (editMode) {
-                        Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), MaterialTheme.shapes.large)
+                    if (editProgress > 0f) {
+                        Modifier.border(BorderStroke(1.dp, outline), MaterialTheme.shapes.large)
                     } else {
                         Modifier
                     },

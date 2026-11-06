@@ -1,6 +1,13 @@
 package com.blink.launcher.feature.launcher.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -123,21 +130,31 @@ fun HomeScreen(
                 if (showPredictionRow) PredictionRow(state.slots, onAction)
                 if (state.showArcHint) ArcHint()
             }
-            if (editMode) {
-                EditToolbar(
-                    onWidgets = onOpenWidgets,
-                    onVoice =
-                        onVoice?.let { voice ->
-                            {
-                                onEditModeChange(false)
-                                voice()
-                            }
-                        },
-                    onSettings = onOpenSettings,
-                    onDone = { onEditModeChange(false) },
-                )
-            } else {
-                Dock(apps = state.dock, dots = state.dots, hits = hits, shortcutsFor = callbacks.shortcutsFor, onAction = onAction)
+            // The dock and the edit bar trade places with a short fade and lift.
+            AnimatedContent(
+                targetState = editMode,
+                transitionSpec = {
+                    (fadeIn(tween(EDIT_SWAP_MS)) + slideInVertically(tween(EDIT_SWAP_MS)) { it / 4 }) togetherWith
+                        (fadeOut(tween(EDIT_SWAP_MS / 2)) + slideOutVertically(tween(EDIT_SWAP_MS / 2)) { it / 4 })
+                },
+                label = "dock-or-edit-bar",
+            ) { editing ->
+                if (editing) {
+                    EditToolbar(
+                        onWidgets = onOpenWidgets,
+                        onVoice =
+                            onVoice?.let { voice ->
+                                {
+                                    onEditModeChange(false)
+                                    voice()
+                                }
+                            },
+                        onSettings = onOpenSettings,
+                        onDone = { onEditModeChange(false) },
+                    )
+                } else {
+                    Dock(apps = state.dock, dots = state.dots, hits = hits, shortcutsFor = callbacks.shortcutsFor, onAction = onAction)
+                }
             }
         }
         RemoveZone(drag, removeZoneBottom, Modifier.align(Alignment.TopCenter).statusBarsPadding())
@@ -265,3 +282,4 @@ private fun DefaultHomeCard(onSetDefault: () -> Unit) {
 }
 
 private val REMOVE_ZONE = 96.dp
+private const val EDIT_SWAP_MS = 240

@@ -1,10 +1,13 @@
 package com.blink.launcher.feature.launcher.arc
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +53,7 @@ import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
+import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.common.ShortcutIcon
 import kotlin.math.roundToInt
 
@@ -60,7 +64,22 @@ fun ArcOverlay(
     geometry: ArcGeometry,
     size: IntSize,
 ) {
-    if (!state.visible) return
+    // Appears at once (the gesture must feel instant) and fades out on release.
+    AnimatedVisibility(
+        visible = state.visible,
+        enter = EnterTransition.None,
+        exit = fadeOut(tween(ARC_FADE_OUT_MS, easing = BlinkMotion.Accelerate)),
+    ) {
+        ArcContent(state, geometry, size)
+    }
+}
+
+@Composable
+private fun ArcContent(
+    state: ArcGestureState,
+    geometry: ArcGeometry,
+    size: IntSize,
+) {
     // Slot positions are absolute (left-based) pixels: anchor to the absolute top-left, or in RTL
     // every slot would start from the right edge and be pushed off screen.
     Box(
@@ -279,3 +298,5 @@ private fun Rail(
         }
     }
 }
+
+private const val ARC_FADE_OUT_MS = 150

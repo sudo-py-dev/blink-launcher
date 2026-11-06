@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +49,7 @@ import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
+import com.blink.launcher.feature.launcher.common.sharedAxisByDepth
 import com.blink.launcher.feature.launcher.settings.Choice
 import com.blink.launcher.feature.launcher.settings.SettingsViewModel
 import com.blink.launcher.feature.launcher.settings.labelRes
@@ -102,73 +106,83 @@ fun OnboardingContent(
     onFinish: () -> Unit,
 ) {
     val tokens = BlinkTheme.tokens
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(tokens.spaceXl),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            Box(
-                Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    when (step) {
-                        0 -> Icons.Rounded.Home
-                        1 -> Icons.Rounded.Insights
-                        else -> Icons.Rounded.GridView
-                    },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Spacer(Modifier.height(tokens.spaceL))
-            Text(
-                stringResource(R.string.onboarding_step, step + 1, STEPS),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(tokens.spaceS))
-            when (step) {
-                0 -> {
-                    Title(R.string.onboarding_home_title)
-                    Body(R.string.onboarding_home_body)
-                    Spacer(Modifier.height(tokens.spaceXl))
-                    if (isDefault) {
-                        Body(R.string.onboarding_home_done)
-                    } else {
-                        Button(onClick = onSetDefault, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.home_default_action))
-                        }
+            // Steps slide along one axis: forward to the next step, back to the previous one.
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = { sharedAxisByDepth(rtl) { it } },
+                label = "onboarding-step",
+            ) { shown ->
+                Column {
+                    Box(
+                        Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            when (shown) {
+                                0 -> Icons.Rounded.Home
+                                1 -> Icons.Rounded.Insights
+                                else -> Icons.Rounded.GridView
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
                     }
-                }
-
-                1 -> {
-                    Title(R.string.onboarding_usage_title)
-                    Body(R.string.onboarding_usage_body)
-                    Spacer(Modifier.height(tokens.spaceXl))
-                    if (usageOn) {
-                        Body(R.string.onboarding_usage_done)
-                    } else {
-                        OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.onboarding_usage_action))
-                        }
-                    }
-                }
-
-                else -> {
-                    Title(R.string.onboarding_layout_title)
-                    Body(R.string.onboarding_layout_body)
-                    Choice(
-                        R.string.settings_grid,
-                        GridPreset.entries,
-                        preset,
-                        label = { stringResource(it.labelRes()) },
-                        onSelect = onPreset,
-                    )
                     Spacer(Modifier.height(tokens.spaceL))
-                    Body(R.string.onboarding_arc_hint)
-                    Spacer(Modifier.height(tokens.spaceM))
-                    PracticeArea(practice) { }
+                    Text(
+                        stringResource(R.string.onboarding_step, shown + 1, STEPS),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(tokens.spaceS))
+                    when (shown) {
+                        0 -> {
+                            Title(R.string.onboarding_home_title)
+                            Body(R.string.onboarding_home_body)
+                            Spacer(Modifier.height(tokens.spaceXl))
+                            if (isDefault) {
+                                Body(R.string.onboarding_home_done)
+                            } else {
+                                Button(onClick = onSetDefault, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.home_default_action))
+                                }
+                            }
+                        }
+
+                        1 -> {
+                            Title(R.string.onboarding_usage_title)
+                            Body(R.string.onboarding_usage_body)
+                            Spacer(Modifier.height(tokens.spaceXl))
+                            if (usageOn) {
+                                Body(R.string.onboarding_usage_done)
+                            } else {
+                                OutlinedButton(onClick = onOpenUsage, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.onboarding_usage_action))
+                                }
+                            }
+                        }
+
+                        else -> {
+                            Title(R.string.onboarding_layout_title)
+                            Body(R.string.onboarding_layout_body)
+                            Choice(
+                                R.string.settings_grid,
+                                GridPreset.entries,
+                                preset,
+                                label = { stringResource(it.labelRes()) },
+                                onSelect = onPreset,
+                            )
+                            Spacer(Modifier.height(tokens.spaceL))
+                            Body(R.string.onboarding_arc_hint)
+                            Spacer(Modifier.height(tokens.spaceM))
+                            PracticeArea(practice) { }
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(tokens.spaceXl))

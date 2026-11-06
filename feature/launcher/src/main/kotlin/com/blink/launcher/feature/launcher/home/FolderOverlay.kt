@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,9 +58,11 @@ import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
+import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
+import kotlinx.coroutines.launch
 
 /** An open folder: rename inline, launch, or take apps out. Expands from the folder with a spring. */
 @Composable
@@ -75,15 +79,25 @@ fun FolderOverlay(
         scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium))
     }
 
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+
+    // Shrinks back and fades before it goes, instead of vanishing.
     fun close() {
+        if (closing) return
+        closing = true
         if (title.isNotBlank() && title != folder.title) onAction(HomeAction.RenameFolder(folder.id, title))
-        onDismiss()
+        scope.launch {
+            scale.animateTo(FROM_SCALE, tween(CLOSE_MS, easing = BlinkMotion.Accelerate))
+            onDismiss()
+        }
     }
     BackHandler { close() }
 
     Box(
         Modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = ((scale.value - FROM_SCALE) / (1 - FROM_SCALE)).coerceIn(0f, 1f) }
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -184,3 +198,4 @@ private fun FolderApp(
 
 private const val COLUMNS = 4
 private const val FROM_SCALE = 0.6f
+private const val CLOSE_MS = 160
