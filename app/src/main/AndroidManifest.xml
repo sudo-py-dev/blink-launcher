@@ -18,6 +18,8 @@
         tools:ignore="ProtectedPermissions" />
     <!-- Granted with the default home role: private space (Android 15+). -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
+    <!-- Normal permission (no prompt): voice "set an alarm" / "timer 5 minutes" in the clock app. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <queries>
         <package android:name="com.whatsapp.w4b" />
@@ -25,6 +27,10 @@
         <package android:name="org.telegram.messenger.web" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- Voice commands ask "Shall I…?" out loud before acting. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />

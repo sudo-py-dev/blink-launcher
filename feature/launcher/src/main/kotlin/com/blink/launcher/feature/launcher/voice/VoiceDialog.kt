@@ -237,6 +237,13 @@ fun VoiceDialog(
                         Text(stringResource(R.string.voice_enable_contacts))
                     }
                 }
+                state.confirm?.let { confirm ->
+                    Text(confirm.prompt, style = MaterialTheme.typography.bodyLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        TextButton(onClick = vm::reset, enabled = !state.busy) { Text(stringResource(R.string.voice_no)) }
+                        FilledTonalButton(onClick = vm::confirm, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
+                    }
+                }
                 if (state.choices.isNotEmpty()) {
                     Column {
                         state.choices.forEach { choice -> ChoiceRow(choice, enabled = !state.busy) { vm.choose(choice) } }

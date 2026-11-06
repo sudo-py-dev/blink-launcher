@@ -183,8 +183,6 @@
     <string name="voice_choose">Choose a match</string>
     <string name="voice_confirm_call">Tap a person and number to call. Direct calling follows your Search settings; otherwise the dialer opens.</string>
     <string name="voice_confirm_message">Choose a person and number to open a message draft.</string>
-    <string name="voice_call_number">Call this number</string>
-    <string name="voice_message_number">Message this number</string>
     <string name="voice_contacts_needed">Enable contacts to find people by name. Phone numbers work without contacts access.</string>
     <string name="voice_enable_contacts">Enable contacts</string>
     <string name="voice_contacts_denied">Contacts access was not granted. Type a phone number or enable access in app settings.</string>
@@ -260,4 +258,20 @@
     <string name="onboarding_drawer_body">Swipe up on home to open it. Pick how your apps are laid out; you can change it later from the drawer’s ⋮ menu.</string>
     <string name="voice_beta">Beta</string>
     <string name="settings_beta_body">Version %1$s (beta). Voice commands are understood by an on-device model that is still being improved. Calls and messages always wait for your tap.</string>
+    <string name="voice_confirm_selfie">Open the front camera?</string>
+    <string name="voice_confirm_photo">Open the camera to take a photo?</string>
+    <string name="voice_confirm_video">Open the camera to record video?</string>
+    <string name="voice_confirm_alarm">Set a new alarm?</string>
+    <string name="voice_confirm_alarm_at">Set an alarm for %1$s?</string>
+    <string name="voice_confirm_timer">Open a new timer?</string>
+    <string name="voice_confirm_timer_for">Start a timer for %1$s?</string>
+    <string name="voice_confirm_flash_on">Turn on the flashlight?</string>
+    <string name="voice_confirm_flash_off">Turn off the flashlight?</string>
+    <string name="voice_confirm_shortcut">Open %1$s in %2$s?</string>
+    <string name="voice_confirm_shortcut_plain">Open %1$s?</string>
+    <string name="voice_ask_call">Call %1$s?</string>
+    <string name="voice_ask_message">Send a message to %1$s?</string>
+    <string name="voice_yes">Yes</string>
+    <string name="voice_no">No</string>
+    <string name="voice_flash_unavailable">This phone has no flashlight.</string>
 </resources>

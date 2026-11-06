@@ -11,15 +11,20 @@ import com.blink.launcher.core.data.launch.LaunchUseCase
 import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.data.settingslinks.SettingsLink
 import com.blink.launcher.core.data.settingslinks.SettingsLinks
+import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.prediction.search.AppVocabulary
 import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
+import com.blink.launcher.core.prediction.search.TextNormalizer
 import com.blink.launcher.core.prediction.search.TinyTextModel
+import com.blink.launcher.core.prediction.voice.VoiceActivities
+import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
 import com.blink.launcher.feature.launcher.R
@@ -54,8 +59,15 @@ data class VoiceChoice(
     val execute: () -> Boolean,
 )
 
+/** One action found and waiting for a yes: [prompt] is asked aloud and shown. */
+data class VoiceConfirm(
+    val prompt: String,
+    val execute: () -> Boolean,
+)
+
 data class VoiceUiState(
     val choices: List<VoiceChoice> = emptyList(),
+    val confirm: VoiceConfirm? = null,
     val message: Int? = null,
     val busy: Boolean = false,
     val needsContacts: Boolean = false,
@@ -71,6 +83,8 @@ class VoiceViewModel
         private val contacts: ContactsRepository,
         private val launcher: LaunchUseCase,
         private val settingsLinks: SettingsLinks,
+        private val shortcuts: ShortcutsRepository,
+        private val activities: VoiceActivityRunner,
         private val settings: SettingsRepository,
         private val interpreter: CommandInterpreter,
         @ApplicationContext private val context: Context,
@@ -131,6 +145,15 @@ class VoiceViewModel
             _state.value = VoiceUiState(busy = true)
             job =
                 viewModelScope.launch {
+                    // Activities first ("תצלם סלפי", "טיימר 5 דקות"): their words are specific.
+                    VoiceActivities.match(raw)?.let { activity ->
+                        if (activity is VoiceActivity.Flashlight && !activities.hasTorch()) {
+                            _state.value = VoiceUiState(message = R.string.voice_flash_unavailable)
+                        } else {
+                            ask(activities.prompt(activity)) { activities.run(activity) }
+                        }
+                        return@launch
+                    }
                     val interpretation = interpreter.interpret(raw)
                     if (interpretation.source == CommandSource.Rejected) {
                         // The model heard "don't", "cancel that", two actions, or similar: do nothing.
@@ -179,11 +202,69 @@ class VoiceViewModel
                         }
 
                         VoiceCommand.Unknown -> {
-                            bareName(raw)
+                            if (!shortcut(raw)) bareName(raw)
                         }
                     }
                 }
         }
+
+        /** "Yes" to the question asked aloud. */
+        fun confirm() {
+            val confirm = _state.value.confirm ?: return
+            if (_state.value.busy) return
+            _state.value = VoiceUiState(busy = true)
+            finish(confirm.execute())
+        }
+
+        private fun ask(
+            prompt: String,
+            execute: () -> Boolean,
+        ) {
+            _state.value = VoiceUiState(confirm = VoiceConfirm(prompt, execute))
+        }
+
+        /**
+         * App shortcuts whose label was said ("new chat", "סריקת מסמך"); the app's name said too
+         * ranks its shortcuts first. One clear winner is asked about; several are listed.
+         */
+        private fun shortcut(raw: String): Boolean {
+            val said = " " + TextNormalizer.spellingKey(VoiceCommands.stripFillers(raw)) + " "
+            if (said.isBlank()) return false
+            val byKey = apps.apps.value.associateBy { it.key }
+            val ranked =
+                shortcuts.all.value
+                    .mapNotNull { s ->
+                        val labels =
+                            listOfNotNull(s.shortLabel, s.longLabel)
+                                .map(TextNormalizer::spellingKey)
+                                .filter { it.length >= MIN_SHORTCUT_LABEL }
+                        val hit = labels.filter { said.contains(" $it ") }.maxOfOrNull { it.length } ?: return@mapNotNull null
+                        val app = s.appKey?.let(byKey::get)
+                        val appSaid = app != null && said.contains(" " + TextNormalizer.spellingKey(app.label) + " ")
+                        Triple(s, app, hit + if (appSaid) APP_NAMED_BONUS else 0)
+                    }.sortedByDescending { it.third }
+            if (ranked.isEmpty()) return false
+            val best = ranked.first()
+            val clear = ranked.size == 1 || ranked[1].third < best.third
+            if (clear) {
+                val (s, app, _) = best
+                ask(
+                    if (app != null) {
+                        context.getString(R.string.voice_confirm_shortcut, s.shortLabel, app.label)
+                    } else {
+                        context.getString(R.string.voice_confirm_shortcut_plain, s.shortLabel)
+                    },
+                ) { launcher.launchShortcut(s.key, LaunchSource.Voice) }
+            } else {
+                choices(ranked.take(MAX_FUZZY).map { (s, app, _) -> shortcutChoice(s, app) })
+            }
+            return true
+        }
+
+        private fun shortcutChoice(
+            s: AppShortcut,
+            app: App?,
+        ) = VoiceChoice(s.shortLabel, app?.label, VoiceChoiceKind.App, s.appKey) { launcher.launchShortcut(s.key, LaunchSource.Voice) }
 
         fun choose(choice: VoiceChoice) {
             // Disable old choices immediately so repeated taps cannot start duplicate calls.
@@ -225,6 +306,8 @@ class VoiceViewModel
                 setting(name)
                 return
             }
+            // No app by that name: maybe a shortcut ("open new chat in WhatsApp").
+            if (matches.isEmpty() && shortcut(pending)) return
             if (matches.size == 1) {
                 finish(launcher.launch(matches.single().key, LaunchSource.Voice))
                 return
@@ -268,17 +351,10 @@ class VoiceViewModel
         ) {
             val digits = name.filter(Char::isDigit)
             if (messenger == null && digits.length >= 3 && name.all { it.isDigit() || it in "+-() " }) {
-                choices(
-                    listOf(
-                        VoiceChoice(
-                            if (call) context.getString(R.string.voice_call_number) else context.getString(R.string.voice_message_number),
-                            name,
-                            kind = if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message,
-                        ) {
-                            if (call) contacts.call(name) else contacts.message(name)
-                        },
-                    ),
-                )
+                // The isolate keeps "+972 50…" in order inside a Hebrew sentence.
+                ask(context.getString(if (call) R.string.voice_ask_call else R.string.voice_ask_message, "\u2066$name\u2069")) {
+                    if (call) contacts.call(name) else contacts.message(name)
+                }
                 return
             }
             if (!contacts.hasPermission() || !settings.settings.first().contactsInSearch) {
@@ -317,6 +393,15 @@ class VoiceViewModel
                         }
                     }
                 }
+            val only = options.singleOrNull()
+            if (only != null) {
+                // One person, one number: ask aloud, so a hands-free "yes" is enough.
+                ask(
+                    context.getString(if (call) R.string.voice_ask_call else R.string.voice_ask_message, only.title),
+                    only.execute,
+                )
+                return
+            }
             choices(options, if (call) R.string.voice_confirm_call else R.string.voice_confirm_message)
         }
 
@@ -329,6 +414,8 @@ class VoiceViewModel
 
         private companion object {
             const val MAX_FUZZY = 4
+            const val MIN_SHORTCUT_LABEL = 3
+            const val APP_NAMED_BONUS = 100
         }
 
         private fun finish(success: Boolean) {

@@ -3,6 +3,10 @@ package com.blink.launcher.feature.launcher.voice
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -37,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,12 +65,16 @@ import androidx.compose.ui.window.Popup
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blink.launcher.core.prediction.voice.VoiceAnswer
+import com.blink.launcher.core.prediction.voice.VoiceAnswers
 import com.blink.launcher.feature.launcher.R
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 /**
- * One tap, one command: listen, then act at once. Nothing is shown unless there is something
- * to say (what was heard, a short problem) or a real choice (several people or apps match).
+ * One tap, one command: listen, then act. Apps, settings and searches run at once; activities,
+ * shortcuts and a single person to call or message are asked about aloud ("להתקשר לאשתי?") and
+ * a spoken "yes"/"no" (or the buttons) answers. Nothing is shown unless there is something to say.
  */
 @Stable
 class VoiceMicController internal constructor(
@@ -83,17 +93,86 @@ class VoiceMicController internal constructor(
     internal var visible by mutableStateOf(false)
     internal var askMicrophone: () -> Unit = {}
 
+    /** Listening for "yes"/"no" to a question, not for a new command. */
+    var answering by mutableStateOf(false)
+        private set
+
+    private val main = Handler(Looper.getMainLooper())
+    private var voiceReady = false
+    private var asked: String? = null
+    private val voice: TextToSpeech =
+        TextToSpeech(context) { status ->
+            voiceReady = status == TextToSpeech.SUCCESS && setVoiceLanguage()
+        }.apply {
+            setOnUtteranceProgressListener(
+                object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+
+                    override fun onDone(utteranceId: String?) {
+                        main.post { if (utteranceId == asked) listenForAnswer() }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        main.post { if (utteranceId == asked) listenForAnswer() }
+                    }
+                },
+            )
+        }
+
     internal val speech =
         SpeechInput(
             context,
             onListening = { listening = it },
             onText = { text, final ->
                 heard = text
-                if (final) vm.run(text)
+                if (final) {
+                    if (answering) answer(text) else vm.run(text)
+                }
             },
-            reportError = { error = it },
+            reportError = {
+                // No answer heard: the question and its buttons stay.
+                if (answering) answering = false else error = it
+            },
             onLevel = { level = it },
         )
+
+    private fun hebrew() =
+        context.resources.configuration.locales[0]
+            .language in listOf("he", "iw")
+
+    private fun setVoiceLanguage(): Boolean =
+        voice.setLanguage(Locale.forLanguageTag(if (hebrew()) "he-IL" else "en-US")) >= TextToSpeech.LANG_AVAILABLE
+
+    /** Says [prompt] aloud, then listens for the answer; without a voice, listens at once. */
+    internal fun ask(prompt: String) {
+        if (asked == prompt) return
+        asked = prompt
+        heard = ""
+        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, null, prompt) == TextToSpeech.SUCCESS) return
+        listenForAnswer()
+    }
+
+    private fun listenForAnswer() {
+        if (asked == null || vm.state.value.confirm == null) return
+        answering = true
+        heard = ""
+        listen()
+    }
+
+    private fun answer(text: String) {
+        answering = false
+        when (VoiceAnswers.parse(text)) {
+            VoiceAnswer.Yes -> vm.confirm()
+            VoiceAnswer.No -> dismiss()
+            VoiceAnswer.Unclear -> Unit // the buttons stay
+        }
+    }
+
+    internal fun shutdown() {
+        speech.destroy()
+        voice.shutdown()
+    }
 
     /** Tap: start listening, or stop and use what was heard so far. */
     fun toggle() = if (listening) speech.stop() else start()
@@ -101,6 +180,9 @@ class VoiceMicController internal constructor(
     fun start() {
         error = null
         heard = ""
+        asked = null
+        answering = false
+        voice.stop()
         vm.reset()
         visible = true
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -119,6 +201,9 @@ class VoiceMicController internal constructor(
     }
 
     fun dismiss() {
+        voice.stop()
+        asked = null
+        answering = false
         speech.cancel()
         vm.reset()
         heard = ""
@@ -160,15 +245,17 @@ fun rememberVoiceMic(
             }
         }
     }
-    // A note with nothing to choose fades by itself; choices wait for a tap.
+    // Something found and waiting for a yes: ask aloud.
+    LaunchedEffect(state.confirm) { state.confirm?.let { controller.ask(it.prompt) } }
+    // A note with nothing to choose fades by itself; choices and questions wait for an answer.
     val note = controller.error ?: state.message
-    LaunchedEffect(note, state.choices, controller.listening, state.busy) {
-        if (note != null && state.choices.isEmpty() && !controller.listening && !state.busy) {
+    LaunchedEffect(note, state.choices, state.confirm, controller.listening, state.busy) {
+        if (note != null && state.choices.isEmpty() && state.confirm == null && !controller.listening && !state.busy) {
             delay(NOTE_MS)
             controller.dismiss()
         }
     }
-    DisposableEffect(controller) { onDispose { controller.speech.destroy() } }
+    DisposableEffect(controller) { onDispose { controller.shutdown() } }
     return controller
 }
 
@@ -212,8 +299,11 @@ fun VoiceMicFeedback(
 ) {
     val state by controller.vm.state.collectAsStateWithLifecycle()
     val note = controller.error ?: state.message
+    val confirm = state.confirm
     val text =
         when {
+            confirm != null -> confirm.prompt
+
             state.choices.isNotEmpty() -> null
 
             // While listening, show what is heard; an old note must not cover it.
@@ -268,6 +358,15 @@ fun VoiceMicFeedback(
                     )
                     IconButton(onClick = controller::dismiss) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.voice_close))
+                    }
+                }
+                if (confirm != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(end = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    ) {
+                        TextButton(onClick = controller::dismiss, enabled = !state.busy) { Text(stringResource(R.string.voice_no)) }
+                        Button(onClick = controller.vm::confirm, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
                     }
                 }
                 if (state.choices.isNotEmpty()) {
