@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.blink.launcher.core.data.apps.IconCache
@@ -35,9 +37,7 @@ fun AppIcon(
 ) {
     val cache = LocalIconCache.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState(cache?.peek(key, px), cache, key, px) {
-        if (value == null && cache != null) value = cache.load(key, px)
-    }
+    val bitmap = rememberIconBitmap(cache, key, px, { cache?.peek(key, px) }) { cache?.load(key, px) }
     val image = bitmap
     if (image != null) {
         Image(bitmap = image, contentDescription = null, modifier = modifier.size(size))
@@ -58,9 +58,7 @@ fun ShortcutIcon(
 ) {
     val cache = LocalIconCache.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState(cache?.peekShortcut(key, px), cache, key, px) {
-        if (value == null && cache != null) value = cache.loadShortcut(key, px)
-    }
+    val bitmap = rememberIconBitmap(cache, key, px, { cache?.peekShortcut(key, px) }) { cache?.loadShortcut(key, px) }
     val image = bitmap
     if (image != null) {
         Image(bitmap = image, contentDescription = null, modifier = modifier.size(size))
@@ -68,3 +66,19 @@ fun ShortcutIcon(
         Box(modifier.size(size))
     }
 }
+
+/** Reused search rows must discard the previous identity's bitmap, including in-flight loads. */
+@Composable
+internal fun rememberIconBitmap(
+    cache: IconCache?,
+    identity: Any,
+    sizePx: Int,
+    peek: () -> ImageBitmap?,
+    load: suspend () -> ImageBitmap?,
+): ImageBitmap? =
+    key(cache, identity, sizePx) {
+        val bitmap by produceState(peek()) {
+            if (value == null) value = load()
+        }
+        bitmap
+    }
