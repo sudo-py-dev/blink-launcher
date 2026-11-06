@@ -65,8 +65,6 @@ import androidx.compose.ui.window.Popup
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.blink.launcher.core.prediction.voice.VoiceAnswer
-import com.blink.launcher.core.prediction.voice.VoiceAnswers
 import com.blink.launcher.feature.launcher.R
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -160,13 +158,13 @@ class VoiceMicController internal constructor(
         listen()
     }
 
+    /** The view model decides: do it, cancel, correct, or run what was said after the yes/no. */
     private fun answer(text: String) {
         answering = false
-        when (VoiceAnswers.parse(text)) {
-            VoiceAnswer.Yes -> vm.confirm()
-            VoiceAnswer.No -> dismiss()
-            VoiceAnswer.Unclear -> Unit // the buttons stay
-        }
+        // A new question that follows (a correction, a chained command) is asked aloud again.
+        asked = null
+        heard = text
+        vm.answer(text)
     }
 
     internal fun shutdown() {
@@ -366,7 +364,7 @@ fun VoiceMicFeedback(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
                         TextButton(onClick = controller::dismiss, enabled = !state.busy) { Text(stringResource(R.string.voice_no)) }
-                        Button(onClick = controller.vm::confirm, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
+                        Button(onClick = { controller.vm.confirm() }, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
                     }
                 }
                 if (state.choices.isNotEmpty()) {

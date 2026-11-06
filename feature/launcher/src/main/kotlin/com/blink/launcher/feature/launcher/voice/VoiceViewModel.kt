@@ -24,8 +24,11 @@ import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
 import com.blink.launcher.core.prediction.search.TinyTextModel
 import com.blink.launcher.core.prediction.voice.VoiceActivity
+import com.blink.launcher.core.prediction.voice.VoiceAnswer
+import com.blink.launcher.core.prediction.voice.VoiceAnswers
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
+import com.blink.launcher.core.prediction.voice.VoiceTopic
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.voice.nlu.CommandInterpreter
 import com.blink.launcher.feature.launcher.voice.nlu.CommandSource
@@ -146,78 +149,128 @@ class VoiceViewModel
                         _state.value = VoiceUiState(message = R.string.voice_unknown)
                         return@launch
                     }
-                    when (val command = interpretation.command) {
-                        is VoiceCommand.Open -> {
-                            open(command.name)
-                        }
-
-                        is VoiceCommand.Setting -> {
-                            setting(command.name)
-                        }
-
-                        is VoiceCommand.Call -> {
-                            person(command.name, call = true)
-                        }
-
-                        is VoiceCommand.Message -> {
-                            person(command.name, call = false, messenger = command.messenger)
-                        }
-
-                        is VoiceCommand.Activity -> {
-                            activity(command.activity)
-                        }
-
-                        is VoiceCommand.Search -> {
-                            finish(launcher.searchWeb(command.query))
-                        }
-
-                        VoiceCommand.DeviceSettings -> {
-                            finish(
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }.isSuccess,
-                            )
-                        }
-
-                        VoiceCommand.LauncherSettings -> {
-                            _state.value = VoiceUiState(launcherSettings = true)
-                        }
-
-                        VoiceCommand.Home -> {
-                            _state.value = VoiceUiState(finished = true)
-                        }
-
-                        VoiceCommand.Help -> {
-                            _state.value = VoiceUiState()
-                        }
-
-                        VoiceCommand.Unknown -> {
-                            if (!shortcut(raw)) bareName(raw)
-                        }
-                    }
+                    dispatch(interpretation.command, raw)
                 }
+        }
+
+        /** Carries out one understood command (also used for spoken corrections). */
+        private suspend fun dispatch(
+            command: VoiceCommand,
+            raw: String,
+        ) {
+            when (command) {
+                is VoiceCommand.Open -> {
+                    open(command.name)
+                }
+
+                is VoiceCommand.Setting -> {
+                    setting(command.name)
+                }
+
+                is VoiceCommand.Call -> {
+                    person(command.name, call = true)
+                }
+
+                is VoiceCommand.Message -> {
+                    person(command.name, call = false, messenger = command.messenger)
+                }
+
+                is VoiceCommand.Activity -> {
+                    activity(command.activity)
+                }
+
+                is VoiceCommand.Search -> {
+                    finish(launcher.searchWeb(command.query))
+                }
+
+                VoiceCommand.DeviceSettings -> {
+                    finish(
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.isSuccess,
+                    )
+                }
+
+                VoiceCommand.LauncherSettings -> {
+                    _state.value = VoiceUiState(launcherSettings = true)
+                }
+
+                VoiceCommand.Home -> {
+                    _state.value = VoiceUiState(finished = true)
+                }
+
+                VoiceCommand.Help -> {
+                    _state.value = VoiceUiState()
+                }
+
+                VoiceCommand.Unknown -> {
+                    if (!shortcut(raw)) bareName(raw)
+                }
+            }
         }
 
         private fun activity(activity: VoiceActivity) {
             if (activity is VoiceActivity.Flashlight && !activities.hasTorch()) {
                 _state.value = VoiceUiState(message = R.string.voice_flash_unavailable)
             } else {
-                ask(activities.prompt(activity)) { activities.run(activity) }
+                val topic =
+                    when (activity) {
+                        is VoiceActivity.Alarm -> VoiceTopic.Alarm
+                        is VoiceActivity.Timer -> VoiceTopic.Timer
+                        else -> VoiceTopic.Other
+                    }
+                ask(activities.prompt(activity), topic) { activities.run(activity) }
             }
         }
 
-        /** "Yes" to the question asked aloud. */
-        fun confirm() {
+        /**
+         * A spoken answer to the pending question. "כן" does it; "כן ואז תפתח וואטסאפ" does it and
+         * runs the rest; "לא" cancels; "לא, תכבה את הפנס" cancels and runs the rest; "לא, בשמונה"
+         * or "לא, לאבא" corrects just the time or person; a whole new command replaces the question.
+         */
+        fun answer(text: String) {
+            if (_state.value.confirm == null || _state.value.busy) return
+            val (answer, rest) = VoiceAnswers.split(text)
+            if (answer == VoiceAnswer.Yes) {
+                confirm(next = rest)
+                return
+            }
+            if (rest.isEmpty()) {
+                // "No" closes; an unclear sound keeps the question and its buttons.
+                if (answer == VoiceAnswer.No) _state.value = VoiceUiState(finished = true)
+                return
+            }
+            val correction = VoiceAnswers.correction(topic, rest)
+            // One unclear word that is not a correction is more likely a misheard "yes"/"no".
+            if (answer == VoiceAnswer.Unclear && correction == null && rest.split(' ').size < 2) return
+            if (correction == null) {
+                run(rest)
+                return
+            }
+            job?.cancel()
+            pending = rest
+            _state.value = VoiceUiState(busy = true)
+            job = viewModelScope.launch { dispatch(correction, rest) }
+        }
+
+        /** "Yes" to the question asked aloud; [next] is a command said after the yes. */
+        fun confirm(next: String = "") {
             val confirm = _state.value.confirm ?: return
             if (_state.value.busy) return
             _state.value = VoiceUiState(busy = true)
-            finish(confirm.execute())
+            val done = confirm.execute()
+            if (done && next.isNotBlank()) run(next) else finish(done)
         }
+
+        /** What the pending question is about, so "לא, בשמונה" can change just the time. */
+        private var topic: VoiceTopic = VoiceTopic.Other
 
         private fun ask(
             prompt: String,
+            topic: VoiceTopic = VoiceTopic.Other,
             execute: () -> Boolean,
         ) {
+            this.topic = topic
             _state.value = VoiceUiState(confirm = VoiceConfirm(prompt, execute))
         }
 
@@ -350,7 +403,10 @@ class VoiceViewModel
             val digits = name.filter(Char::isDigit)
             if (messenger == null && digits.length >= 3 && name.all { it.isDigit() || it in "+-() " }) {
                 // The isolate keeps "+972 50…" in order inside a Hebrew sentence.
-                ask(context.getString(if (call) R.string.voice_ask_call else R.string.voice_ask_message, "\u2066$name\u2069")) {
+                ask(
+                    context.getString(if (call) R.string.voice_ask_call else R.string.voice_ask_message, "\u2066$name\u2069"),
+                    VoiceTopic.Person(call, messenger),
+                ) {
                     if (call) contacts.call(name) else contacts.message(name)
                 }
                 return
@@ -396,6 +452,7 @@ class VoiceViewModel
                 // One person, one number: ask aloud, so a hands-free "yes" is enough.
                 ask(
                     context.getString(if (call) R.string.voice_ask_call else R.string.voice_ask_message, only.title),
+                    VoiceTopic.Person(call, messenger),
                     only.execute,
                 )
                 return
