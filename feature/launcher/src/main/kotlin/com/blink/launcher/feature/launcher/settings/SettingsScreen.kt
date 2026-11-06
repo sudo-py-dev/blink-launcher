@@ -1,6 +1,8 @@
 package com.blink.launcher.feature.launcher.settings
 
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings as SystemSettings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,16 +47,17 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.SettingsVoice
 import androidx.compose.material.icons.rounded.Shop
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -131,7 +134,6 @@ import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
 import com.blink.launcher.feature.launcher.common.BlinkMotion
-import com.blink.launcher.feature.launcher.voice.VoiceDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -149,7 +151,6 @@ fun SettingsScreen(
     val hidden by vm.hiddenApps.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var category by rememberSaveable { mutableStateOf(SettingsCategory.Launch) }
-    var voiceOpen by remember { mutableStateOf(false) }
     var contactsGranted by remember { mutableStateOf(hasContacts(context)) }
     var callsGranted by remember { mutableStateOf(hasPermission(context, Manifest.permission.CALL_PHONE)) }
     var dotsGranted by remember { mutableStateOf(vm.dotsAccessGranted()) }
@@ -273,8 +274,9 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsEvent.OpenVoice -> {
-                voiceOpen = true
+            SettingsEvent.OpenSpeechSettings -> {
+                runCatching { context.startActivity(Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS)) }
+                    .onFailure { message = R.string.voice_action_failed }
             }
 
             SettingsEvent.EditHome -> {
@@ -282,7 +284,6 @@ fun SettingsScreen(
             }
         }
     }
-    if (voiceOpen) VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = { voiceOpen = false })
 
     message?.let { res ->
         AlertDialog(
@@ -379,7 +380,7 @@ sealed interface SettingsEvent {
 
     data object ShareCrashLog : SettingsEvent
 
-    data object OpenVoice : SettingsEvent
+    data object OpenSpeechSettings : SettingsEvent
 
     data object EditHome : SettingsEvent
 }
@@ -573,8 +574,24 @@ internal fun SettingsContent(
                     onUpdate { it.copy(directCalls = false) }
                 }
             }
-            ClickRow(Icons.Rounded.Mic, R.string.voice_title, R.string.settings_voice_hint) {
-                onEvent(SettingsEvent.OpenVoice)
+        }
+
+        // Voice commands live on the round mic beside search; here only how speech is heard.
+        Group(R.string.voice_title, visible = shown == SettingsCategory.Search) {
+            Text(
+                stringResource(R.string.settings_voice_hint),
+                Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceM),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SwitchRow(
+                Icons.Rounded.RecordVoiceOver,
+                R.string.voice_device_mode,
+                R.string.voice_device_mode_hint,
+                settings.deviceSpeech,
+            ) { on -> onUpdate { it.copy(deviceSpeech = on) } }
+            ClickRow(Icons.Rounded.SettingsVoice, R.string.voice_speech_settings, R.string.voice_speech_settings_hint) {
+                onEvent(SettingsEvent.OpenSpeechSettings)
             }
         }
 

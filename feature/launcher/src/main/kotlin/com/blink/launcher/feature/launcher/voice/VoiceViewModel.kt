@@ -96,10 +96,6 @@ class VoiceViewModel
                 .map { it.deviceSpeech }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-        fun setDeviceSpeech(enabled: Boolean) {
-            viewModelScope.launch { settings.update { it.copy(deviceSpeech = enabled) } }
-        }
-
         private var job: Job? = null
         private var pending = ""
         private val modelMutex = Mutex()
