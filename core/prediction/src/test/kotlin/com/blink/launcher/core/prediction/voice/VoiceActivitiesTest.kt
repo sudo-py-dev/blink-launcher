@@ -40,6 +40,23 @@ class VoiceActivitiesTest {
         assertEquals(VoiceActivity.Alarm(null, null), VoiceActivities.match("set an alarm"))
     }
 
+    @Test fun spokenTimes() {
+        // Time words as the model or MASSIVE-style speech gives them.
+        assertEquals(VoiceActivity.Alarm(5, 0), VoiceActivities.alarm("בחמש בבוקר"))
+        assertEquals(VoiceActivity.Alarm(17, 0), VoiceActivities.alarm("five p. m."))
+        assertEquals(VoiceActivity.Alarm(7, 30), VoiceActivities.alarm("שבע וחצי"))
+        assertEquals(VoiceActivity.Alarm(7, 30), VoiceActivities.alarm("seven thirty"))
+        assertEquals(VoiceActivity.Alarm(23, 0), VoiceActivities.alarm("11 בלילה"))
+        assertEquals(VoiceActivity.Alarm(2, 0), VoiceActivities.alarm("2 בלילה"))
+        assertEquals(VoiceActivity.Alarm(12, 0), VoiceActivities.alarm("לשתים עשרה"))
+        assertEquals(VoiceActivity.Alarm(12, 0), VoiceActivities.alarm("noon"))
+        assertEquals(VoiceActivity.Alarm(inSeconds = 2400), VoiceActivities.alarm("ארבעים דקות מעכשיו"))
+        assertEquals(VoiceActivity.Alarm(inSeconds = 7200), VoiceActivities.alarm("בעוד שעתיים"))
+        assertEquals(VoiceActivity.Alarm(inSeconds = 600), VoiceActivities.alarm("set an alarm in 10 minutes"))
+        assertEquals(VoiceActivity.Timer(7200), VoiceActivities.timer("שעתיים"))
+        assertEquals(VoiceActivity.Timer(2700), VoiceActivities.timer("45 minutes"))
+    }
+
     @Test fun flashlight() {
         assertEquals(VoiceActivity.Flashlight(true), VoiceActivities.match("תדליק פנס"))
         assertEquals(VoiceActivity.Flashlight(false), VoiceActivities.match("תכבה את הפנס"))

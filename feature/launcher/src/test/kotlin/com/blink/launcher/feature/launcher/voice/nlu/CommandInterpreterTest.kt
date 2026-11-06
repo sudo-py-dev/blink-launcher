@@ -1,6 +1,7 @@
 package com.blink.launcher.feature.launcher.voice.nlu
 
 import com.blink.launcher.core.model.Messenger
+import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -69,5 +70,31 @@ class CommandInterpreterTest {
         val result = CommandInterpreter.decide("call Mom", null, null)
         assertEquals(CommandSource.Parser, result.source)
         assertEquals(VoiceCommand.Call("mom"), result.command)
+    }
+
+    @Test fun modelAlarmUsesItsTimeSpan() {
+        val text = "תעיר אותי בשבע וחצי"
+        val result =
+            CommandInterpreter.decide(text, analysis("set_alarm", spans = arrayOf(ModelSpan("time", 10, 19, "שבע וחצי"))), policy)
+        assertEquals(CommandSource.Model, result.source)
+        assertEquals(VoiceCommand.Activity(VoiceActivity.Alarm(7, 30)), result.command)
+    }
+
+    @Test fun modelTimerWithoutLengthOpensTimer() {
+        val result = CommandInterpreter.decide("טיימר חדש", analysis("set_timer"), policy)
+        assertEquals(VoiceCommand.Activity(VoiceActivity.Timer(null)), result.command)
+    }
+
+    @Test fun activityWordsBackUpTheModel() {
+        val result = CommandInterpreter.decide("תצלם סלפי", analysis("unknown", accepted = false), policy)
+        assertEquals(VoiceCommand.Activity(VoiceActivity.Selfie), result.command)
+    }
+
+    @Test fun messengerInsideNameIsSplitOff() {
+        // Seen on a phone: the contact span came back as "אבא בוואטסאפ".
+        assertEquals(VoiceCommand.Message("אבא", Messenger.WhatsApp), CommandInterpreter.splitMessenger("אבא בוואטסאפ"))
+        assertEquals(VoiceCommand.Message("Dana", Messenger.Telegram), CommandInterpreter.splitMessenger("Dana on Telegram"))
+        assertEquals(VoiceCommand.Message("Dana", Messenger.WhatsAppBusiness), CommandInterpreter.splitMessenger("Dana WhatsApp Business"))
+        assertEquals(VoiceCommand.Message("דני כהן"), CommandInterpreter.splitMessenger("דני כהן"))
     }
 }

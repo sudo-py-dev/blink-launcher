@@ -52,6 +52,8 @@ class CommandModelDebugActivity : Activity() {
                 }.getOrElse { error ->
                     JSONObject().put("execution_enabled", false).put("error", error.javaClass.simpleName).put("detail", error.message)
                 }
+            // One line in logcat too (tag BlinkNlu), so adb can read results without the screen.
+            android.util.Log.i("BlinkNlu", result.toString())
             runOnUiThread { if (!isDestroyed) output.text = result.toString(2) }
         }
     }

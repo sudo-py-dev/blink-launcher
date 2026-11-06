@@ -2,6 +2,8 @@ package com.blink.launcher.feature.launcher.voice.nlu
 
 import android.content.Context
 import android.util.Log
+import com.blink.launcher.core.prediction.voice.VoiceActivities
+import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -74,7 +76,8 @@ class CommandInterpreter
                 if (analysis != null && analysis.accepted) {
                     toCommand(analysis)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
-                val parsed = VoiceCommands.parse(text)
+                // Not accepted by the model: fixed activity words ("סלפי", "טיימר 5 דקות"), then the grammar.
+                val parsed = VoiceActivities.match(text)?.let(VoiceCommand::Activity) ?: VoiceCommands.parse(text)
                 val vetoes =
                     analysis != null && policy != null && policy.riskVeto &&
                         analysis.risks
@@ -89,6 +92,27 @@ class CommandInterpreter
                     return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
                 }
                 return Interpretation(parsed, CommandSource.Parser, analysis)
+            }
+
+            private val messengerJoiners = setOf("on", "via", "using", "in", "with", "דרך", "ב", "באמצעות")
+
+            /**
+             * The model sometimes keeps the app inside the name ("אבא בוואטסאפ"): a trailing
+             * messenger name, with or without a glued ב, is split off as the messenger.
+             */
+            fun splitMessenger(name: String): VoiceCommand.Message {
+                val words = name.trim().split(Regex("\\s+"))
+                for (take in 2 downTo 1) {
+                    if (words.size <= take) continue
+                    val tail = words.takeLast(take).joinToString(" ")
+                    val messenger =
+                        listOf(tail, tail.removePrefix("ב"), tail.removePrefix("ל")).firstNotNullOfOrNull(VoiceCommands::messenger)
+                            ?: continue
+                    var person = words.dropLast(take)
+                    if (person.size > 1 && person.last().lowercase() in messengerJoiners) person = person.dropLast(1)
+                    return VoiceCommand.Message(person.joinToString(" "), messenger)
+                }
+                return VoiceCommand.Message(name)
             }
 
             fun toCommand(analysis: ModelAnalysis): VoiceCommand? {
@@ -116,11 +140,43 @@ class CommandInterpreter
                     }
 
                     "message_contact" -> {
-                        name("contact", "phone")?.let { VoiceCommand.Message(it, name("messenger")?.let(VoiceCommands::messenger)) }
+                        name("contact", "phone")?.let { contact ->
+                            val messenger = name("messenger")?.let(VoiceCommands::messenger)
+                            if (messenger != null) VoiceCommand.Message(contact, messenger) else splitMessenger(contact)
+                        }
                     }
 
                     "search_web" -> {
                         name("query")?.let(VoiceCommand::Search)
+                    }
+
+                    "take_selfie" -> {
+                        VoiceCommand.Activity(VoiceActivity.Selfie)
+                    }
+
+                    "take_photo" -> {
+                        VoiceCommand.Activity(VoiceActivity.Photo)
+                    }
+
+                    "record_video" -> {
+                        VoiceCommand.Activity(VoiceActivity.Video)
+                    }
+
+                    // Time/duration spans are optional: "set an alarm" alone opens the clock's alarm screen.
+                    "set_alarm" -> {
+                        VoiceCommand.Activity(name("time")?.let(VoiceActivities::alarm) ?: VoiceActivity.Alarm())
+                    }
+
+                    "set_timer" -> {
+                        VoiceCommand.Activity(name("duration")?.let(VoiceActivities::timer) ?: VoiceActivity.Timer())
+                    }
+
+                    "flashlight_on" -> {
+                        VoiceCommand.Activity(VoiceActivity.Flashlight(on = true))
+                    }
+
+                    "flashlight_off" -> {
+                        VoiceCommand.Activity(VoiceActivity.Flashlight(on = false))
                     }
 
                     "home" -> {

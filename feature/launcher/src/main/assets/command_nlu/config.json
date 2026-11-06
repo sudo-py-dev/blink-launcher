@@ -1,14 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "max_length": 64,
   "max_input_utf16": 4096,
-  "models": [
-    "student-a.tflite"
-  ],
-  "temperature": 1.5,
-  "quality_threshold": 1.01,
-  "risk_limit": 0.5,
-  "support_min": 0.5,
   "intents": [
     "open_app",
     "open_setting",
@@ -18,6 +11,13 @@
     "search_web",
     "home",
     "help",
+    "take_selfie",
+    "take_photo",
+    "record_video",
+    "set_alarm",
+    "set_timer",
+    "flashlight_on",
+    "flashlight_off",
     "unknown"
   ],
   "entity_kinds": [
@@ -26,7 +26,9 @@
     "setting",
     "messenger",
     "phone",
-    "query"
+    "query",
+    "time",
+    "duration"
   ],
   "risk_labels": [
     "negation",
@@ -36,14 +38,21 @@
     "ambiguous"
   ],
   "tokenizer": "hebrew-word-v3",
+  "grams": {
+    "buckets": 4096,
+    "per_token": 8,
+    "hash": "fnv1a-utf16"
+  },
   "pad_id": 0,
   "unknown_id": 1,
   "cls_id": 2,
+  "temperature": 1.2999999999999998,
   "calibration_criteria_met": false,
+  "deployment_approved": false,
   "beta_policy": {
-    "model": "student-a.tflite",
-    "temperature": 1.5,
-    "quality_threshold": 0.6,
+    "model": "command-v4.tflite",
+    "temperature": 1.2999999999999998,
+    "quality_threshold": 0.9,
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,
@@ -53,8 +62,5 @@
       "multi_action"
     ],
     "parser_fallback": true
-  },
-  "deployment_approved": false,
-  "execution_enabled": false,
-  "calibration_note": "Wilson upper endpoint z=1.96 on the held-out calibration fold; not a real-world safety guarantee."
+  }
 }

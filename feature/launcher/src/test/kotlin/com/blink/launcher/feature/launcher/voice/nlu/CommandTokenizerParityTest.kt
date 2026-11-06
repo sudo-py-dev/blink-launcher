@@ -91,4 +91,21 @@ class CommandTokenizerParityTest {
             CommandTokenizer.tokenize("İSTANBUL ΟΣ Ⅷ ²"),
         )
     }
+
+    @Test fun gramsMatchPythonTraining() {
+        // Expected values printed by tools/command_nlu/v4/common.py grams().
+        val expected =
+            mapOf(
+                "ישתי" to listOf(2871, 2161, 2124, 974, 2054),
+                "שתי" to listOf(2871, 3620, 974, 2054),
+                "call" to listOf(1165, 1353, 3697, 3628, 3870),
+                "🙂" to listOf(476, 3907, 1974),
+                "whatsapp" to listOf(517, 3263, 886, 1191, 102, 3878, 2548, 1703),
+                "תקשר" to listOf(2991, 314, 512, 2636, 2864),
+                "a" to listOf(1266, 3146),
+            )
+        expected.forEach { (token, ids) -> assertEquals(token, ids, CommandTokenizer.grams(token).toList()) }
+        // Speech's "אישתי" and the saved "אשתי" share the skeleton feature.
+        assertEquals(CommandTokenizer.grams("ישתי")[0], CommandTokenizer.grams("שתי")[0])
+    }
 }

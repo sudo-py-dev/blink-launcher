@@ -52,6 +52,39 @@ object CommandTokenizer {
         return result
     }
 
+    const val GRAM_BUCKETS = 4096
+    const val GRAMS_PER_TOKEN = 8
+
+    /** Hebrew without the vowel letters י/ו except a final one ("ישתי" and "שתי" agree); mirrors v4/common.py. */
+    fun skeleton(token: String): String {
+        if (token.none { it in '\u05D0'..'\u05EA' }) return token
+        return buildString(token.length) {
+            token.forEachIndexed { i, c -> if (i == token.lastIndex || (c != 'י' && c != 'ו')) append(c) }
+        }
+    }
+
+    /**
+     * Hashed character features of one token, exactly as in training (v4/common.py grams):
+     * the Hebrew skeleton, then trigrams of "<token>" (first 4 and last 3 when long), each
+     * FNV-1a over UTF-16 units into 1..[GRAM_BUCKETS]-1.
+     */
+    fun grams(token: String): IntArray {
+        val padded = "<$token>"
+        var tri = (0 until maxOf(1, padded.length - 2)).map { padded.substring(it, minOf(it + 3, padded.length)) }
+        if (tri.size > GRAMS_PER_TOKEN - 1) tri = tri.take(4) + tri.takeLast(GRAMS_PER_TOKEN - 5)
+        val keys = listOf("#" + skeleton(token)) + tri
+        return IntArray(keys.size) { 1 + (fnv1a(keys[it]) % (GRAM_BUCKETS - 1).toUInt()).toInt() }
+    }
+
+    private fun fnv1a(text: String): UInt {
+        var h = 0x811C9DC5u
+        for (c in text) {
+            h = h xor c.code.toUInt()
+            h *= 0x01000193u
+        }
+        return h
+    }
+
     private fun hebrew(cp: Int) = cp in 0x05d0..0x05ea || cp in 0x0591..0x05c7
 
     private fun space(cp: Int) = Character.isWhitespace(cp) || Character.isSpaceChar(cp) || cp == 0x85

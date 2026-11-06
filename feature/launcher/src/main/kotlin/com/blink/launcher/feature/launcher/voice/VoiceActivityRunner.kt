@@ -56,12 +56,13 @@ class VoiceActivityRunner
                 }
 
                 is VoiceActivity.Alarm -> {
-                    if (activity.hour == null) {
+                    val (hour, minute) = clock(activity)
+                    if (hour == null) {
                         context.getString(R.string.voice_confirm_alarm)
                     } else {
                         context.getString(
                             R.string.voice_confirm_alarm_at,
-                            String.format(Locale.ROOT, "%d:%02d", activity.hour, activity.minute ?: 0),
+                            String.format(Locale.ROOT, "%d:%02d", hour, minute ?: 0),
                         )
                     }
                 }
@@ -100,9 +101,10 @@ class VoiceActivityRunner
                 is VoiceActivity.Alarm -> {
                     start(
                         Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                            activity.hour?.let {
+                            val (hour, minute) = clock(activity)
+                            hour?.let {
                                 putExtra(AlarmClock.EXTRA_HOUR, it)
-                                putExtra(AlarmClock.EXTRA_MINUTES, activity.minute ?: 0)
+                                putExtra(AlarmClock.EXTRA_MINUTES, minute ?: 0)
                             }
                         },
                     )
@@ -124,6 +126,16 @@ class VoiceActivityRunner
                     id != null && runCatching { cameras?.setTorchMode(id, activity.on) }.isSuccess
                 }
             }
+
+        /** A relative alarm ("in 40 minutes") becomes the clock time it lands on. */
+        private fun clock(alarm: VoiceActivity.Alarm): Pair<Int?, Int?> {
+            val inSeconds = alarm.inSeconds ?: return alarm.hour to alarm.minute
+            val at =
+                java.util.Calendar
+                    .getInstance()
+                    .apply { add(java.util.Calendar.SECOND, inSeconds) }
+            return at.get(java.util.Calendar.HOUR_OF_DAY) to at.get(java.util.Calendar.MINUTE)
+        }
 
         private fun duration(seconds: Int): String {
             val locale = context.resources.configuration.locales[0]

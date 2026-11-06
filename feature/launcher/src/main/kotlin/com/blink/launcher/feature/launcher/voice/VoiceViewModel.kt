@@ -23,7 +23,6 @@ import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
 import com.blink.launcher.core.prediction.search.TinyTextModel
-import com.blink.launcher.core.prediction.voice.VoiceActivities
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
@@ -141,15 +140,6 @@ class VoiceViewModel
             _state.value = VoiceUiState(busy = true)
             job =
                 viewModelScope.launch {
-                    // Activities first ("תצלם סלפי", "טיימר 5 דקות"): their words are specific.
-                    VoiceActivities.match(raw)?.let { activity ->
-                        if (activity is VoiceActivity.Flashlight && !activities.hasTorch()) {
-                            _state.value = VoiceUiState(message = R.string.voice_flash_unavailable)
-                        } else {
-                            ask(activities.prompt(activity)) { activities.run(activity) }
-                        }
-                        return@launch
-                    }
                     val interpretation = interpreter.interpret(raw)
                     if (interpretation.source == CommandSource.Rejected) {
                         // The model heard "don't", "cancel that", two actions, or similar: do nothing.
@@ -171,6 +161,10 @@ class VoiceViewModel
 
                         is VoiceCommand.Message -> {
                             person(command.name, call = false, messenger = command.messenger)
+                        }
+
+                        is VoiceCommand.Activity -> {
+                            activity(command.activity)
                         }
 
                         is VoiceCommand.Search -> {
@@ -202,6 +196,14 @@ class VoiceViewModel
                         }
                     }
                 }
+        }
+
+        private fun activity(activity: VoiceActivity) {
+            if (activity is VoiceActivity.Flashlight && !activities.hasTorch()) {
+                _state.value = VoiceUiState(message = R.string.voice_flash_unavailable)
+            } else {
+                ask(activities.prompt(activity)) { activities.run(activity) }
+            }
         }
 
         /** "Yes" to the question asked aloud. */

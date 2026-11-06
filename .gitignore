@@ -61,3 +61,7 @@ checkpoint.index
 /tools/command_nlu/v3/bundle/
 # The shipped voice-command model is app source, not a training artifact.
 !/feature/launcher/src/main/assets/command_nlu/*.tflite
+/tools/command_nlu/v4/student-*/
+/tools/command_nlu/v4/bundle/
+/tools/command_nlu/v4/vocabulary.json
+/tools/command_nlu/v4/v3-student-a-named.npz

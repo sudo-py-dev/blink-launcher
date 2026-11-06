@@ -33,6 +33,11 @@ sealed interface VoiceCommand {
 
     data object Help : VoiceCommand
 
+    /** Something to do rather than open: a selfie, a timer, the flashlight. */
+    data class Activity(
+        val activity: VoiceActivity,
+    ) : VoiceCommand
+
     data object Unknown : VoiceCommand
 }
 
@@ -112,7 +117,9 @@ object VoiceCommands {
         )
 
     /** The messenger a spoken name refers to ("WhatsApp", "טלגרם"), or null. */
-    fun messenger(name: String): Messenger? = messengers.entries.firstOrNull { key(it.key) == key(name) }?.value
+    fun messenger(name: String): Messenger? =
+        // Spaces ignored: "WhatsApp Business" normalizes to "whats app business".
+        key(name).replace(" ", "").let { wanted -> messengers.entries.firstOrNull { key(it.key).replace(" ", "") == wanted }?.value }
 
     private fun resolveMessage(name: String): VoiceCommand.Message {
         for ((alias, messenger) in messengers) {

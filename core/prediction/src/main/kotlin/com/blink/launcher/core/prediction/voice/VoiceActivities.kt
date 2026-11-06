@@ -8,10 +8,14 @@ sealed interface VoiceActivity {
 
     data object Video : VoiceActivity
 
-    /** [hour]/[minute] null: open the clock's new-alarm screen. */
+    /**
+     * [hour]/[minute]: a clock time. [inSeconds]: relative ("in 40 minutes", "שעתיים מעכשיו"),
+     * turned into a clock time when it runs. All null: open the clock's new-alarm screen.
+     */
     data class Alarm(
         val hour: Int? = null,
         val minute: Int? = null,
+        val inSeconds: Int? = null,
     ) : VoiceActivity
 
     /** [seconds] null: open the clock's timer screen. */
@@ -102,6 +106,17 @@ object VoiceActivities {
             "חצי שעה" to 30,
             "עשרים" to 20,
             "שלושים" to 30,
+            "ארבעים" to 40,
+            "חמישים" to 50,
+            "eleven" to 11,
+            "twelve" to 12,
+            "fifty" to 50,
+            "forty" to 40,
+            "אחת עשרה" to 11,
+            "אחד עשר" to 11,
+            "שתים עשרה" to 12,
+            "שתיים עשרה" to 12,
+            "שנים עשר" to 12,
         ).mapKeys { k(it.key) }
 
     private fun containsPhrase(
@@ -134,7 +149,7 @@ object VoiceActivities {
             }
 
             hasAny(text, alarmWords) -> {
-                time(text).let { (h, m) -> VoiceActivity.Alarm(h, m) }
+                alarm(text)
             }
 
             hasAny(text, videoWords) && (verb || containsPhrase(text, k("video camera")) || containsPhrase(text, k("מצלמת וידאו"))) -> {
@@ -163,10 +178,34 @@ object VoiceActivities {
         for ((i, word) in words.withIndex()) {
             val unit =
                 when (word) {
-                    "second", "seconds", "sec", "secs", "שניה", "שנייה", "שניות" -> 1
-                    "minute", "minutes", "min", "mins", "דקה", "דקות" -> 60
-                    "hour", "hours", "שעה", "שעות" -> 3600
-                    else -> continue
+                    "second", "seconds", "sec", "secs", "שניה", "שנייה", "שניות" -> {
+                        1
+                    }
+
+                    "minute", "minutes", "min", "mins", "דקה", "דקות" -> {
+                        60
+                    }
+
+                    "hour", "hours", "שעה", "שעות" -> {
+                        3600
+                    }
+
+                    // Hebrew dual forms carry their own "two".
+                    in twoHours -> {
+                        total += 7200
+                        found = true
+                        continue
+                    }
+
+                    in twoMinutes -> {
+                        total += 120
+                        found = true
+                        continue
+                    }
+
+                    else -> {
+                        continue
+                    }
                 }
             val amount = numberBefore(words, i) ?: if (unit == 3600 || word in listOf("דקה", "שניה", "שנייה")) 1 else continue
             total += amount * unit
@@ -181,21 +220,80 @@ object VoiceActivities {
         unitIndex: Int,
     ): Int? {
         if (unitIndex == 0) return null
-        words[unitIndex - 1].toIntOrNull()?.let { return it }
-        if (unitIndex >= 2) numberWords["${words[unitIndex - 2]} ${words[unitIndex - 1]}"]?.let { return it }
-        return numberWords[words[unitIndex - 1]]
+        val before = unprefixed(words[unitIndex - 1])
+        before.toIntOrNull()?.let { return it }
+        if (unitIndex >= 2) numberWords["${unprefixed(words[unitIndex - 2])} $before"]?.let { return it }
+        return numberWords[before]
     }
 
-    /** "7", "7 30", "7:30" (normalized to "7 30"), "seven" → hour and minute; nulls when none is said. */
+    /** Hebrew glues ב/ל/ו to numbers ("בחמש", "ל7", "ועשרים"); only stripped when a number remains. */
+    private fun unprefixed(word: String): String {
+        if (word.length > 1 && word[0] in "בלו") {
+            val rest = word.substring(1)
+            if (rest.toIntOrNull() != null || rest in numberWords || rest in hourWords) return rest
+        }
+        return word
+    }
+
+    // Compared after key(): final letters are folded (ם→מ), so literals go through k() too.
+    private val twoHours = setOf("שעתיים", "בשעתיים", "לשעתיים").map(::k).toSet()
+    private val twoMinutes = setOf("דקותיים").map(::k).toSet()
+    private val noonWords = setOf("noon", "צהריים").map(::k).toSet()
+    private val hourWords = setOf("noon", "midnight", "צהריים", "בצהריים", "חצות").map(::k).toSet()
+    private val pmWords = listOf("pm", "p m", "בערב", "אחהצ", "אחר הצהריים", "evening", "afternoon", "tonight").map(::k)
+    private val nightWords = listOf("בלילה", "at night").map(::k)
+    private val relativeWords = listOf("from now", "מעכשיו", "בעוד", "in").map(::k)
+
+    /** An alarm from what was said, or from the time words the model found ("בחמש בבוקר"). */
+    fun alarm(text: String): VoiceActivity.Alarm {
+        val t = k(text)
+        val words = t.split(' ')
+        // "in 40 minutes" / "בעוד שעתיים" / "שעתיים מעכשיו": relative to now.
+        val relative = hasAny(t, relativeWords.filter { it != "in" }) || (words.contains("in") && duration(t) != null)
+        if (relative) duration(t)?.let { return VoiceActivity.Alarm(inSeconds = it) }
+        val (h, m) = time(t)
+        return VoiceActivity.Alarm(h, m)
+    }
+
+    /** A timer from what was said, or from the duration words the model found. */
+    fun timer(text: String): VoiceActivity.Timer = VoiceActivity.Timer(duration(k(text)))
+
+    /** "7", "7 30", "seven thirty", "שבע וחצי", "בחמש בבוקר", "8 pm", "noon" → hour (0-23) and minute. */
     internal fun time(text: String): Pair<Int?, Int?> {
-        val words = text.split(' ')
+        val words = text.split(' ').map(::unprefixed)
+        if (words.any { it in noonWords } && words.none { it.toIntOrNull() != null || it in numberWords }) return 12 to 0
+        if (words.any { it in listOf("midnight", "חצות") }) return 0 to 0
         for ((i, word) in words.withIndex()) {
-            val stripped = word.removePrefix("ב").removePrefix("ל")
-            val hour = (word.toIntOrNull() ?: stripped.toIntOrNull() ?: numberWords[word]) ?: continue
+            // Two-word numbers ("שתים עשרה", "לשתים עשרה"): the prefix sits on the first word.
+            val loose = if (word.length > 1 && word[0] in "בלו") word.substring(1) else word
+            val pair = words.getOrNull(i + 1)?.let { numberWords["$word $it"] ?: numberWords["$loose $it"] }
+            val hour = word.toIntOrNull() ?: pair ?: numberWords[word] ?: continue
             if (hour !in 0..23) continue
-            val minute = words.getOrNull(i + 1)?.toIntOrNull()?.takeIf { it in 0..59 }
-            val pm = words.any { it in listOf("pm", "בערב", "אחהצ", "אחר", "בלילה") } && hour in 1..11
-            return (if (pm) hour + 12 else hour) to (minute ?: 0)
+            val next = i + if (pair != null) 2 else 1
+            val after = words.getOrNull(next)
+            val minute =
+                when {
+                    after == null -> 0
+
+                    after.toIntOrNull() != null -> after.toInt().takeIf { it in 0..59 } ?: 0
+
+                    after in listOf("וחצי", "half", "thirty") -> 30
+
+                    after in listOf("ורבע", "fifteen", "quarter") -> 15
+
+                    after == "forty" && words.getOrNull(next + 1) == "five" -> 45
+
+                    after in numberWords && numberWords.getValue(
+                        after,
+                    ) in 1..59 && after !in listOf("am", "pm") -> numberWords.getValue(after)
+
+                    else -> 0
+                }
+            // "11 בלילה" is 23:00 but "2 בלילה" stays 2:00; "2 בצהריים" is 14:00.
+            val pm =
+                (hasAny(text, pmWords) && hour in 1..11) || (hasAny(text, nightWords) && hour in 6..11) ||
+                    (containsPhrase(text, k("בצהריים")) && hour in 1..5)
+            return (if (pm) hour + 12 else hour) to minute
         }
         return null to null
     }

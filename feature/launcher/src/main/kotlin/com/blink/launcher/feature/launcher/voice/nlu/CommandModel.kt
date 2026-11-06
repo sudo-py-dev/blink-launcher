@@ -64,6 +64,11 @@ class CommandModel(
     val policy: CommandPolicy
     private val interpreter: Interpreter
 
+    /** v4 models take a second input of hashed character n-grams per token; v3 models do not. */
+    private var tokenInput = 0
+    private var gramInput = -1
+    private var gramsPerToken = 0
+
     init {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Model loading must run off the UI thread" }
         val beta = config.getJSONObject("beta_policy")
@@ -87,7 +92,25 @@ class CommandModel(
         buffer.rewind()
         interpreter = Interpreter(buffer, Interpreter.Options().setNumThreads(2))
         try {
-            require(interpreter.getInputTensor(0).shape().contentEquals(intArrayOf(1, length)))
+            for (i in 0 until interpreter.inputTensorCount) {
+                val shape = interpreter.getInputTensor(i).shape()
+                when (shape.size) {
+                    2 -> {
+                        require(shape.contentEquals(intArrayOf(1, length)))
+                        tokenInput = i
+                    }
+
+                    3 -> {
+                        require(shape[1] == length)
+                        gramInput = i
+                        gramsPerToken = shape[2]
+                    }
+
+                    else -> {
+                        error("Unexpected model input $i")
+                    }
+                }
+            }
         } catch (error: Exception) {
             interpreter.close()
             throw error
@@ -114,12 +137,26 @@ class CommandModel(
         tokens.forEach { input.putInt(vocabulary.optInt(it.value, UNKNOWN_ID)) }
         repeat(length - tokens.size - 1) { input.putInt(PAD_ID) }
         input.rewind()
+        val inputs = arrayOfNulls<Any>(interpreter.inputTensorCount)
+        inputs[tokenInput] = input
+        if (gramInput >= 0) {
+            // Position 0 is the CLS slot and padding stays 0, exactly as in training.
+            val grams = ByteBuffer.allocateDirect(length * gramsPerToken * 4).order(ByteOrder.nativeOrder())
+            repeat(gramsPerToken) { grams.putInt(0) }
+            tokens.forEach { token ->
+                val ids = CommandTokenizer.grams(token.value)
+                repeat(gramsPerToken) { grams.putInt(ids.getOrElse(it) { 0 }) }
+            }
+            repeat((length - tokens.size - 1) * gramsPerToken) { grams.putInt(0) }
+            grams.rewind()
+            inputs[gramInput] = grams
+        }
         val started = System.nanoTime()
         val buffers =
             (0 until interpreter.outputTensorCount).associateWith { index ->
                 ByteBuffer.allocateDirect(interpreter.getOutputTensor(index).numBytes()).order(ByteOrder.nativeOrder())
             }
-        interpreter.runForMultipleInputsOutputs(arrayOf(input), buffers.mapValues { it.value as Any })
+        interpreter.runForMultipleInputsOutputs(inputs, buffers.mapValues { it.value as Any })
         val outputs =
             buffers
                 .map { (index, buffer) ->
@@ -154,6 +191,11 @@ class CommandModel(
                     }
                 }
             }
+        }
+        // Optional details: "set an alarm" is fine without a time, but use one when it is there.
+        OPTIONAL[intent].orEmpty().forEach { kind ->
+            val index = kinds.indexOf(kind)
+            if (index >= 0) pointer(boundary, index, tokens.size)?.takeIf { it.gap > 0 }?.let { chosen += it }
         }
         val maxRisk = risks.max()
         val proposes = valid && intent != "unknown"
@@ -228,6 +270,7 @@ class CommandModel(
                 "message_contact" to listOf("contact", "phone"),
                 "search_web" to listOf("query"),
             )
+        val OPTIONAL = mapOf("set_alarm" to listOf("time"), "set_timer" to listOf("duration"))
 
         fun sigmoid(value: Double) = 1 / (1 + exp(-value.coerceIn(-60.0, 60.0)))
 
