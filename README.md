@@ -3,6 +3,15 @@
 Open the app you want in one touch: press and hold anywhere on home, glide to one of 5 predicted
 apps, release. On-device learning only, no INTERNET permission. English and Hebrew with full RTL.
 
+## Organize your launcher
+
+Move apps between home and the bottom dock, reorder dock icons, and arrange icons across drawer
+pages. App-provided actions can be pinned to home from their long-press menu.
+
+- [Moving icons and pinning actions](docs/icon-movement.md)
+- [Code map, shared helpers, and validation](docs/architecture.md)
+- [On-device intelligence](docs/on-device-intelligence.md)
+
 ## Build (Gradle CLI, no Android Studio needed)
 
 Requirements: JDK 17 and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`
@@ -16,6 +25,10 @@ Requirements: JDK 17 and an Android SDK with `platforms;android-37.2` and `build
 ./gradlew lintRelease spotlessCheck
 ./gradlew assembleRelease bundleRelease  # signed when keystore.properties exists
 ```
+
+A phone with a release-signed Blink cannot accept a debug-signed update under the same package
+name. With the local release key configured, use `./gradlew :app:installRelease` to update it while
+preserving launcher data. Use the same signing key as the installed build.
 
 Run `./scripts/release-gate.sh` before releasing. It checks formatting, JVM and Android unit tests
 (including system-service fault injection and the source guard scan), lint, and release builds.
