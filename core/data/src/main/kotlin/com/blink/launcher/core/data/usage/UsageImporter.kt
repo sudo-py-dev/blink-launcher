@@ -68,8 +68,8 @@ class UsageImporter
         /**
          * Average foreground minutes a day per package over the last week (screen time), read with
          * one aggregate query at most hourly. Empty without usage access.
+         * Usage access is a special AppOps grant checked by [hasAccess], rather than a runtime permission.
          */
-        // Usage access is a special AppOps grant checked by hasAccess(), rather than a runtime permission.
         @SuppressLint("MissingPermission")
         suspend fun dailyMinutes(): Map<String, Double> {
             if (!hasAccess()) return emptyMap()
