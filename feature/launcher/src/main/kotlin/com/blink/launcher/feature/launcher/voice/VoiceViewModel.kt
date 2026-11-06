@@ -9,8 +9,13 @@ import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.contacts.ContactsRepository
 import com.blink.launcher.core.data.launch.LaunchUseCase
 import com.blink.launcher.core.data.settings.SettingsRepository
+import com.blink.launcher.core.data.settingslinks.SettingsLink
 import com.blink.launcher.core.data.settingslinks.SettingsLinks
+import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.prediction.search.SearchItem
+import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
 import com.blink.launcher.feature.launcher.R
@@ -27,10 +32,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class VoiceChoiceKind { App, Setting, Call, Message }
+
 /** Choices stay visible until tapped; a voice match never picks an arbitrary person or number. */
 data class VoiceChoice(
     val title: String,
     val detail: String? = null,
+    val kind: VoiceChoiceKind = VoiceChoiceKind.App,
+    /** The app's icon for [VoiceChoiceKind.App] rows. */
+    val appKey: AppKey? = null,
     val execute: () -> Boolean,
 )
 
@@ -122,7 +132,7 @@ class VoiceViewModel
                         }
 
                         VoiceCommand.Unknown -> {
-                            _state.value = VoiceUiState(message = R.string.voice_unknown)
+                            bareName(raw)
                         }
                     }
                 }
@@ -148,28 +158,56 @@ class VoiceViewModel
                 }
         }
 
+        /** Just a name, no verb: open it only when an app or setting has exactly that name. */
+        private fun bareName(raw: String) {
+            val name = VoiceCommands.stripFillers(raw)
+            val app = VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
+            when {
+                app != null -> finish(launcher.launch(app.key, LaunchSource.Voice))
+                settingMatches(name).size == 1 -> setting(name)
+                else -> _state.value = VoiceUiState(message = R.string.voice_unknown)
+            }
+        }
+
         private fun open(name: String) {
             // Known settings aliases such as "Wi-Fi" are useful without the extra word "settings".
             val links = settingMatches(name)
-            val matches = VoiceCommands.matches(name, apps.apps.value) { it.label }
+            val list = apps.apps.value
+            val matches = VoiceCommands.matches(name, list) { it.label }
             if (matches.isEmpty() && links.isNotEmpty()) {
                 setting(name)
                 return
             }
-            val choices =
-                matches.map { app ->
-                    VoiceChoice(app.label, app.key.packageName) { launcher.launch(app.key, LaunchSource.Voice) }
+            if (matches.size == 1) {
+                finish(launcher.launch(matches.single().key, LaunchSource.Voice))
+                return
+            }
+            // Nothing by name: the search matcher's phonetic and typo tiers catch speech such as
+            // "וואטסאפ" for WhatsApp. Fuzzy hits are only offered, never opened by themselves.
+            val candidates =
+                matches.ifEmpty {
+                    SearchMatcher(list.map { SearchItem(it, it.key.flatten(), it.label) }).search(name, limit = MAX_FUZZY)
                 }
-            if (choices.size == 1) finish(choices.single().execute()) else choices(choices)
+            choices(candidates.map(::appChoice))
         }
 
-        private fun settingMatches(name: String) =
-            settingsLinks.all.filter { link ->
-                (listOf(link.label, link.id.replace('_', ' ')) + link.keywords).any { VoiceCommands.key(it) == VoiceCommands.key(name) }
+        private fun appChoice(app: App) =
+            VoiceChoice(app.label, kind = VoiceChoiceKind.App, appKey = app.key) { launcher.launch(app.key, LaunchSource.Voice) }
+
+        /** Spaces ignored: speech gives "wifi", "wi fi" or "Wi-Fi" for the same thing. */
+        private fun settingMatches(name: String): List<SettingsLink> {
+            val wanted = VoiceCommands.key(name).replace(" ", "")
+            if (wanted.isEmpty()) return emptyList()
+            return settingsLinks.all.filter { link ->
+                (listOf(link.label, link.id.replace('_', ' ')) + link.keywords).any { VoiceCommands.key(it).replace(" ", "") == wanted }
             }
+        }
 
         private fun setting(name: String) {
-            val options = settingMatches(name).map { link -> VoiceChoice(link.label) { settingsLinks.open(link) } }
+            val options =
+                settingMatches(name).map { link ->
+                    VoiceChoice(link.label, kind = VoiceChoiceKind.Setting) { settingsLinks.open(link) }
+                }
             if (options.size == 1) finish(options.single().execute()) else choices(options)
         }
 
@@ -184,6 +222,7 @@ class VoiceViewModel
                         VoiceChoice(
                             if (call) context.getString(R.string.voice_call_number) else context.getString(R.string.voice_message_number),
                             name,
+                            kind = if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message,
                         ) {
                             if (call) contacts.call(name) else contacts.message(name)
                         },
@@ -200,7 +239,9 @@ class VoiceViewModel
             val options =
                 matches.flatMap { contact ->
                     contact.phones.distinct().map { number ->
-                        VoiceChoice(contact.name, number) { if (call) contacts.call(number) else contacts.message(number) }
+                        VoiceChoice(contact.name, number, if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message) {
+                            if (call) contacts.call(number) else contacts.message(number)
+                        }
                     }
                 }
             choices(options, if (call) R.string.voice_confirm_call else R.string.voice_confirm_message)
@@ -211,6 +252,10 @@ class VoiceViewModel
             message: Int = R.string.voice_choose,
         ) {
             _state.value = VoiceUiState(choices = options, message = if (options.isEmpty()) R.string.voice_no_match else message)
+        }
+
+        private companion object {
+            const val MAX_FUZZY = 4
         }
 
         private fun finish(success: Boolean) {

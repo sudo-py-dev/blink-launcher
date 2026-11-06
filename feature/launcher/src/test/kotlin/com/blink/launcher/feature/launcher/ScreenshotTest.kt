@@ -202,7 +202,12 @@ class ScreenshotTest {
                     ArcGestureState().apply {
                         val snap = ArcSnapshot(homeState().slots, setOf(0), persistentListOf())
                         mirrored = rtl
-                        open(snap, slotCenters(Offset(700f, 1800f), snap.slots.size, size, geometry, rtl), Offset(700f, 1800f))
+                        open(
+                            snap,
+                            slotCenters(Offset(700f, 1800f), snap.slots.size, size, geometry, rtl),
+                            Offset(700f, 1800f),
+                            geometry.radiusPx,
+                        )
                         setHighlight(0)
                     }
                 }

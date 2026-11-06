@@ -202,7 +202,6 @@
     <string name="voice_speech_failed">זיהוי הדיבור לא הושלם. נסה שוב או הקלד פקודה.</string>
     <string name="voice_speech_settings">הגדרות דיבור</string>
     <string name="voice_action_failed">לא ניתן לפתוח את הפעולה. ייתכן שהיישום או דף המערכת אינם זמינים.</string>
-    <string name="voice_examples">נסה: ״פתח וואטסאפ״, ״התקשר אל דני״, ״שלח הודעה לדני״, ״פתח הגדרות בלוטוס״, ״הגדרות בלינק״, ״חפש קפה״, ״ביטול״. לשיחה בוחרים מספר; הודעה נפתחת כטיוטה.</string>
     <string name="settings_saved_automatically">השינויים נשמרים אוטומטית</string>
     <string name="settings_voice_hint">פתיחת יישומים, חיוג וגישה להגדרות באמצעות פקודות קוליות</string>
     <string name="voice_device_mode">דיבור במכשיר</string>
@@ -229,4 +228,11 @@
     <string name="stats_group_suggestions">הצעות</string>
     <string name="stats_group_sources">לפי מקור</string>
     <string name="onboarding_skip">דילוג</string>
+    <string name="voice_options">אפשרויות דיבור</string>
+    <string name="voice_example_open">פתח מצלמה</string>
+    <string name="voice_example_call">התקשר לאמא</string>
+    <string name="voice_example_setting">הגדרות Wi-Fi</string>
+    <string name="voice_example_blink">הגדרות בלינק</string>
+    <string name="rail_hint_first">א</string>
+    <string name="rail_hint_last">ת</string>
 </resources>

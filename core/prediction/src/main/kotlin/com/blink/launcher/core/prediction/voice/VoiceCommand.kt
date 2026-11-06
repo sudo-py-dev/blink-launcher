@@ -38,29 +38,122 @@ sealed interface VoiceCommand {
 object VoiceCommands {
     fun key(text: String): String = TextNormalizer.words(text).joinToString(" ")
 
-    fun parse(raw: String): VoiceCommand {
+    private val launcherSettingsPhrases =
+        listOf(
+            "launcher settings",
+            "open launcher settings",
+            "blink settings",
+            "open blink settings",
+            "הגדרות המשגר",
+            "הגדרות בלינק",
+            "פתח הגדרות בלינק",
+        ).map(::key)
+
+    /** Spoken padding around a command: "hey Blink, please open Maps now" → "open Maps". */
+    private val leadingFillers =
+        listOf(
+            "hey blink",
+            "ok blink",
+            "okay blink",
+            "blink",
+            "please",
+            "can you",
+            "could you",
+            "would you",
+            "i want to",
+            "i would like to",
+            "i d like to",
+            "היי בלינק",
+            "בלינק",
+            "בבקשה",
+            "אפשר",
+        ).map(::key).sortedByDescending { it.length }
+    private val trailingFillers = listOf("please", "for me", "now", "בבקשה", "עכשיו").map(::key)
+
+    fun stripFillers(input: String): String {
+        val words = Regex("\\S+").findAll(input.trim()).map { it.value }.toMutableList()
+        var changed = true
+        while (changed && words.isNotEmpty()) {
+            changed = false
+            for (filler in leadingFillers) {
+                val n = filler.split(' ').size
+                if (words.size > n && key(words.take(n).joinToString(" ")) == filler) {
+                    repeat(n) { words.removeAt(0) }
+                    changed = true
+                    break
+                }
+            }
+            for (filler in trailingFillers) {
+                val n = filler.split(' ').size
+                if (words.size > n && key(words.takeLast(n).joinToString(" ")) == filler) {
+                    repeat(n) { words.removeAt(words.lastIndex) }
+                    changed = true
+                    break
+                }
+            }
+        }
+        return words.joinToString(" ")
+    }
+
+    fun parse(input: String): VoiceCommand {
+        // "Blink settings" names Blink itself; check it before "blink" is stripped as a wake word.
+        if (key(input) in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
+        val raw = stripFillers(input)
         val text = key(raw)
         if (text in listOf("home", "go home", "cancel", "בית", "מסך הבית", "בטל", "ביטול")) return VoiceCommand.Home
         if (text in listOf("help", "commands", "עזרה", "פקודות")) return VoiceCommand.Help
         if (text in listOf("settings", "open settings", "הגדרות", "פתח הגדרות", "פתיחת הגדרות")) return VoiceCommand.DeviceSettings
-        if (text in
-            listOf(
-                "launcher settings",
-                "open launcher settings",
-                "blink settings",
-                "open blink settings",
-                "הגדרות המשגר",
-                "הגדרות בלינק",
-                "פתח הגדרות בלינק",
-            )
-        ) {
-            return VoiceCommand.LauncherSettings
-        }
+        if (text in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
+        val setting = { s: String -> VoiceCommand.Setting(s) }
+        val call = { s: String -> VoiceCommand.Call(s) }
+        val message = { s: String -> VoiceCommand.Message(s) }
+        val open = { s: String -> VoiceCommand.Open(s) }
         val prefixes =
             listOf(
-                "open settings for" to { s: String -> VoiceCommand.Setting(s) },
-                "settings for" to { s: String -> VoiceCommand.Setting(s) },
-                "הגדרות של" to { s: String -> VoiceCommand.Setting(s) },
+                "open settings for" to setting,
+                "settings for" to setting,
+                "הגדרות של" to setting,
+                // Blink cannot flip system toggles; these open the setting's own page or panel.
+                "turn on" to setting,
+                "turn off" to setting,
+                "switch on" to setting,
+                "switch off" to setting,
+                "enable" to setting,
+                "disable" to setting,
+                "הפעל את" to setting,
+                "הפעל" to setting,
+                "תפעיל" to setting,
+                "הדלק" to setting,
+                "תדליק" to setting,
+                "כבה" to setting,
+                "תכבה" to setting,
+                // Spoken Hebrew mostly uses the future form ("תתקשר"), often feminine ("תתקשרי").
+                "תתקשר אל" to call,
+                "תתקשרי אל" to call,
+                "תתקשר ל" to call,
+                "תתקשרי ל" to call,
+                "התקשרי ל" to call,
+                "תתקשר" to call,
+                "תתקשרי" to call,
+                "התקשרי" to call,
+                "תחייג ל" to call,
+                "תחייג" to call,
+                "חייגי" to call,
+                "תשלח הודעה ל" to message,
+                "תשלחי הודעה ל" to message,
+                "שלחי הודעה ל" to message,
+                "תשלח הודעה" to message,
+                "שלחי הודעה" to message,
+                "תחפש" to { s: String -> VoiceCommand.Search(s) },
+                "חפשי" to { s: String -> VoiceCommand.Search(s) },
+                "תפתח את" to open,
+                "תפתחי את" to open,
+                "פתחי את" to open,
+                "תפתח" to open,
+                "תפתחי" to open,
+                "פתחי" to open,
+                "start" to open,
+                "go to" to open,
                 "call" to { s: String -> VoiceCommand.Call(s) },
                 "dial" to { s: String -> VoiceCommand.Call(s) },
                 "התקשר אל" to { s: String -> VoiceCommand.Call(s) },
@@ -107,7 +200,23 @@ object VoiceCommands {
             }
             return command
         }
+        // "Wi-Fi settings" / "הגדרות בלוטוס" without a verb.
+        val settingsWord = key("settings")
+        if (text.endsWith(" $settingsWord")) return VoiceCommand.Setting(text.removeSuffix(" $settingsWord"))
+        val hebrewSettings = key("הגדרות")
+        if (text.startsWith("$hebrewSettings ")) return VoiceCommand.Setting(text.removePrefix("$hebrewSettings "))
         return VoiceCommand.Unknown
+    }
+
+    /** Only names that equal [name] (spaces ignored): safe to act on without asking. */
+    fun <T> exact(
+        name: String,
+        items: List<T>,
+        label: (T) -> String,
+    ): List<T> {
+        val compact = key(name).replace(" ", "")
+        if (compact.isEmpty()) return emptyList()
+        return items.filter { key(label(it)).replace(" ", "") == compact }
     }
 
     /** Exact names win; otherwise return every prefix/substring match for an explicit choice. */

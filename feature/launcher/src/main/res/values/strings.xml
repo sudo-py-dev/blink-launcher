@@ -200,7 +200,6 @@
     <string name="voice_speech_failed">Speech recognition could not finish. Try again or type the command.</string>
     <string name="voice_speech_settings">Speech settings</string>
     <string name="voice_action_failed">This action could not open. The app or system page may be unavailable.</string>
-    <string name="voice_examples">Try: “open WhatsApp”, “call Alex”, “message Alex”, “open Bluetooth settings”, “open blink settings”, “search for coffee”, “cancel”. Calls ask you to choose a number; messages open a draft.</string>
     <string name="settings_saved_automatically">Changes save automatically</string>
     <string name="settings_voice_hint">Open apps, call people, and reach settings with voice commands</string>
     <string name="voice_device_mode">Device speech</string>
@@ -226,4 +225,11 @@
     <string name="stats_group_suggestions">Suggestions</string>
     <string name="stats_group_sources">By source</string>
     <string name="onboarding_skip">Skip</string>
+    <string name="voice_options">Speech options</string>
+    <string name="voice_example_open">Open Camera</string>
+    <string name="voice_example_call">Call Mom</string>
+    <string name="voice_example_setting">Wi-Fi settings</string>
+    <string name="voice_example_blink">Blink settings</string>
+    <string name="rail_hint_first">A</string>
+    <string name="rail_hint_last">Z</string>
 </resources>

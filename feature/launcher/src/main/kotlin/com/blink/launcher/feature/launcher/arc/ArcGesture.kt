@@ -25,6 +25,9 @@ import com.blink.launcher.feature.launcher.drawer.DrawerSection
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -66,6 +69,10 @@ class ArcGestureState {
     var slots: ImmutableList<SlotTarget> by mutableStateOf(persistentListOf())
         private set
     var slotCenters: List<Offset> by mutableStateOf(emptyList())
+        private set
+
+    /** Middle of the arc (slot 1 sits straight above it); slots are chosen by direction from here. */
+    var arcCenter: Offset by mutableStateOf(Offset.Zero)
         private set
 
     /** Where the finger went down: slots scale in from here. */
@@ -111,8 +118,11 @@ class ArcGestureState {
         snapshot: ArcSnapshot,
         centers: List<Offset>,
         touch: Offset,
+        radius: Float,
     ) {
         origin = touch
+        // Slot 1 sits straight above the arc's middle, one radius away.
+        arcCenter = centers.firstOrNull()?.let { Offset(it.x, it.y + radius) } ?: touch
         slots = snapshot.slots
         sections = snapshot.sections
         railEntries = AlphabetRail.build(snapshot.sections.map { it.index })
@@ -140,9 +150,11 @@ class ArcGestureState {
         pinBadgeHot = hot
     }
 
-    /** Where the pin badge sits: above its slot. */
-    fun pinBadgeCenter(geometry: ArcGeometry): Offset? =
-        slotCenters.getOrNull(pinBadge)?.let { it.copy(y = it.y - geometry.slotRadiusPx * PIN_BADGE_LIFT) }
+    /** Where the pin badge sits: just outside its slot, away from the other slots. */
+    fun pinBadgeCenter(geometry: ArcGeometry): Offset? {
+        val slot = slotCenters.getOrNull(pinBadge) ?: return null
+        return slot + badgeOffset(slot - arcCenter, geometry.slotRadiusPx)
+    }
 
     internal fun setRail(
         active: Boolean,
@@ -215,13 +227,14 @@ internal fun slotCenters(
             Offset(if (rtl) -dx else dx, (sin(rad) * g.radiusPx).toFloat())
         }
     if (raw.isEmpty()) return raw
-    // Fit every icon (and the pin badge above the top one) inside the safe area: shift the whole
+    // Fit every icon, every pin badge and the name label inside the safe area: shift the whole
     // arc, never the shape, so slots stay where the thumb expects them relative to each other.
     val pad = g.slotRadiusPx * 1.25f + EDGE_PAD
-    val badgeLift = g.slotRadiusPx * PIN_BADGE_LIFT
-    val minX = raw.minOf { it.x } - pad
-    val maxX = raw.maxOf { it.x } + pad
-    val minY = raw.minOf { it.y } - pad - badgeLift
+    val badges = raw.map { it + badgeOffset(it, g.slotRadiusPx) }
+    val labelTop = raw.first().y - g.slotRadiusPx * (LABEL_BOTTOM + LABEL_HEIGHT)
+    val minX = minOf(raw.minOf { it.x } - pad, badges.minOf { it.x } - g.slotRadiusPx - EDGE_PAD)
+    val maxX = maxOf(raw.maxOf { it.x } + pad, badges.maxOf { it.x } + g.slotRadiusPx + EDGE_PAD)
+    val minY = minOf(raw.minOf { it.y } - pad, badges.minOf { it.y } - g.slotRadiusPx - EDGE_PAD, labelTop - EDGE_PAD)
     val maxY = raw.maxOf { it.y } + pad
     val left = g.safeLeft
     val right = size.width - g.safeRight
@@ -276,7 +289,7 @@ fun Modifier.blinkGesture(
             val snap = snapshot()
             if (snap.slots.isEmpty() && snap.sections.isEmpty()) return@awaitEachGesture
             state.mirrored = rtl
-            state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl), down.position)
+            state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl), down.position, g.radiusPx)
             tick(view, state.haptics)
 
             var result: ArcResult? = null
@@ -317,15 +330,7 @@ fun Modifier.blinkGesture(
                 if (state.pinBadgeHot) state.setPinBadge(state.pinBadge, hot = false)
 
                 val glided = (pos - down.position).getDistance() >= g.minGlidePx
-                val hit =
-                    if (!glided) {
-                        -1
-                    } else {
-                        state.slotCenters.indexOfFirst {
-                            hypot(it.x - pos.x, it.y - pos.y) <=
-                                g.slotRadiusPx * SLOT_HIT_SCALE
-                        }
-                    }
+                val hit = if (glided) pickSlot(state.slotCenters, state.arcCenter, pos, g) else -1
                 if (hit != state.highlighted) {
                     state.setHighlight(hit)
                     highlightSince = SystemClock.uptimeMillis()
@@ -338,6 +343,56 @@ fun Modifier.blinkGesture(
             result?.let(onResult)
         }
     }
+
+/**
+ * The slot the finger points at. Landing on an icon picks it; otherwise, once the finger is at
+ * least half the radius out from the arc's middle, the slot in that direction (within about half
+ * the gap to its neighbours) is picked, so a quick flick works without aiming at the icon.
+ */
+internal fun pickSlot(
+    centers: List<Offset>,
+    arcCenter: Offset,
+    pos: Offset,
+    g: ArcGeometry,
+): Int {
+    val direct = centers.indexOfFirst { hypot(it.x - pos.x, it.y - pos.y) <= g.slotRadiusPx * SLOT_HIT_SCALE }
+    if (direct >= 0) return direct
+    val d = pos - arcCenter
+    val distance = d.getDistance()
+    if (distance < g.radiusPx * MIN_REACH || distance > g.radiusPx + g.slotRadiusPx * MAX_REACH) return -1
+    val angle = atan2(d.y, d.x)
+    var best = -1
+    var bestDiff = Float.MAX_VALUE
+    centers.forEachIndexed { i, c ->
+        val diff = angleBetween(angle, atan2(c.y - arcCenter.y, c.x - arcCenter.x))
+        if (diff < bestDiff) {
+            bestDiff = diff
+            best = i
+        }
+    }
+    return if (bestDiff <= MAX_ANGLE_RAD) best else -1
+}
+
+private fun angleBetween(
+    a: Float,
+    b: Float,
+): Float {
+    val d = abs(a - b) % (2 * PI.toFloat())
+    return if (d > PI) 2 * PI.toFloat() - d else d
+}
+
+/**
+ * Pin badge offset from its slot: outward along the slot's direction, but tilted up for the side
+ * slots (at most 30° from vertical) so it never lands on a neighbouring icon and the arc still fits a 360 dp screen.
+ */
+internal fun badgeOffset(
+    fromCenter: Offset,
+    slotRadius: Float,
+): Offset {
+    val angle = atan2(fromCenter.y, fromCenter.x).coerceIn(-(PI - BADGE_MAX_TILT).toFloat(), -BADGE_MAX_TILT.toFloat())
+    val distance = slotRadius * BADGE_DISTANCE
+    return Offset(cos(angle) * distance, sin(angle) * distance)
+}
 
 private fun trackRail(
     state: ArcGestureState,
@@ -416,4 +471,16 @@ private fun tick(
 
 private const val SLOT_HIT_SCALE = 1.1f
 private const val PIN_REST_MS = 1_000L
-private const val PIN_BADGE_LIFT = 2.6f
+
+/** Direction picking works from half the radius out to a bit past the icons. */
+private const val MIN_REACH = 0.5f
+private const val MAX_REACH = 1.6f
+
+/** About half the 40–42° gap between neighbouring slots. */
+private val MAX_ANGLE_RAD = Math.toRadians(22.0).toFloat()
+private const val BADGE_DISTANCE = 2.3f
+private val BADGE_MAX_TILT = Math.toRadians(60.0)
+
+/** The highlighted app's name sits above slot 1's pin badge, in slot-radius units. */
+internal const val LABEL_BOTTOM = 3.5f
+internal const val LABEL_HEIGHT = 1.5f

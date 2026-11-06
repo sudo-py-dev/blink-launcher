@@ -267,22 +267,6 @@ class ScreenGalleryTest {
             FolderOverlay(homeState().items[2] as HomeItem.Folder, emptySet(), { emptyList() }, {}) {}
         }
 
-    @Test fun arcAnimated() =
-        animated("05_arc") {
-            val g = geometry(LocalDensity.current)
-            val size = IntSize(1233, 2673)
-            val state =
-                remember {
-                    ArcGestureState().apply {
-                        val snap = ArcSnapshot(slots, setOf(0), persistentListOf())
-                        val at = Offset(780f, 1900f)
-                        open(snap, slotCenters(at, snap.slots.size, size, g, false), at)
-                        setHighlight(0)
-                    }
-                }
-            ArcOverlay(state, g, size)
-        }
-
     private fun geometry(density: androidx.compose.ui.unit.Density) =
         with(density) {
             ArcGeometry(
@@ -296,6 +280,49 @@ class ScreenGalleryTest {
             )
         }
 
+    /** The arc after its scale-in, over a wallpaper, finger at [at]; optional pin badge on [badge]. */
+    private fun arcShot(
+        name: String,
+        at: Offset,
+        rtl: Boolean = false,
+        highlight: Int = 0,
+        badge: Int = -1,
+    ) {
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                BlinkTheme {
+                    val g = geometry(LocalDensity.current)
+                    val size = IntSize(1233, 2673)
+                    val state =
+                        remember {
+                            ArcGestureState().apply {
+                                val snap = ArcSnapshot(this@ScreenGalleryTest.slots, setOf(0), sections(apps))
+                                mirrored = rtl
+                                open(snap, slotCenters(at, snap.slots.size, size, g, rtl), at, g.radiusPx)
+                                setHighlight(highlight)
+                                if (badge >= 0) setPinBadge(badge)
+                            }
+                        }
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(listOf(Color(0xFFF5F5F0), Color(0xFFE0C3FC), Color(0xFF3A2F5B))),
+                        ),
+                    ) { ArcOverlay(state, g, size) }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onRoot().captureRoboImage("build/gallery/$name.png")
+    }
+
+    @Test fun arcMiddle() = arcShot("05a_arc_middle", Offset(616f, 1500f))
+
+    @Test fun arcBottomCorner() = arcShot("05b_arc_bottom_corner", Offset(1180f, 2640f), highlight = 4)
+
+    @Test fun arcSideBadge() = arcShot("05c_arc_badge_side", Offset(616f, 1900f), highlight = 3, badge = 3)
+
+    @Test fun arcTopBadgeRtl() = arcShot("05d_arc_badge_top_rtl", Offset(300f, 60f), rtl = true, highlight = 0, badge = 0)
+
     @Test fun arcScreens() {
         val size = IntSize(1233, 2673)
         shot("06_letter_rail", wallpaper = true) {
@@ -304,9 +331,9 @@ class ScreenGalleryTest {
             val state =
                 remember {
                     ArcGestureState().apply {
-                        val snap = ArcSnapshot(slots, emptySet(), sections(apps + hebrewApps))
+                        val snap = ArcSnapshot(this@ScreenGalleryTest.slots, emptySet(), sections(apps + hebrewApps))
                         mirrored = rtl
-                        open(snap, emptyList(), Offset(600f, 1500f))
+                        open(snap, emptyList(), Offset(600f, 1500f), g.radiusPx)
                         val letter = railEntries.indexOfFirst { it.letter == "M" }
                         setRail(active = true, letter = letter, letterY = 1100f, locked = true, app = 0)
                     }

@@ -42,4 +42,31 @@ class VoiceCommandsTest {
         assertTrue(VoiceCommands.matches("m", apps) { it }.isEmpty())
         assertTrue(VoiceCommands.matches("", apps) { it }.isEmpty())
     }
+
+    @Test fun spokenPaddingIsIgnored() {
+        assertEquals(VoiceCommand.Open("whatsapp"), VoiceCommands.parse("Hey Blink, please open WhatsApp"))
+        assertEquals(VoiceCommand.Open("maps"), VoiceCommands.parse("can you open maps for me"))
+        assertEquals(VoiceCommand.LauncherSettings, VoiceCommands.parse("Blink settings"))
+        assertEquals(VoiceCommand.Open("מפות"), VoiceCommands.parse("בבקשה תפתח את מפות"))
+    }
+
+    @Test fun hebrewFutureAndFeminineForms() {
+        assertEquals(VoiceCommand.Call("אמא"), VoiceCommands.parse("תתקשרי לאמא"))
+        assertEquals(VoiceCommand.Call("דני"), VoiceCommands.parse("תתקשר לדני"))
+        assertEquals(VoiceCommand.Message("דני"), VoiceCommands.parse("תשלח הודעה לדני"))
+        assertEquals(VoiceCommand.Open("וואטסאפ"), VoiceCommands.parse("תפתחי וואטסאפ"))
+    }
+
+    @Test fun togglesAndBareSettingsOpenTheSetting() {
+        assertEquals(VoiceCommand.Setting("wi fi"), VoiceCommands.parse("turn on Wi-Fi"))
+        assertEquals(VoiceCommand.Setting("bluetooth"), VoiceCommands.parse("bluetooth settings"))
+        assertEquals(VoiceCommand.Setting("בלוטוס"), VoiceCommands.parse("הפעל בלוטוס"))
+        assertEquals(VoiceCommand.Setting("בלוטוס"), VoiceCommands.parse("הגדרות בלוטוס"))
+    }
+
+    @Test fun exactOnlyMatchesWholeNames() {
+        val apps = listOf("Maps", "Maps Go", "WhatsApp")
+        assertEquals(listOf("WhatsApp"), VoiceCommands.exact("whats app", apps) { it })
+        assertTrue(VoiceCommands.exact("map", apps) { it }.isEmpty())
+    }
 }

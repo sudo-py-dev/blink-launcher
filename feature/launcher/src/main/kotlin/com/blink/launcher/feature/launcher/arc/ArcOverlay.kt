@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,8 +61,39 @@ fun ArcOverlay(
     size: IntSize,
 ) {
     if (!state.visible) return
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.25f) }) {
-        if (state.railActive) Rail(state, geometry, size) else Slots(state, geometry)
+    // Slot positions are absolute (left-based) pixels: anchor to the absolute top-left, or in RTL
+    // every slot would start from the right edge and be pushed off screen.
+    Box(
+        Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.25f) },
+        contentAlignment = AbsoluteAlignment.TopLeft,
+    ) {
+        if (state.railActive) {
+            Rail(state, geometry, size)
+        } else {
+            Slots(state, geometry)
+            if (state.sections.isNotEmpty()) RailHint(state.mirrored)
+        }
+    }
+}
+
+/** A small A–Z tab on the rail's edge while the arc is open: glide there for every app. */
+@Composable
+private fun BoxScope.RailHint(mirrored: Boolean) {
+    Column(
+        Modifier
+            .align(if (mirrored) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+            .padding(horizontal = 4.dp)
+            .width(ArcGeometry.RailWidth - 8.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
+            .padding(vertical = BlinkTheme.tokens.spaceM),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(stringResource(R.string.rail_hint_first), style = MaterialTheme.typography.labelMedium, color = color)
+        Text("⋮", style = MaterialTheme.typography.labelMedium, color = color)
+        Text(stringResource(R.string.rail_hint_last), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
@@ -105,10 +137,16 @@ private fun Slots(
     PinBadge(state, g)
     val label = state.slots.getOrNull(state.highlighted)?.label
     if (label != null) {
-        val top = state.slotCenters.minOf { it.y } - with(density) { (slotSize + 28.dp).toPx() }
+        // Above slot 1 and clear of its pin badge; slotCenters keeps this band on screen.
+        val first = state.slotCenters.first()
+        val top = first.y - g.slotRadiusPx * (LABEL_BOTTOM + LABEL_HEIGHT)
+        val bandHeight = with(density) { (g.slotRadiusPx * LABEL_HEIGHT).toDp() }
         // A dark pill, like the system's own tooltips: readable over any wallpaper.
         Box(
-            Modifier.fillMaxWidth().absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
+            Modifier
+                .fillMaxWidth()
+                .height(bandHeight)
+                .absoluteOffset { IntOffset(0, top.roundToInt().coerceAtLeast(0)) },
             contentAlignment = Alignment.Center,
         ) {
             Text(
