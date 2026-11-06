@@ -68,7 +68,8 @@ class SettingsViewModel
         private val usage: UsageImporter,
         private val backup: BackupRepository,
         private val stats: StatsRepository,
-        private val icons: IconCache,
+        /** App-wide icon renderer: Settings, onboarding and dialogs draw real icons too. */
+        val icons: IconCache,
         private val arcSlots: ArcSlotsRepository,
         log: LaunchLogRepository,
         dock: DockRepository,

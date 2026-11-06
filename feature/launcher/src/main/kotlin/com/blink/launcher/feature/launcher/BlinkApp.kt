@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.common.BlinkMotion
+import com.blink.launcher.feature.launcher.common.LocalIconCache
 import com.blink.launcher.feature.launcher.common.sharedAxisByDepth
 import com.blink.launcher.feature.launcher.onboarding.OnboardingScreen
 import com.blink.launcher.feature.launcher.settings.SettingsScreen
@@ -40,37 +42,40 @@ fun BlinkApp(
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         // Each screen keeps its saved state (scroll, Settings tab) while another one is shown.
         val saved = rememberSaveableStateHolder()
-        AnimatedContent(
-            targetState = screen,
-            transitionSpec = {
-                if (initialState == Screen.Onboarding) {
-                    BlinkMotion.fadeThrough()
-                } else {
-                    sharedAxisByDepth(rtl) { it.depth }
-                }
-            },
-            label = "surface",
-        ) { target ->
-            saved.SaveableStateProvider(target.name) {
-                when (target) {
-                    Screen.Onboarding -> {
-                        OnboardingScreen(settingsViewModel)
+        // Every screen draws real app icons, not only home: Settings lists apps too.
+        CompositionLocalProvider(LocalIconCache provides settingsViewModel.icons) {
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    if (initialState == Screen.Onboarding) {
+                        BlinkMotion.fadeThrough()
+                    } else {
+                        sharedAxisByDepth(rtl) { it.depth }
                     }
+                },
+                label = "surface",
+            ) { target ->
+                saved.SaveableStateProvider(target.name) {
+                    when (target) {
+                        Screen.Onboarding -> {
+                            OnboardingScreen(settingsViewModel)
+                        }
 
-                    Screen.Settings -> {
-                        SettingsScreen(
-                            settingsViewModel,
-                            onBack = { surface = Surface.Home },
-                            onOpenStats = { surface = Surface.Stats },
-                        )
-                    }
+                        Screen.Settings -> {
+                            SettingsScreen(
+                                settingsViewModel,
+                                onBack = { surface = Surface.Home },
+                                onOpenStats = { surface = Surface.Stats },
+                            )
+                        }
 
-                    Screen.Stats -> {
-                        StatsScreen(settingsViewModel) { surface = Surface.Settings }
-                    }
+                        Screen.Stats -> {
+                            StatsScreen(settingsViewModel) { surface = Surface.Settings }
+                        }
 
-                    Screen.Home -> {
-                        LauncherRoute(homeEvents = homeEvents, onOpenSettings = { surface = Surface.Settings })
+                        Screen.Home -> {
+                            LauncherRoute(homeEvents = homeEvents, onOpenSettings = { surface = Surface.Settings })
+                        }
                     }
                 }
             }
