@@ -111,6 +111,9 @@ object VoiceCommands {
             "סיגנל" to Messenger.Signal,
         )
 
+    /** The messenger a spoken name refers to ("WhatsApp", "טלגרם"), or null. */
+    fun messenger(name: String): Messenger? = messengers.entries.firstOrNull { key(it.key) == key(name) }?.value
+
     private fun resolveMessage(name: String): VoiceCommand.Message {
         for ((alias, messenger) in messengers) {
             for (separator in listOf(" on ", " via ", " using ", " ב", " דרך ")) {

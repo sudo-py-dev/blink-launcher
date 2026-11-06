@@ -1,0 +1,55 @@
+{
+  "version": 3,
+  "max_length": 64,
+  "max_input_utf16": 4096,
+  "models": [
+    "student-a.tflite"
+  ],
+  "temperature": 1.5,
+  "quality_threshold": 1.01,
+  "risk_limit": 0.5,
+  "support_min": 0.5,
+  "intents": [
+    "open_app",
+    "open_setting",
+    "open_launcher_settings",
+    "call_contact",
+    "message_contact",
+    "search_web",
+    "home",
+    "help",
+    "unknown"
+  ],
+  "entity_kinds": [
+    "app",
+    "contact",
+    "setting",
+    "messenger",
+    "phone",
+    "query"
+  ],
+  "risk_labels": [
+    "negation",
+    "cancellation",
+    "multi_action",
+    "unsupported",
+    "ambiguous"
+  ],
+  "tokenizer": "hebrew-word-v3",
+  "pad_id": 0,
+  "unknown_id": 1,
+  "cls_id": 2,
+  "calibration_criteria_met": false,
+  "beta_policy": {
+    "model": "student-a.tflite",
+    "temperature": 1.5,
+    "quality_threshold": 0.6,
+    "risk_limit": 0.5,
+    "support_min": 0.5,
+    "risk_veto": true,
+    "parser_fallback": true
+  },
+  "deployment_approved": false,
+  "execution_enabled": false,
+  "calibration_note": "Wilson upper endpoint z=1.96 on the held-out calibration fold; not a real-world safety guarantee."
+}

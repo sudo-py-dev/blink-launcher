@@ -1,4 +1,4 @@
-package com.blink.launcher.nlu
+package com.blink.launcher.feature.launcher.voice.nlu
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

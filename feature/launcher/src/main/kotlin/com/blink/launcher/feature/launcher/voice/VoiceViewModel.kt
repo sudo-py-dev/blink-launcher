@@ -23,6 +23,8 @@ import com.blink.launcher.core.prediction.search.TinyTextModel
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
 import com.blink.launcher.feature.launcher.R
+import com.blink.launcher.feature.launcher.voice.nlu.CommandInterpreter
+import com.blink.launcher.feature.launcher.voice.nlu.CommandSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +72,7 @@ class VoiceViewModel
         private val launcher: LaunchUseCase,
         private val settingsLinks: SettingsLinks,
         private val settings: SettingsRepository,
+        private val interpreter: CommandInterpreter,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val _state = MutableStateFlow(VoiceUiState())
@@ -128,7 +131,13 @@ class VoiceViewModel
             _state.value = VoiceUiState(busy = true)
             job =
                 viewModelScope.launch {
-                    when (val command = VoiceCommands.parse(raw)) {
+                    val interpretation = interpreter.interpret(raw)
+                    if (interpretation.source == CommandSource.Rejected) {
+                        // The model heard "don't", "cancel that", two actions, or similar: do nothing.
+                        _state.value = VoiceUiState(message = R.string.voice_unknown)
+                        return@launch
+                    }
+                    when (val command = interpretation.command) {
                         is VoiceCommand.Open -> {
                             open(command.name)
                         }

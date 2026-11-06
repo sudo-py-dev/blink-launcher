@@ -161,7 +161,20 @@ fun VoiceDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Mic, contentDescription = null) },
-        title = { Text(stringResource(R.string.voice_title)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.voice_title))
+                Text(
+                    stringResource(R.string.voice_beta),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier =
+                        Modifier
+                            .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        },
         text = {
             Column(
                 Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),

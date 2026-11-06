@@ -148,6 +148,7 @@ object GridOccupancy {
         }
         return null
     }
+
     /**
      * Makes room for [target] on its page by pushing the items in the way aside, the way modern
      * launchers do while you drag. [others] are the page's other items (not the dragged one).

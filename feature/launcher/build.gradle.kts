@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation(libs.androidx.appcompat)
+    implementation(libs.litert)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)

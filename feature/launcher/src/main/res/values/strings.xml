@@ -170,7 +170,7 @@
     <string name="settings_haptics">Touch feedback</string>
     <string name="settings_haptics_hint">Vibrate gently when selecting apps and letters</string>
     <string name="voice_title">Voice commands</string>
-    <string name="voice_privacy">Fixed commands, offline by default. Device speech uses the phone speech provider and may use the internet.</string>
+    <string name="voice_privacy">Understood by an on-device model (beta), offline by default. Device speech uses the phone speech provider and may use the internet.</string>
     <string name="voice_command_label">Say or type a command</string>
     <string name="voice_listening">Listening… Say one command.</string>
     <string name="voice_working">Finding matches…</string>
@@ -195,7 +195,7 @@
     <string name="voice_speech_failed">Speech recognition could not finish. Try again or type the command.</string>
     <string name="voice_speech_settings">Speech settings</string>
     <string name="voice_action_failed">This action could not open. The app or system page may be unavailable.</string>
-    <string name="settings_voice_hint">Open apps, call people, and reach settings with voice commands</string>
+    <string name="settings_voice_hint">Beta · Open apps, call people, and reach settings with voice commands</string>
     <string name="voice_device_mode">Device speech</string>
     <string name="voice_device_mode_hint">More languages through the phone speech provider. Audio may be processed online.</string>
     <string name="voice_try_device">Try device speech</string>
@@ -258,4 +258,6 @@
     <string name="settings_drawer_transparent_hint">Show the wallpaper behind the app drawer</string>
     <string name="onboarding_drawer_title">Your app drawer</string>
     <string name="onboarding_drawer_body">Swipe up on home to open it. Pick how your apps are laid out; you can change it later from the drawer’s ⋮ menu.</string>
+    <string name="voice_beta">Beta</string>
+    <string name="settings_beta_body">Version %1$s (beta). Voice commands are understood by an on-device model that is still being improved. Calls and messages always wait for your tap.</string>
 </resources>

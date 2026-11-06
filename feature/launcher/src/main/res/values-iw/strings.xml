@@ -172,7 +172,7 @@
     <string name="settings_haptics">משוב מגע</string>
     <string name="settings_haptics_hint">רטט עדין בבחירת יישומים ואותיות</string>
     <string name="voice_title">פקודות קוליות</string>
-    <string name="voice_privacy">פקודות קבועות, לא מקוונות כברירת מחדל. דיבור במכשיר משתמש בספק הדיבור של הטלפון ועשוי להשתמש באינטרנט.</string>
+    <string name="voice_privacy">‏הפקודות מפוענחות במודל שרץ במכשיר (בטא), ללא אינטרנט כברירת מחדל. דיבור במכשיר משתמש בספק הדיבור של הטלפון ועשוי להשתמש באינטרנט.</string>
     <string name="voice_command_label">אמור או הקלד פקודה</string>
     <string name="voice_listening">מקשיב… אמור פקודה אחת.</string>
     <string name="voice_working">מחפש התאמות…</string>
@@ -197,7 +197,7 @@
     <string name="voice_speech_failed">זיהוי הדיבור לא הושלם. נסה שוב או הקלד פקודה.</string>
     <string name="voice_speech_settings">הגדרות דיבור</string>
     <string name="voice_action_failed">לא ניתן לפתוח את הפעולה. ייתכן שהיישום או דף המערכת אינם זמינים.</string>
-    <string name="settings_voice_hint">פתיחת יישומים, חיוג וגישה להגדרות באמצעות פקודות קוליות</string>
+    <string name="settings_voice_hint">בטא · פתיחת יישומים, חיוג וגישה להגדרות באמצעות פקודות קוליות</string>
     <string name="voice_device_mode">דיבור במכשיר</string>
     <string name="voice_device_mode_hint">שפות נוספות באמצעות ספק הדיבור של הטלפון. ייתכן שהשמע יעובד באינטרנט.</string>
     <string name="voice_try_device">נסה דיבור במכשיר</string>
@@ -261,4 +261,6 @@
     <string name="settings_drawer_transparent_hint">הצגת הטפט מאחורי מגירת האפליקציות</string>
     <string name="onboarding_drawer_title">מגירת האפליקציות</string>
     <string name="onboarding_drawer_body">מחליקים למעלה במסך הבית כדי לפתוח אותה. בוחרים איך האפליקציות יוצגו; אפשר לשנות אחר כך מתפריט ⋮ במגירה.</string>
+    <string name="voice_beta">בטא</string>
+    <string name="settings_beta_body">‏גרסה %1$s (בטא). פקודות קוליות מפוענחות במודל שרץ במכשיר ועדיין משתפר. שיחות והודעות תמיד ממתינות להקשה שלך.</string>
 </resources>

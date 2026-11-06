@@ -657,6 +657,18 @@ internal fun SettingsContent(
                     onEvent(SettingsEvent.ShareCrashLog)
                 }
             }
+            val version =
+                LocalContext.current.let { context ->
+                    remember(
+                        context,
+                    ) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+                }
+            Text(
+                stringResource(R.string.settings_beta_body, version.orEmpty()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+            )
             Text(
                 stringResource(R.string.settings_about_body),
                 style = MaterialTheme.typography.bodyMedium,

@@ -59,4 +59,3 @@ checkpoint.index
 /tools/command_nlu/**/wandb/
 /tools/command_nlu/**/mlruns/
 /tools/command_nlu/v3/bundle/
-/app/src/debug/assets/command_nlu/

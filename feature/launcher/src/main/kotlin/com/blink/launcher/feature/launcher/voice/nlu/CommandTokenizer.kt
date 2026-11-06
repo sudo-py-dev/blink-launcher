@@ -1,9 +1,9 @@
-package com.blink.launcher.nlu
+package com.blink.launcher.feature.launcher.voice.nlu
 
 import java.util.Locale
 
 /** Exact UTF-16 offsets into the original text; mirrors v3/common.py tokenization. */
-internal object CommandTokenizer {
+object CommandTokenizer {
     data class Token(
         val value: String,
         val start: Int,

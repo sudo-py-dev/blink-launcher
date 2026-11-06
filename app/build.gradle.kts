@@ -10,8 +10,8 @@ android {
     namespace = "com.blink.launcher"
     defaultConfig {
         applicationId = "com.blink.launcher"
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.2.0-beta"
     }
     androidResources.generateLocaleConfig = true
 
@@ -61,7 +61,6 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.profileinstaller)
-    debugImplementation("com.google.ai.edge.litert:litert:2.3.0")
     debugImplementation(libs.timber)
     debugImplementation(libs.leakcanary)
     baselineProfile(projects.benchmark)
