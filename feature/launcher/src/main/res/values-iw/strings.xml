@@ -163,7 +163,7 @@
     <string name="option_off">כבוי</string>
     <string name="option_single_match">יישום יחיד</string>
     <string name="option_learned">למידה</string>
-    <string name="settings_keyboard_on_open">חיפוש בהחלקה למעלה</string>
+    <string name="settings_keyboard_on_open">פתיחת המקלדת</string>
     <string name="settings_keyboard_on_open_hint">הצגת המקלדת בעת פתיחת מגירת היישומים</string>
     <string name="settings_arc_hold">משך לחיצה להצעות</string>
     <string name="option_quick">קצר</string>
@@ -249,4 +249,8 @@
     <string name="home_button_first_page">מעבר לעמוד הבית הראשון</string>
     <string name="home_button_notifications">הצגת התראות</string>
     <string name="home_button_nothing">ללא פעולה</string>
+    <string name="drawer_more">אפשרויות נוספות</string>
+    <string name="drawer_suggested_toggle">אפליקציות מוצעות</string>
+    <string name="settings_drawer_suggestions">אפליקציות מוצעות</string>
+    <string name="settings_drawer_suggestions_hint">5 ההצעות שלך בראש מגירת האפליקציות</string>
 </resources>

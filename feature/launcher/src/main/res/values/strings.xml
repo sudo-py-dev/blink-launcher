@@ -161,7 +161,7 @@
     <string name="option_off">Off</string>
     <string name="option_single_match">One app</string>
     <string name="option_learned">Learned</string>
-    <string name="settings_keyboard_on_open">Search on swipe up</string>
+    <string name="settings_keyboard_on_open">Open keyboard</string>
     <string name="settings_keyboard_on_open_hint">Show the keyboard when opening the app drawer</string>
     <string name="settings_arc_hold">Hold to open suggestions</string>
     <string name="option_quick">Quick</string>
@@ -246,4 +246,8 @@
     <string name="home_button_first_page">Go to first home page</string>
     <string name="home_button_notifications">Show notifications</string>
     <string name="home_button_nothing">Do nothing</string>
+    <string name="drawer_more">More options</string>
+    <string name="drawer_suggested_toggle">Suggested apps</string>
+    <string name="settings_drawer_suggestions">Suggested apps</string>
+    <string name="settings_drawer_suggestions_hint">Your 5 suggestions at the top of the app drawer</string>
 </resources>

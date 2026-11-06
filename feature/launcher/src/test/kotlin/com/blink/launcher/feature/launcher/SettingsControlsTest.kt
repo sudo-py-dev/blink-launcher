@@ -3,9 +3,12 @@ package com.blink.launcher.feature.launcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.model.AutoOpen
@@ -35,8 +38,19 @@ class SettingsControlsTest {
         }
         compose.onNodeWithText("Off").performClick()
         compose.runOnIdle { assertEquals(AutoOpen.Off, settings.autoOpen) }
-        compose.onNodeWithText("Search on swipe up").performClick()
+    }
+
+    @Test fun drawerControlsLiveUnderHome() {
+        var settings by mutableStateOf(BlinkSettings())
+        compose.setContent {
+            BlinkTheme {
+                SettingsContent(SettingsCategory.Home, {}, {}, settings, emptyList(), SettingsStatus(), { settings = it(settings) }, {})
+            }
+        }
+        compose.onNodeWithText("Open keyboard").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle { assertFalse(settings.keyboardOnOpen) }
+        compose.onNodeWithText("Suggested apps").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertFalse(settings.drawerSuggestions) }
     }
 
     @Test fun navigationRemainsAvailableWhileChangingSections() {

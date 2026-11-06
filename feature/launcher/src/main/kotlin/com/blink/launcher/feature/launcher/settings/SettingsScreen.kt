@@ -435,6 +435,20 @@ internal fun SettingsContent(
                 icon = Icons.Rounded.Apps,
                 onSelect = { value -> onUpdate { it.copy(drawerLayout = value) } },
             )
+            SwitchRow(
+                Icons.Rounded.AutoAwesome,
+                R.string.settings_drawer_suggestions,
+                R.string.settings_drawer_suggestions_hint,
+                settings.drawerSuggestions,
+            ) { value -> onUpdate { it.copy(drawerSuggestions = value) } }
+            SwitchRow(
+                Icons.Rounded.Keyboard,
+                R.string.settings_keyboard_on_open,
+                R.string.settings_keyboard_on_open_hint,
+                settings.keyboardOnOpen,
+            ) { value ->
+                onUpdate { it.copy(keyboardOnOpen = value) }
+            }
             if (settings.drawerLayout != DrawerLayout.List) {
                 Choice(
                     R.string.settings_apps_grid,
@@ -470,14 +484,6 @@ internal fun SettingsContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SwitchRow(
-                Icons.Rounded.Keyboard,
-                R.string.settings_keyboard_on_open,
-                R.string.settings_keyboard_on_open_hint,
-                settings.keyboardOnOpen,
-            ) { value ->
-                onUpdate { it.copy(keyboardOnOpen = value) }
-            }
             SwitchRow(
                 Icons.Rounded.Contacts,
                 R.string.settings_contacts,

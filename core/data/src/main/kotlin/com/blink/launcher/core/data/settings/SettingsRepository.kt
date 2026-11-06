@@ -45,6 +45,8 @@ data class BlinkSettings(
     val drawerLayout: DrawerLayout = DrawerLayout.List,
     val appsGrid: AppsGrid = AppsGrid.G4x6,
     val homeButton: HomeButtonAction = HomeButtonAction.Drawer,
+    /** The "Suggested" row of 5 apps at the top of the app drawer. */
+    val drawerSuggestions: Boolean = true,
 ) {
     /** The built-in style in effect, counting the old themed-icons switch. */
     val iconStyle: IconLook get() = if (iconLook == IconLook.Original && themedIcons) IconLook.Themed else iconLook

@@ -120,9 +120,19 @@ data class DrawerUiState(
     /** Settings → Home → App drawer: list, grid, or left/right pages, and the grid size. */
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
+    val showSuggestions: Boolean = true,
 )
 
 sealed interface DrawerAction {
+    /** From the drawer's ⋮ menu. */
+    data class SetLayout(
+        val layout: DrawerLayout,
+    ) : DrawerAction
+
+    data class SetSuggestions(
+        val show: Boolean,
+    ) : DrawerAction
+
     data class QueryChanged(
         val text: String,
     ) : DrawerAction
@@ -248,6 +258,7 @@ private data class Side(
     val contactsPermissionNeeded: Boolean,
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
+    val showSuggestions: Boolean = true,
 )
 
 /**
@@ -337,7 +348,7 @@ class DrawerViewModel
 
         private val side =
             combine(extras, contactResults, arcSlots.slots, contactsPrompt, settings.settings) { x, c, s, prompt, st ->
-                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid)
+                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid, st.drawerSuggestions)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
@@ -364,6 +375,7 @@ class DrawerViewModel
                     contactsPermissionNeeded = sd.contactsPermissionNeeded,
                     layout = sd.layout,
                     grid = sd.grid,
+                    showSuggestions = sd.showSuggestions,
                     sections = personal,
                     workSections = work,
                     work = workProfile?.let { WorkProfileUi(it.userSerial, it.paused) },
@@ -426,6 +438,14 @@ class DrawerViewModel
 
         fun onAction(action: DrawerAction) {
             when (action) {
+                is DrawerAction.SetLayout -> {
+                    io { settings.update { it.copy(drawerLayout = action.layout) } }
+                }
+
+                is DrawerAction.SetSuggestions -> {
+                    io { settings.update { it.copy(drawerSuggestions = action.show) } }
+                }
+
                 is DrawerAction.QueryChanged -> {
                     query.value = action.text
                 }

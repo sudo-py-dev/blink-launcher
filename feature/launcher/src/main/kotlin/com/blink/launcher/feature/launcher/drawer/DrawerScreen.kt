@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,6 +46,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -57,6 +59,7 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeveloperMode
@@ -64,6 +67,7 @@ import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
@@ -71,6 +75,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.Notifications
@@ -90,6 +95,7 @@ import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Wallpaper
@@ -101,10 +107,12 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -148,6 +156,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -206,18 +215,12 @@ fun DrawerScreen(
         shape = RectangleShape,
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(Modifier.fillMaxWidth()) {
-                DragHandle()
-                if (onOpenSettings != null) {
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterEnd)) {
-                        Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.edit_settings))
-                    }
-                }
-            }
+            // No grab handle: drag this bar (or the search bar) down to close, like Samsung's drawer.
+            DrawerTopBar(state, onAction, onOpenSettings, handleModifier)
             Box(Modifier.weight(1f)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
-                        Suggestions(state.suggestions, onAction)
+                        if (state.showSuggestions) Suggestions(state.suggestions, onAction)
                         AllApps(state, menu, onAction)
                     }
                 } else {
@@ -247,17 +250,77 @@ private class AppMenuHandler(
     val onRename: (App) -> Unit,
 )
 
+/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions), as on One UI. */
 @Composable
-private fun DragHandle() {
-    Box(Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(width = 32.dp, height = 4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
-        )
+private fun DrawerTopBar(
+    state: DrawerUiState,
+    onAction: (DrawerAction) -> Unit,
+    onOpenSettings: (() -> Unit)?,
+    dragModifier: Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxWidth().then(dragModifier).padding(horizontal = BlinkTheme.tokens.spaceXs),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Box {
+            IconButton(onClick = { open = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.drawer_more))
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                if (onOpenSettings != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.edit_settings)) },
+                        leadingIcon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                        onClick = {
+                            open = false
+                            onOpenSettings()
+                        },
+                    )
+                    HorizontalDivider()
+                }
+                DrawerLayout.entries.forEach { layout ->
+                    val selected = state.layout == layout
+                    DropdownMenuItem(
+                        text = { Text(stringResource(layout.labelRes())) },
+                        leadingIcon = {
+                            Icon(
+                                when (layout) {
+                                    DrawerLayout.List -> Icons.AutoMirrored.Rounded.List
+                                    DrawerLayout.Grid -> Icons.Rounded.GridView
+                                    DrawerLayout.Pages -> Icons.Rounded.ViewCarousel
+                                },
+                                contentDescription = null,
+                            )
+                        },
+                        trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
+                        onClick = {
+                            open = false
+                            onAction(DrawerAction.SetLayout(layout))
+                        },
+                    )
+                }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.drawer_suggested_toggle)) },
+                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
+                    trailingIcon = { Checkbox(checked = state.showSuggestions, onCheckedChange = null) },
+                    onClick = {
+                        open = false
+                        onAction(DrawerAction.SetSuggestions(!state.showSuggestions))
+                    },
+                )
+            }
+        }
     }
 }
+
+private fun DrawerLayout.labelRes(): Int =
+    when (this) {
+        DrawerLayout.List -> R.string.layout_list
+        DrawerLayout.Grid -> R.string.layout_grid
+        DrawerLayout.Pages -> R.string.layout_pages
+    }
 
 /** Filled pill search bar, Google style: no outline, search icon in the primary color. */
 @Composable
@@ -974,15 +1037,20 @@ private fun AppPages(
     val pager = rememberPagerState { pages.size }
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
-            Column(Modifier.fillMaxSize().padding(horizontal = BlinkTheme.tokens.spaceS)) {
-                pages[page].chunked(grid.columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        row.forEach { app -> key(app.key) { AppGridTile(app, menu, Modifier.weight(1f)) } }
-                        repeat(grid.columns - row.size) { Spacer(Modifier.weight(1f)) }
+            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = BlinkTheme.tokens.spaceS)) {
+                // Icons shrink to fit the row, so the name under each one always shows, whatever
+                // the grid size and screen height.
+                val iconSize = (maxHeight / grid.rows - TILE_LABEL - TILE_PADDING).coerceIn(MIN_PAGE_ICON, BlinkTheme.tokens.iconM)
+                Column(Modifier.fillMaxSize()) {
+                    pages[page].chunked(grid.columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            row.forEach { app -> key(app.key) { AppGridTile(app, menu, Modifier.weight(1f), iconSize, compact = true) } }
+                            repeat(grid.columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
+                    // Keep rows the same height on a short last page.
+                    repeat(grid.rows - (pages[page].size + grid.columns - 1) / grid.columns) { Spacer(Modifier.weight(1f)) }
                 }
-                // Keep rows the same height on a short last page.
-                repeat(grid.rows - (pages[page].size + grid.columns - 1) / grid.columns) { Spacer(Modifier.weight(1f)) }
             }
         }
         if (pages.size > 1) {
@@ -1195,6 +1263,8 @@ private fun AppGridTile(
     app: App,
     menu: AppMenuHandler,
     modifier: Modifier = Modifier,
+    iconSize: Dp = BlinkTheme.tokens.iconM,
+    compact: Boolean = false,
 ) {
     val tokens = BlinkTheme.tokens
     val tracker = rememberLaunchOriginTracker()
@@ -1211,10 +1281,10 @@ private fun AppGridTile(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         menuOpen = true
                     },
-                ).padding(vertical = tokens.spaceS),
+                ).padding(vertical = if (compact) tokens.spaceXs else tokens.spaceS),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AppIcon(app.key, tokens.iconM, Modifier.trackLaunchOrigin(tracker))
+            AppIcon(app.key, iconSize, Modifier.trackLaunchOrigin(tracker))
             Text(
                 app.label,
                 style = MaterialTheme.typography.labelMedium,
@@ -1322,6 +1392,11 @@ private const val MAX_APP_TILES = 8
 private val RAIL_WIDTH = 24.dp
 private val BUBBLE_SIZE = 64.dp
 private const val DIMMED = 0.35f
+
+/** Space a page tile needs besides its icon: the one-line name and the padding around both. */
+private val TILE_LABEL = 22.dp
+private val TILE_PADDING = 14.dp
+private val MIN_PAGE_ICON = 32.dp
 
 /**
  * Phone numbers always read left to right, also inside Hebrew text: a left-to-right isolate

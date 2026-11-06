@@ -342,6 +342,16 @@ class ScreenGalleryTest {
             )
         }
         shot("07c_drawer_pages", wallpaper = true) {
+            shot("07d_drawer_pages_dense", wallpaper = true) {
+                val many = (apps + hebrewApps + apps.map { it.copy(key = it.key.copy(className = "B"), label = it.label + " Pro") })
+                Drawer(
+                    drawerState().copy(
+                        sections = sections(many),
+                        layout = com.blink.launcher.core.model.DrawerLayout.Pages,
+                        grid = com.blink.launcher.core.model.AppsGrid.G5x6,
+                    ),
+                )
+            }
             Drawer(
                 drawerState().copy(
                     layout = com.blink.launcher.core.model.DrawerLayout.Pages,
