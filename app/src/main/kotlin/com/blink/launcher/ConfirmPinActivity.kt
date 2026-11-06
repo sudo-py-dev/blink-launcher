@@ -7,11 +7,14 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
+import com.blink.launcher.core.data.system.systemCall
 import com.blink.launcher.core.data.widgets.WidgetHostRepository
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -34,15 +37,29 @@ class ConfirmPinActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val request = launcherApps.getPinItemRequest(intent)
+        val pinIntent = intent
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                systemCall(Unit) {
+                    acceptPin(pinIntent)
+                }
+            }
+            withContext(Dispatchers.Main) { finish() }
+        }
+    }
+
+    private suspend fun acceptPin(pinIntent: android.content.Intent) {
+        val request = launcherApps.getPinItemRequest(pinIntent)
         if (request != null && request.isValid) {
             when (request.requestType) {
                 LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
                     val info = request.shortcutInfo
                     if (info != null && request.accept()) {
                         val shortcut = shortcuts.remember(info)
-                        scope.launch { workspace.addShortcut(shortcut) }
-                        Toast.makeText(this, R.string.pin_added, Toast.LENGTH_SHORT).show()
+                        workspace.addShortcut(shortcut)
+                        withContext(
+                            Dispatchers.Main,
+                        ) { Toast.makeText(this@ConfirmPinActivity, R.string.pin_added, Toast.LENGTH_SHORT).show() }
                     }
                 }
 
@@ -51,32 +68,31 @@ class ConfirmPinActivity : ComponentActivity() {
                     val id = widgets.allocate()
                     if (info == null && id != null) widgets.delete(id)
                     if (info != null && id != null) {
-                        val accepted =
-                            request.accept(
-                                Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) },
-                            )
-                        if (accepted) {
-                            val provider = widgets.toProvider(info)
-                            scope.launch {
-                                val placed =
-                                    workspace.addWidget(
-                                        id,
-                                        provider.provider,
-                                        provider.userSerial,
-                                        provider.spanX,
-                                        provider.spanY,
-                                        0,
-                                    )
-                                if (placed == null) widgets.delete(id)
+                        var placed = false
+                        try {
+                            val accepted = request.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) })
+                            if (accepted) {
+                                val provider = widgets.toProvider(info)
+                                placed = workspace.addWidget(
+                                    id,
+                                    provider.provider,
+                                    provider.userSerial,
+                                    provider.spanX,
+                                    provider.spanY,
+                                    0,
+                                ) != null
+                                if (placed) {
+                                    withContext(Dispatchers.Main) {
+                                        Toast.makeText(this@ConfirmPinActivity, R.string.pin_added, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             }
-                            Toast.makeText(this, R.string.pin_added, Toast.LENGTH_SHORT).show()
-                        } else {
-                            widgets.delete(id)
+                        } finally {
+                            if (!placed) widgets.delete(id)
                         }
                     }
                 }
             }
         }
-        finish()
     }
 }

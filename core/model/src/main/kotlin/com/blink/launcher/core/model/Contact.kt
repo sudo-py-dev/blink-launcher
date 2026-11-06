@@ -7,6 +7,9 @@ enum class Messenger(
     WhatsApp("com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.profile"),
     Telegram("org.telegram.messenger", "vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile"),
     Signal("org.thoughtcrime.securesms", "vnd.android.cursor.item/vnd.org.thoughtcrime.securesms.contact"),
+    WhatsAppBusiness("com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.profile"),
+    TelegramX("org.thunderdog.challegram", "vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile"),
+    TelegramWeb("org.telegram.messenger.web", "vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile"),
 }
 
 data class MessengerHandle(

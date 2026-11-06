@@ -47,6 +47,8 @@ class SettingsControlsTest {
                 SettingsContent(SettingsCategory.Home, {}, {}, settings, emptyList(), SettingsStatus(), { settings = it(settings) }, {})
             }
         }
+        compose.onNodeWithText("Transparent app drawer").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertFalse(settings.drawerTransparent) }
         compose.onNodeWithText("Open keyboard").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle { assertFalse(settings.keyboardOnOpen) }
         compose.onNodeWithText("Suggested apps").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

@@ -85,7 +85,11 @@ class SettingsViewModel
                 .map { list -> list.map { SlotTarget.AppTarget(it) }.toImmutableList() }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
 
-        fun installedIconPacks(): List<IconPack> = iconPacks.installed()
+        suspend fun installedIconPacks(): List<IconPack> =
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                com.blink.launcher.core.data.system
+                    .systemCall(emptyList()) { iconPacks.installed() }
+            }
 
         /** Four dock apps drawn in [look] (or [pack]), for the icon style picker. */
         suspend fun iconPreviews(

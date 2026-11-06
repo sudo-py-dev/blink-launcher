@@ -10,11 +10,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.os.Bundle
+import android.os.UserHandle
 import android.util.SizeF
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import com.blink.launcher.core.data.apps.AppsRepository
+import com.blink.launcher.core.data.system.systemCall
 import com.blink.launcher.core.model.WidgetProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
@@ -29,6 +30,34 @@ import javax.inject.Singleton
 import kotlin.math.ceil
 import kotlin.math.max
 
+/** The system's list of widget providers, behind a seam so its failures can be tested. */
+interface WidgetProviderSource {
+    fun profiles(): List<UserHandle>
+
+    fun installed(user: UserHandle): List<AppWidgetProviderInfo>
+}
+
+class SystemWidgetProviderSource
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        private val launcherApps: LauncherApps,
+    ) : WidgetProviderSource {
+        private val manager = AppWidgetManager.getInstance(context)
+
+        override fun profiles(): List<UserHandle> = systemCall(emptyList()) { launcherApps.profiles }
+
+        override fun installed(user: UserHandle): List<AppWidgetProviderInfo> =
+            systemCall(emptyList()) { manager.getInstalledProvidersForProfile(user) }
+    }
+
+/** Profile serial numbers ↔ users (AppsRepository in the app; a fake in tests). */
+interface UserSerials {
+    fun serialOf(user: UserHandle): Long
+
+    fun userFor(serial: Long): UserHandle?
+}
+
 /**
  * The AppWidgetHost and the bind → configure flow. A third-party launcher usually cannot bind
  * silently, so [needsBindPermission] callers launch [bindIntent], then [configure] if needed.
@@ -38,8 +67,8 @@ class WidgetHostRepository
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
-        private val launcherApps: LauncherApps,
-        private val apps: AppsRepository,
+        private val source: WidgetProviderSource,
+        private val users: UserSerials,
     ) {
         private val manager = AppWidgetManager.getInstance(context)
         private val host = AppWidgetHost(context, HOST_ID)
@@ -60,8 +89,8 @@ class WidgetHostRepository
         private suspend fun installed(refresh: Boolean = false): List<AppWidgetProviderInfo> =
             providersLock.withLock {
                 providerInfos?.takeUnless { refresh } ?: withContext(Dispatchers.IO) {
-                    launcherApps.profiles
-                        .flatMap { user -> runCatching { manager.getInstalledProvidersForProfile(user) }.getOrDefault(emptyList()) }
+                    systemCall(emptyList()) { source.profiles() }
+                        .flatMap { user -> systemCall(emptyList()) { source.installed(user) } }
                         .also { providerInfos = it }
                 }
             }
@@ -79,7 +108,7 @@ class WidgetHostRepository
             val infos = installed(refresh = true)
             return withContext(Dispatchers.Default) {
                 infos
-                    .mapNotNull { runCatching { toProvider(it) }.getOrNull() }
+                    .mapNotNull { systemCall(null) { toProvider(it) } }
                     .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
             }
         }
@@ -87,11 +116,14 @@ class WidgetHostRepository
         fun toProvider(info: AppWidgetProviderInfo): WidgetProvider {
             val pm = context.packageManager
             val appLabel =
-                runCatching { pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString() }
-                    .getOrDefault(info.provider.packageName)
+                systemCall(
+                    info.provider.packageName,
+                ) { pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString() }
+            val serial = users.serialOf(info.profile)
+            require(serial >= 0) { "Widget profile is unavailable" }
             return WidgetProvider(
                 provider = info.provider.flattenToString(),
-                userSerial = apps.serialOf(info.profile),
+                userSerial = serial,
                 label = info.loadLabel(pm),
                 appLabel = appLabel,
                 packageName = info.provider.packageName,
@@ -109,10 +141,10 @@ class WidgetHostRepository
             return previewSlots.withPermit {
                 withContext(Dispatchers.IO) {
                     // A broken provider (bad resources, an uninstall mid-way) must not take the picker down.
-                    runCatching {
+                    systemCall(null) {
                         val dpi = context.resources.displayMetrics.densityDpi
                         val drawable =
-                            info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@runCatching null
+                            info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi) ?: return@systemCall null
                         val w = drawable.intrinsicWidth.coerceAtLeast(1)
                         val h = drawable.intrinsicHeight.coerceAtLeast(1)
                         val scale = sizePx.toFloat() / max(w, h)
@@ -121,13 +153,13 @@ class WidgetHostRepository
                                 (w * scale).toInt().coerceAtLeast(1),
                                 (h * scale).toInt().coerceAtLeast(1),
                             ).asImageBitmap()
-                    }.getOrNull()
+                    }
                 }
             }
         }
 
         /** A new widget id, or null if the system refused (it can, under memory pressure). */
-        fun allocate(): Int? = runCatching { host.allocateAppWidgetId() }.getOrNull()
+        suspend fun allocate(): Int? = withContext(Dispatchers.IO) { systemCall(null) { host.allocateAppWidgetId() } }
 
         /** True when the widget was bound without asking (rare for third-party launchers). */
         suspend fun bindIfAllowed(
@@ -135,9 +167,9 @@ class WidgetHostRepository
             provider: WidgetProvider,
         ): Boolean {
             val info = info(provider) ?: return false
-            return runCatching {
-                manager.bindAppWidgetIdIfAllowed(appWidgetId, info.profile, info.provider, null)
-            }.getOrDefault(false)
+            return withContext(Dispatchers.IO) {
+                systemCall(false) { manager.bindAppWidgetIdIfAllowed(appWidgetId, info.profile, info.provider, null) }
+            }
         }
 
         suspend fun bindIntent(
@@ -151,11 +183,12 @@ class WidgetHostRepository
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
         }
 
-        fun needsConfigure(appWidgetId: Int): Boolean {
-            val info = runCatching { manager.getAppWidgetInfo(appWidgetId) }.getOrNull() ?: return false
-            val optional = info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0
-            return info.configure != null && !optional
-        }
+        suspend fun needsConfigure(appWidgetId: Int): Boolean =
+            withContext(Dispatchers.IO) {
+                val info = systemCall(null) { manager.getAppWidgetInfo(appWidgetId) } ?: return@withContext false
+                val optional = info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0
+                info.configure != null && !optional
+            }
 
         /** Runs the provider's configure activity; completes with its result via [onConfigureResult]. */
         suspend fun configure(
@@ -168,8 +201,12 @@ class WidgetHostRepository
                 runCatching {
                     host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, REQUEST_CONFIGURE, null)
                 }.isSuccess
-            if (!started) return true
-            return deferred.await()
+            try {
+                if (!started) return false
+                return deferred.await()
+            } finally {
+                if (pendingConfigure === deferred) pendingConfigure = null
+            }
         }
 
         fun onConfigureResult(
@@ -189,8 +226,8 @@ class WidgetHostRepository
             context: Context,
             appWidgetId: Int,
         ): AppWidgetHostView? {
-            val info = runCatching { manager.getAppWidgetInfo(appWidgetId) }.getOrNull() ?: return null
-            return runCatching { host.createView(context, appWidgetId, info) }.getOrNull()
+            val info = systemCall(null) { manager.getAppWidgetInfo(appWidgetId) } ?: return null
+            return systemCall(null) { host.createView(context, appWidgetId, info) }
         }
 
         /** Tells the widget its size in dp so it can pick a layout. */
@@ -199,13 +236,13 @@ class WidgetHostRepository
             widthDp: Float,
             heightDp: Float,
         ) {
-            runCatching { view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp))) }
+            systemCall(Unit) { view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp))) }
         }
 
         /** From the list fetched when the picker opened: no Binder call per widget. */
         private suspend fun info(provider: WidgetProvider): AppWidgetProviderInfo? {
             val component = ComponentName.unflattenFromString(provider.provider) ?: return null
-            val user = apps.userFor(provider.userSerial) ?: return null
+            val user = withContext(Dispatchers.IO) { users.userFor(provider.userSerial) } ?: return null
             return installed().firstOrNull { it.provider == component && it.profile == user }
         }
 

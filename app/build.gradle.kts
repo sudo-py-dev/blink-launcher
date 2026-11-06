@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.profileinstaller)
+    debugImplementation("com.google.ai.edge.litert:litert:2.3.0")
     debugImplementation(libs.timber)
     debugImplementation(libs.leakcanary)
     baselineProfile(projects.benchmark)

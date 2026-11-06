@@ -17,6 +17,9 @@ Requirements: JDK 17 and an Android SDK with `platforms;android-37.2` and `build
 ./gradlew assembleRelease bundleRelease  # signed when keystore.properties exists
 ```
 
+Run `./scripts/release-gate.sh` before releasing. It checks formatting, JVM and Android unit tests
+(including system-service fault injection and the source guard scan), lint, and release builds.
+
 On a mid-range device, before each release:
 
 ```bash

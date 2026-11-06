@@ -9,6 +9,7 @@ import android.os.UserHandle
 import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.launch.LaunchOrigin
+import com.blink.launcher.core.data.system.systemCall
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.ShortcutKey
@@ -49,7 +50,7 @@ class ShortcutsRepository
             combine(changes(), apps.apps) { _, visible ->
                 val visibleKeys = visible.map { it.key }.toSet()
                 if (!hasHostPermission()) return@combine persistentListOf()
-                launcherApps.profiles
+                systemCall(emptyList()) { launcherApps.profiles }
                     .flatMap { user -> query(ShortcutQuery().setQueryFlags(PUBLISHED), user) }
                     .filter { it.appKey in visibleKeys }
                     .toImmutableList()

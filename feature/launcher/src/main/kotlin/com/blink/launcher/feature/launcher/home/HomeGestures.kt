@@ -57,6 +57,9 @@ class DragState {
     var moved by mutableStateOf(false)
         private set
     private var travelled = 0f
+    var fromDrawer by mutableStateOf(false)
+    var workspaceMetrics: GridMetrics? = null
+    var dockBounds: Rect? = null
 
     fun start(
         item: HomeItem,
@@ -84,6 +87,7 @@ class DragState {
     fun clear() {
         item = null
         moved = false
+        fromDrawer = false
     }
 }
 
@@ -106,6 +110,7 @@ fun Modifier.itemGestures(
     onDrag: (Offset) -> Unit,
     onRelease: () -> Unit,
     observeFirst: Boolean = false,
+    onCancel: () -> Unit = {},
 ): Modifier =
     pointerInput(key, observeFirst) {
         // [observeFirst] (widgets): watch the touch before the hosted view does, without taking it,
@@ -139,16 +144,25 @@ fun Modifier.itemGestures(
 
                 else -> {
                     onLongPress(down.position)
-                    while (true) {
-                        val change =
-                            awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-                                ?: break
-                        val delta = change.positionChange()
-                        change.consume()
-                        if (!change.pressed) break
-                        onDrag(delta)
+                    var released = false
+                    try {
+                        while (true) {
+                            val change =
+                                awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                                    ?: break
+                            if (!change.pressed) {
+                                released = !change.isConsumed
+                                change.consume()
+                                break
+                            }
+                            val delta = change.positionChange()
+                            change.consume()
+                            onDrag(delta)
+                        }
+                        if (released) onRelease()
+                    } finally {
+                        if (!released) onCancel()
                     }
-                    onRelease()
                 }
             }
         }

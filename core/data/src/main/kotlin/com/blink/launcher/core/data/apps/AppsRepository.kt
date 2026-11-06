@@ -15,6 +15,8 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import com.blink.launcher.core.data.db.AppOverrideEntity
 import com.blink.launcher.core.data.di.ApplicationScope
+import com.blink.launcher.core.data.system.systemCall
+import com.blink.launcher.core.data.widgets.UserSerials
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.ProfileState
@@ -66,7 +68,7 @@ class AppsRepository
         private val userManager: UserManager,
         overrides: AppOverridesRepository,
         @ApplicationScope scope: CoroutineScope,
-    ) {
+    ) : UserSerials {
         @Volatile
         private var infos: Map<AppKey, LauncherActivityInfo> = emptyMap()
 
@@ -173,9 +175,9 @@ class AppsRepository
 
         fun activityInfo(key: AppKey): LauncherActivityInfo? = infos[key]
 
-        fun userFor(serial: Long): UserHandle? = userManager.getUserForSerialNumber(serial)
+        override fun userFor(serial: Long): UserHandle? = systemCall(null) { userManager.getUserForSerialNumber(serial) }
 
-        fun serialOf(user: UserHandle): Long = userManager.getSerialNumberForUser(user)
+        override fun serialOf(user: UserHandle): Long = systemCall(-1L) { userManager.getSerialNumberForUser(user) }
 
         private fun isPrivateProfile(user: UserHandle): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
@@ -199,8 +201,10 @@ class AppsRepository
             val byKey = HashMap<AppKey, LauncherActivityInfo>()
             val list = ArrayList<App>()
             val profiles = ArrayList<ProfileState>()
-            for (user in launcherApps.profiles) {
-                val serial = userManager.getSerialNumberForUser(user)
+            for (user in launcherApps.profiles) { // system-call-ok: loadAll runs in runCatching; a failure keeps the last good list
+                // One unreadable profile is skipped, not the whole app list.
+                val serial = systemCall(-1L) { userManager.getSerialNumberForUser(user) }
+                if (serial < 0) continue
                 val isPrivate = user != me && isPrivateProfile(user)
                 val isWork = user != me && !isPrivate
                 val paused = user != me && runCatching { userManager.isQuietModeEnabled(user) }.getOrDefault(false)

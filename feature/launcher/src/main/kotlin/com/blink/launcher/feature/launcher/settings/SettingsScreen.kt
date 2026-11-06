@@ -86,6 +86,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -114,6 +115,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.crash.CrashLog
 import com.blink.launcher.core.data.iconpack.IconPack
 import com.blink.launcher.core.data.settings.BlinkSettings
+import com.blink.launcher.core.data.system.systemCall
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppsGrid
 import com.blink.launcher.core.model.ArcHold
@@ -130,7 +132,9 @@ import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
 import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.voice.VoiceDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Frequently used controls first, with thumb-accessible categories that stay on screen. */
 @Composable
@@ -197,32 +201,85 @@ fun SettingsScreen(
         }
     BackHandler(onBack = onBack)
 
+    var installedPacks by remember { mutableStateOf<List<IconPack>>(emptyList()) }
+    var hasCrashLog by remember { mutableStateOf(false) }
+    LaunchedEffect(vm, pickPack) {
+        installedPacks = vm.installedIconPacks()
+        hasCrashLog = withContext(Dispatchers.IO) { systemCall(false) { CrashLog.entries(context).isNotEmpty() } }
+    }
     val status =
         SettingsStatus(
             usageOn = usageOn,
             contactsGranted = contactsGranted,
             callsGranted = callsGranted,
             dotsGranted = dotsGranted,
-            iconPackLabel = settings.iconPack?.let { pkg -> vm.installedIconPacks().firstOrNull { it.packageName == pkg }?.label },
-            hasCrashLog = CrashLog.entries(context).isNotEmpty(),
+            iconPackLabel = settings.iconPack?.let { pkg -> installedPacks.firstOrNull { it.packageName == pkg }?.label },
+            hasCrashLog = hasCrashLog,
         )
     SettingsContent(category, { category = it }, onBack, settings, hidden, status, vm::update) { event ->
         when (event) {
-            is SettingsEvent.SetGrid -> vm.setGrid(event.preset)
-            is SettingsEvent.Unhide -> vm.unhide(event.app)
-            SettingsEvent.OpenStats -> onOpenStats()
-            SettingsEvent.OpenLearned -> learnedOpen = true
-            SettingsEvent.OpenUsageAccess -> runCatching { context.startActivity(vm.usageAccessIntent()) }
-            SettingsEvent.OpenDotsAccess -> runCatching { context.startActivity(vm.dotsAccessIntent()) }
-            SettingsEvent.RequestContacts -> contactsPermission.launch(Manifest.permission.READ_CONTACTS)
-            SettingsEvent.RequestCalls -> callPermission.launch(Manifest.permission.CALL_PHONE)
-            SettingsEvent.PickIconPack -> pickPack = true
-            SettingsEvent.ResetLearning -> confirmReset = true
-            SettingsEvent.Backup -> exportLauncher.launch("blink-layout.json")
-            SettingsEvent.Restore -> importLauncher.launch(arrayOf("application/json"))
-            SettingsEvent.ShareCrashLog -> CrashLog.shareIntent(context)?.let { runCatching { context.startActivity(it) } }
-            SettingsEvent.OpenVoice -> voiceOpen = true
-            SettingsEvent.EditHome -> onEditHome()
+            is SettingsEvent.SetGrid -> {
+                vm.setGrid(event.preset)
+            }
+
+            is SettingsEvent.Unhide -> {
+                vm.unhide(event.app)
+            }
+
+            SettingsEvent.OpenStats -> {
+                onOpenStats()
+            }
+
+            SettingsEvent.OpenLearned -> {
+                learnedOpen = true
+            }
+
+            SettingsEvent.OpenUsageAccess -> {
+                runCatching { context.startActivity(vm.usageAccessIntent()) }
+            }
+
+            SettingsEvent.OpenDotsAccess -> {
+                runCatching { context.startActivity(vm.dotsAccessIntent()) }
+            }
+
+            SettingsEvent.RequestContacts -> {
+                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+            }
+
+            SettingsEvent.RequestCalls -> {
+                callPermission.launch(Manifest.permission.CALL_PHONE)
+            }
+
+            SettingsEvent.PickIconPack -> {
+                pickPack = true
+            }
+
+            SettingsEvent.ResetLearning -> {
+                confirmReset = true
+            }
+
+            SettingsEvent.Backup -> {
+                systemCall(Unit) { exportLauncher.launch("blink-layout.json") }
+            }
+
+            SettingsEvent.Restore -> {
+                systemCall(Unit) { importLauncher.launch(arrayOf("application/json")) }
+            }
+
+            SettingsEvent.ShareCrashLog -> {
+                scope.launch {
+                    val intent = withContext(Dispatchers.IO) { systemCall(null) { CrashLog.shareIntent(context) } }
+                    intent?.let { runCatching { context.startActivity(it) } }
+                }
+            }
+
+            SettingsEvent.OpenVoice -> {
+                voiceOpen = true
+            }
+
+            SettingsEvent.EditHome -> {
+                onEditHome()
+            }
         }
     }
     if (voiceOpen) VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = { voiceOpen = false })
@@ -237,7 +294,7 @@ fun SettingsScreen(
     if (pickPack) {
         IconStyleSheet(
             settings = settings,
-            packs = remember { vm.installedIconPacks() },
+            packs = installedPacks,
             preview = vm::iconPreviews,
             onPick = { look, pack ->
                 vm.update { it.copy(iconLook = look, themedIcons = false, iconPack = pack) }
@@ -419,6 +476,12 @@ internal fun SettingsContent(
         }
 
         Group(R.string.settings_group_drawer, visible = shown == SettingsCategory.Home) {
+            SwitchRow(
+                Icons.Rounded.Apps,
+                R.string.settings_drawer_transparent,
+                R.string.settings_drawer_transparent_hint,
+                settings.drawerTransparent,
+            ) { value -> onUpdate { it.copy(drawerTransparent = value) } }
             Choice(
                 R.string.settings_drawer_layout,
                 DrawerLayout.entries,

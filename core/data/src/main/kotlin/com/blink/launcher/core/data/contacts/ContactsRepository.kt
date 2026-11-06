@@ -254,7 +254,7 @@ class ContactsRepository
         /** Phones, nickname and messenger rows for the matched contacts, in match order. */
         private fun details(heads: List<Head>): List<Contact> {
             val mimes =
-                listOf(Phone.CONTENT_ITEM_TYPE, Nickname.CONTENT_ITEM_TYPE) + Messenger.entries.map { it.mimeType }
+                listOf(Phone.CONTENT_ITEM_TYPE, Nickname.CONTENT_ITEM_TYPE) + Messenger.entries.map { it.mimeType }.distinct()
             val ids = heads.map { it.id }
             val selection =
                 "${Data.CONTACT_ID} IN (${ids.joinToString {
@@ -289,10 +289,23 @@ class ContactsRepository
                                 }
 
                                 else -> {
-                                    Messenger.entries.firstOrNull { it.mimeType == mime }?.let {
-                                        messengers.getOrPut(contactId) { ArrayList() } +=
-                                            c.getInt(4) to MessengerHandle(it, c.getLong(0))
-                                    }
+                                    // Several official clients share a MIME type. Offer only installed
+                                    // handlers for this exact contact row and package.
+                                    Messenger.entries
+                                        .filter { messenger ->
+                                            messenger.mimeType == mime &&
+                                                runCatching {
+                                                    val uri = ContentUris.withAppendedId(Data.CONTENT_URI, c.getLong(0))
+                                                    val intent =
+                                                        Intent(Intent.ACTION_VIEW)
+                                                            .setDataAndType(uri, mime)
+                                                            .setPackage(messenger.packageName)
+                                                    context.packageManager.resolveActivity(intent, 0) != null
+                                                }.getOrDefault(false)
+                                        }.forEach {
+                                            messengers.getOrPut(contactId) { ArrayList() } +=
+                                                c.getInt(4) to MessengerHandle(it, c.getLong(0))
+                                        }
                                 }
                             }
                         }

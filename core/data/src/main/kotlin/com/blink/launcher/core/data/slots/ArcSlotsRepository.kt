@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -139,9 +140,19 @@ class ArcSlotsRepository
                                 signals.dailyMinutes.entries
                                     .sortedByDescending { it.value }
                                     .map { it.key }
+                            // Notifications make new messaging apps useful before enough
+                            // launches exist to train. Fill remaining slots with installed apps.
+                            val now = System.currentTimeMillis()
+                            val recentNotifications =
+                                signals.notifiedAt.entries
+                                    .filter { now - it.value in 0..TimeUnit.MINUTES.toMillis(45) }
+                                    .sortedByDescending { it.value }
+                                    .map { it.key }
+                            val defaults = dock.dock.first().map { it.key.flatten() }
                             val fill =
-                                (dock.dock.first().map { it.key.flatten() } + mostUsed + screenTime).distinct().filter {
-                                    it !in
+                                (recentNotifications + defaults + mostUsed + screenTime + targets.keys).distinct().filter {
+                                    it in targets &&
+                                        it !in
                                         never &&
                                         it !in pins.values
                                 }

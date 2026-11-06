@@ -1,10 +1,22 @@
 package com.blink.launcher.core.prediction.voice
 
+import com.blink.launcher.core.model.Messenger
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class VoiceCommandsTest {
+    @Test fun messagingAppAndConversationalCommands() {
+        assertEquals(VoiceCommand.Message("alex", Messenger.WhatsApp), VoiceCommands.parse("send a message to Alex on WhatsApp"))
+        assertEquals(VoiceCommand.Message("דני", Messenger.Telegram), VoiceCommands.parse("שלח הודעה לדני בטלגרם"))
+        assertEquals(
+            VoiceCommand.Message("alex", Messenger.WhatsAppBusiness),
+            VoiceCommands.parse("text Alex via WhatsApp Business"),
+        )
+        assertEquals(VoiceCommand.Open("maps"), VoiceCommands.parse("take me to Maps"))
+        assertEquals(VoiceCommand.Search("coffee"), VoiceCommands.parse("look up coffee"))
+    }
+
     @Test fun appAndSettingGrammar() {
         assertEquals(VoiceCommand.Open("you tube"), VoiceCommands.parse("Open You Tube!"))
         assertEquals(VoiceCommand.Setting("bluetooth"), VoiceCommands.parse("open Bluetooth settings"))

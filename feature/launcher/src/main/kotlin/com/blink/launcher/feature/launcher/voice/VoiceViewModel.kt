@@ -15,13 +15,17 @@ import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.LaunchSource
+import com.blink.launcher.core.model.Messenger
+import com.blink.launcher.core.prediction.search.AppVocabulary
 import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
+import com.blink.launcher.core.prediction.search.TinyTextModel
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
 import com.blink.launcher.feature.launcher.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +35,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 enum class VoiceChoiceKind { App, Setting, Call, Message }
@@ -78,6 +85,36 @@ class VoiceViewModel
 
         private var job: Job? = null
         private var pending = ""
+        private val modelMutex = Mutex()
+        private var modelApps: List<App> = emptyList()
+        private var textModel = TinyTextModel<App>(emptyList())
+
+        private suspend fun suggestions(
+            name: String,
+            list: List<App>,
+        ): List<App> =
+            withContext(Dispatchers.Default) {
+                val model =
+                    modelMutex.withLock {
+                        if (modelApps != list) {
+                            textModel =
+                                TinyTextModel(
+                                    list.flatMap { app ->
+                                        (listOf(app.label) + AppVocabulary.aliases(app.key.packageName)).map { app to it }
+                                    },
+                                )
+                            modelApps = list.toList()
+                        }
+                        textModel
+                    }
+                val indexed =
+                    list.flatMap { app ->
+                        (listOf(app.label) + AppVocabulary.aliases(app.key.packageName)).map {
+                            SearchItem(app, app.key.flatten(), it)
+                        }
+                    }
+                (SearchMatcher(indexed).search(name) + model.suggest(name)).distinct().take(MAX_FUZZY)
+            }
 
         fun reset() {
             job?.cancel()
@@ -105,7 +142,7 @@ class VoiceViewModel
                         }
 
                         is VoiceCommand.Message -> {
-                            person(command.name, call = false)
+                            person(command.name, call = false, messenger = command.messenger)
                         }
 
                         is VoiceCommand.Search -> {
@@ -170,7 +207,7 @@ class VoiceViewModel
             }
         }
 
-        private fun open(name: String) {
+        private suspend fun open(name: String) {
             // Known settings aliases such as "Wi-Fi" are useful without the extra word "settings".
             val links = settingMatches(name)
             val list = apps.apps.value
@@ -187,7 +224,7 @@ class VoiceViewModel
             // "וואטסאפ" for WhatsApp. Fuzzy hits are only offered, never opened by themselves.
             val candidates =
                 matches.ifEmpty {
-                    SearchMatcher(list.map { SearchItem(it, it.key.flatten(), it.label) }).search(name, limit = MAX_FUZZY)
+                    suggestions(name, list)
                 }
             choices(candidates.map(::appChoice))
         }
@@ -215,9 +252,10 @@ class VoiceViewModel
         private suspend fun person(
             name: String,
             call: Boolean,
+            messenger: Messenger? = null,
         ) {
             val digits = name.filter(Char::isDigit)
-            if (digits.length >= 3 && name.all { it.isDigit() || it in "+-() " }) {
+            if (messenger == null && digits.length >= 3 && name.all { it.isDigit() || it in "+-() " }) {
                 choices(
                     listOf(
                         VoiceChoice(
@@ -239,18 +277,31 @@ class VoiceViewModel
             val matches = VoiceCommands.matches(name, found) { it.name }.ifEmpty { found }
             val options =
                 matches.flatMap { contact ->
-                    contact.phones.distinct().map { number ->
-                        VoiceChoice(contact.name, number, if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message) {
-                            val done = if (call) contacts.call(number) else contacts.message(number)
-                            // Learned like a launch, so a person you call often can become a suggestion.
-                            if (done) {
-                                launcher.logContact(
-                                    contact.lookupKey,
-                                    if (call) ContactAction.Call else ContactAction.Message,
-                                    LaunchSource.Voice,
-                                )
+                    if (messenger != null) {
+                        contact.messengers.filter { it.messenger == messenger }.map { handle ->
+                            VoiceChoice(contact.name, messenger.name, VoiceChoiceKind.Message) {
+                                val done = contacts.openMessenger(handle)
+                                if (done) {
+                                    contacts.remember(contact, ContactAction.Messenger)
+                                    launcher.logContact(contact.lookupKey, ContactAction.Messenger, LaunchSource.Voice)
+                                }
+                                done
                             }
-                            done
+                        }
+                    } else {
+                        contact.phones.distinct().map { number ->
+                            VoiceChoice(contact.name, number, if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message) {
+                                val done = if (call) contacts.call(number) else contacts.message(number)
+                                // Learned like a launch, so a person you call often can become a suggestion.
+                                if (done) {
+                                    launcher.logContact(
+                                        contact.lookupKey,
+                                        if (call) ContactAction.Call else ContactAction.Message,
+                                        LaunchSource.Voice,
+                                    )
+                                }
+                                done
+                            }
                         }
                     }
                 }

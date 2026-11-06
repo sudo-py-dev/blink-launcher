@@ -12,6 +12,7 @@ import com.blink.launcher.core.data.db.WorkspaceDao
 import com.blink.launcher.core.data.db.WorkspaceItemEntity
 import com.blink.launcher.core.data.dock.DockConfig
 import com.blink.launcher.core.data.settings.BlinkSettings
+import com.blink.launcher.core.data.system.systemCall
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -55,20 +56,32 @@ class BackupRepository
                         overrides = overrides.allOverrides(),
                         pins = overrides.allPins(),
                     )
-                runCatching {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use {
+                systemCall(false) {
+                    val stream = context.contentResolver.openOutputStream(uri, "wt") ?: return@systemCall false
+                    stream.use {
                         it.write(json.encodeToString(BlinkBackup.serializer(), backup).encodeToByteArray())
                     }
-                }.isSuccess
+                    true
+                }
             }
 
         /** Replaces the layout with the file's. False when the file is not a Blink backup. */
         suspend fun import(uri: Uri): Boolean =
             withContext(Dispatchers.IO) {
                 val text =
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-                    }.getOrNull()
+                    systemCall(null) {
+                        context.contentResolver.openInputStream(uri)?.use {
+                            val bytes = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var count = it.read(buffer)
+                            while (count != -1) {
+                                require(bytes.size() + count <= MAX_BACKUP_BYTES) { "Backup is too large" }
+                                bytes.write(buffer, 0, count)
+                                count = it.read(buffer)
+                            }
+                            bytes.toByteArray().decodeToString()
+                        }
+                    }
                 val backup =
                     text?.let { runCatching { json.decodeFromString(BlinkBackup.serializer(), it) }.getOrNull() }
                         ?: return@withContext false
@@ -88,6 +101,7 @@ class BackupRepository
             }
 
         private companion object {
+            const val MAX_BACKUP_BYTES = 4 * 1024 * 1024
             val json =
                 Json {
                     ignoreUnknownKeys = true

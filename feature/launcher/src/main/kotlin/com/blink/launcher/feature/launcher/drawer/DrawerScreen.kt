@@ -3,6 +3,7 @@ package com.blink.launcher.feature.launcher.drawer
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -202,13 +203,14 @@ fun DrawerScreen(
     onVoice: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     shortcutsFor: suspend (AppKey) -> List<AppShortcut> = { emptyList() },
+    transparent: Boolean = true,
 ) {
     var renaming by remember { mutableStateOf<App?>(null) }
     val menu = AppMenuHandler(state, onAction, shortcutsFor) { renaming = it }
     Surface(
         // Full screen: the sheet's colour runs behind the status bar; only its content is inset.
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SHEET_ALPHA),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (transparent) SHEET_ALPHA else 1f),
         // A translucent color has no matching "on" color, so text would default to black in dark mode.
         contentColor = MaterialTheme.colorScheme.onSurface,
         // Corners come from the caller's draw layer, so they can flatten as the sheet opens.
@@ -220,7 +222,7 @@ fun DrawerScreen(
             Box(Modifier.weight(1f)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
-                        if (state.showSuggestions) Suggestions(state.suggestions, onAction)
+                        if (state.showSuggestions) Suggestions(state.suggestions, onAction, menu)
                         AllApps(state, menu, onAction)
                     }
                 } else {
@@ -389,7 +391,21 @@ private fun ResultCard(
                 vertical = BlinkTheme.tokens.spaceXs,
             ),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (title == R.string.search_best_match) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+            ),
+        border =
+            if (title == R.string.search_best_match) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+            } else {
+                null
+            },
     ) {
         Column(Modifier.padding(vertical = BlinkTheme.tokens.spaceS)) {
             if (title != null) {
@@ -414,6 +430,7 @@ private fun ResultCard(
 private fun Suggestions(
     targets: ImmutableList<SlotTarget>,
     onAction: (DrawerAction) -> Unit,
+    menu: AppMenuHandler,
 ) {
     if (targets.isEmpty()) return
     ResultCard(R.string.drawer_suggested) {
@@ -422,7 +439,13 @@ private fun Suggestions(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             targets.forEach { target ->
-                key(target.id) { IconTile(target) { origin -> onAction(DrawerAction.LaunchTarget(target, origin)) } }
+                key(target.id) {
+                    if (target is SlotTarget.AppTarget) {
+                        AppGridTile(target.app, menu, Modifier.width(TILE_WIDTH))
+                    } else {
+                        IconTile(target) { origin -> onAction(DrawerAction.LaunchTarget(target, origin)) }
+                    }
+                }
             }
         }
     }
@@ -477,13 +500,26 @@ private fun Results(
         reverseLayout = true,
         contentPadding = PaddingValues(vertical = BlinkTheme.tokens.spaceS),
     ) {
+        if (best == null && state.contacts.isEmpty()) {
+            item(key = "empty") {
+                ResultCard(null) {
+                    Text(
+                        stringResource(R.string.search_no_local_results),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+                    )
+                }
+            }
+        }
         if (best != null) item(key = "best") { BestMatch(best, state, menu, onAction) }
         if (apps.isNotEmpty()) {
             item(key = "apps") {
                 ResultCard(R.string.search_section_apps) {
                     FlowRow(
                         Modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceS),
-                        horizontalArrangement = Arrangement.Start,
+                        horizontalArrangement = Arrangement.spacedBy(BlinkTheme.tokens.spaceS),
+                        verticalArrangement = Arrangement.spacedBy(BlinkTheme.tokens.spaceS),
                     ) {
                         apps.take(MAX_APP_TILES).forEach { r ->
                             key(r.app.key) {
@@ -563,7 +599,7 @@ private fun BestMatch(
     menu: AppMenuHandler,
     onAction: (DrawerAction) -> Unit,
 ) {
-    ResultCard(null) {
+    ResultCard(R.string.search_best_match) {
         when (best) {
             is SearchResult.AppResult -> {
                 AppRow(best.app, menu, large = true)
@@ -1234,9 +1270,10 @@ private fun AppRow(
                     .fillMaxWidth()
                     .padding(horizontal = tokens.spaceS)
                     .clip(MaterialTheme.shapes.medium)
-                    .combinedClickable(
-                        onClick = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
-                        onLongClick = {
+                    .drawerAppGestures(
+                        app = app,
+                        onTap = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
+                        onMenu = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen = true
                         },
@@ -1275,9 +1312,10 @@ private fun AppGridTile(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .combinedClickable(
-                    onClick = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
-                    onLongClick = {
+                .drawerAppGestures(
+                    app = app,
+                    onTap = { menu.onAction(DrawerAction.Launch(app, tracker.origin())) },
+                    onMenu = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         menuOpen = true
                     },
@@ -1386,7 +1424,7 @@ private fun RenameDialog(
     )
 }
 
-private const val SHEET_ALPHA = 0.97f
+private const val SHEET_ALPHA = 0.72f
 private val TILE_WIDTH = 76.dp
 private const val MAX_APP_TILES = 8
 private val RAIL_WIDTH = 24.dp

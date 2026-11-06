@@ -27,13 +27,13 @@ jobs:
         run: |
           mkdir -p keystore
           echo "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
-      - name: Signed AAB
+      - name: Release checks and signed AAB
         env:
           BLINK_KEYSTORE_FILE: keystore/release.jks
           BLINK_KEYSTORE_PASSWORD: ${{ secrets.BLINK_KEYSTORE_PASSWORD }}
           BLINK_KEY_ALIAS: ${{ secrets.BLINK_KEY_ALIAS }}
           BLINK_KEY_PASSWORD: ${{ secrets.BLINK_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease assembleRelease
+        run: ./scripts/release-gate.sh
       - uses: actions/upload-artifact@v4
         with:
           name: blink-${{ github.ref_name }}

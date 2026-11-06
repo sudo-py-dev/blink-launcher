@@ -22,4 +22,6 @@ dependencies {
     api(libs.androidx.work.runtime)
     api(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
 }

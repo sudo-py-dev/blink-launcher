@@ -250,4 +250,10 @@
     <string name="drawer_suggested_toggle">Suggested apps</string>
     <string name="settings_drawer_suggestions">Suggested apps</string>
     <string name="settings_drawer_suggestions_hint">Your 5 suggestions at the top of the app drawer</string>
+    <string name="home_search">Search</string>
+    <string name="search_best_match">Best match</string>
+    <string name="search_no_local_results">No local matches. Try another name or search the web.</string>
+    <string name="voice_example_message">Message Mom on WhatsApp</string>
+    <string name="settings_drawer_transparent">Transparent app drawer</string>
+    <string name="settings_drawer_transparent_hint">Show the wallpaper behind the app drawer</string>
 </resources>

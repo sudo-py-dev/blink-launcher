@@ -253,4 +253,10 @@
     <string name="drawer_suggested_toggle">אפליקציות מוצעות</string>
     <string name="settings_drawer_suggestions">אפליקציות מוצעות</string>
     <string name="settings_drawer_suggestions_hint">5 ההצעות שלך בראש מגירת האפליקציות</string>
+    <string name="home_search">חיפוש</string>
+    <string name="search_best_match">ההתאמה הטובה ביותר</string>
+    <string name="search_no_local_results">לא נמצאו תוצאות במכשיר. נסו שם אחר או חפשו באינטרנט.</string>
+    <string name="voice_example_message">שלח הודעה לאמא בוואטסאפ</string>
+    <string name="settings_drawer_transparent">מגירת אפליקציות שקופה</string>
+    <string name="settings_drawer_transparent_hint">הצגת הטפט מאחורי מגירת האפליקציות</string>
 </resources>

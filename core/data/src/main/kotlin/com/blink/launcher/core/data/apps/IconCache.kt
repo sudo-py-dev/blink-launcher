@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.graphics.get
 import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.iconpack.IconPackRepository
 import com.blink.launcher.core.data.settings.SettingsRepository
@@ -278,7 +279,7 @@ class IconCache
             var n = 0
             for (y in 0 until SAMPLE) {
                 for (x in 0 until SAMPLE) {
-                    val p = small.getPixel(x, y)
+                    val p = small[x, y]
                     if (android.graphics.Color.alpha(p) < OPAQUE) continue
                     val hsv = FloatArray(3)
                     android.graphics.Color.colorToHSV(p, hsv)

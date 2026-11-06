@@ -234,6 +234,7 @@ fun VoiceDialog(
                         listOf(
                             stringResource(R.string.voice_example_open),
                             stringResource(R.string.voice_example_call),
+                            stringResource(R.string.voice_example_message),
                             stringResource(R.string.voice_example_setting),
                             stringResource(R.string.voice_example_blink),
                         )

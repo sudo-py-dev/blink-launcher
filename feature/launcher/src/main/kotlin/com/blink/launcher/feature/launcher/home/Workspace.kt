@@ -201,6 +201,7 @@ fun Workspace(
                                 cellWidth = coords.size.width.toFloat() / preset.columns,
                                 cellHeight = coords.size.height.toFloat() / preset.rows,
                             )
+                        drag.workspaceMetrics = metrics
                     }
                 },
         ) {

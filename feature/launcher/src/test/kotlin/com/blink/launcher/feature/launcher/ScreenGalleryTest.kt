@@ -1,6 +1,10 @@
 package com.blink.launcher.feature.launcher
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.data.settingslinks.SettingsLink
@@ -187,7 +192,23 @@ class ScreenGalleryTest {
                 Configuration(baseConfiguration).apply { setLocale(Locale.forLanguageTag(if (rtl) "he" else "en")) }
             }
         val localized = remember(base, config) { base.createConfigurationContext(config) }
+        // Headless captures have no Activity, but the contacts permission prompt registers a launcher.
+        val resultOwner =
+            remember {
+                object : ActivityResultRegistryOwner {
+                    override val activityResultRegistry =
+                        object : ActivityResultRegistry() {
+                            override fun <I, O> onLaunch(
+                                requestCode: Int,
+                                contract: ActivityResultContract<I, O>,
+                                input: I,
+                                options: ActivityOptionsCompat?,
+                            ) = Unit
+                        }
+                }
+            }
         CompositionLocalProvider(
+            LocalActivityResultRegistryOwner provides resultOwner,
             LocalContext provides localized,
             LocalConfiguration provides config,
             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,

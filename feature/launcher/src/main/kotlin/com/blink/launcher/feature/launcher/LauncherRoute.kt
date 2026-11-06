@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.model.HomeButtonAction
+import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.feature.launcher.arc.ArcGeometry
@@ -73,8 +74,10 @@ import com.blink.launcher.feature.launcher.common.LocalHapticsEnabled
 import com.blink.launcher.feature.launcher.common.LocalIconCache
 import com.blink.launcher.feature.launcher.common.LocalMessengerApps
 import com.blink.launcher.feature.launcher.drawer.DrawerAction
+import com.blink.launcher.feature.launcher.drawer.DrawerAppDrag
 import com.blink.launcher.feature.launcher.drawer.DrawerScreen
 import com.blink.launcher.feature.launcher.drawer.DrawerViewModel
+import com.blink.launcher.feature.launcher.drawer.LocalDrawerAppDrag
 import com.blink.launcher.feature.launcher.home.DragState
 import com.blink.launcher.feature.launcher.home.HitRegistry
 import com.blink.launcher.feature.launcher.home.HomeAction
@@ -275,9 +278,16 @@ fun LauncherRoute(
     // A launcher never finishes on Back; Back only closes the sheet.
     BackHandler(enabled = true) { if (isOpen) close() }
 
+    LaunchedEffect(drag.fromDrawer) {
+        if (drag.fromDrawer) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+
     val drawerFullyOpen = progress.value >= 0.999f
-    LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen) {
-        if (drawerFullyOpen && resumed && query.trim().length >= 2) {
+    LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen, drag.item) {
+        if (drawerFullyOpen && resumed && drag.item == null && query.trim().length >= 2) {
             delay(650)
             if (drawerViewModel.tryAutoOpen(query)) close(animate = false)
         }
@@ -294,6 +304,38 @@ fun LauncherRoute(
 
     arcState.haptics = homeState.settings.haptics
     CompositionLocalProvider(
+        LocalDrawerAppDrag provides
+            DrawerAppDrag(drag) {
+                val app = (drag.item as? HomeItem.AppItem)?.app
+                val point = drag.pointer
+                if (app != null) {
+                    if (drag.dockBounds?.contains(point) == true) {
+                        homeViewModel.onAction(HomeAction.AddToDock(app))
+                    } else {
+                        drag.workspaceMetrics?.let { m ->
+                            val grid = homeState.settings.gridPreset
+                            val local = point - m.origin
+                            if (
+                                local.y >= 0 && local.y < m.cellHeight * grid.rows &&
+                                local.x >= 0 && local.x < m.cellWidth * grid.columns
+                            ) {
+                                val column = (local.x / m.cellWidth).toInt()
+                                val x = if (layoutDir == LayoutDirection.Rtl) grid.columns - 1 - column else column
+                                homeViewModel.onAction(
+                                    HomeAction.AddFromDrawer(
+                                        app,
+                                        pager.currentPage,
+                                        x,
+                                        (local.y / m.cellHeight).toInt(),
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+                drag.clear()
+                close(animate = false)
+            },
         LocalIconCache provides homeViewModel.icons,
         LocalWidgetBridge provides bridge,
         LocalHapticsEnabled provides homeState.settings.haptics,
@@ -314,6 +356,7 @@ fun LauncherRoute(
                 onEditModeChange = { editMode = it },
                 drag = drag,
                 hits = hits,
+                onSearch = { open(keyboard = true) },
                 onOpenWidgets = { widgetPickerOpen = true },
                 onOpenSettings = {
                     editMode = false
@@ -392,9 +435,14 @@ fun LauncherRoute(
                         },
             )
             ArcOverlay(state = arcState, geometry = geometry, size = rootSize)
-            Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = SCRIM_ALPHA * progress.value) })
+            Spacer(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black, alpha = if (drag.fromDrawer) 0f else SCRIM_ALPHA * progress.value)
+                },
+            )
             DrawerScreen(
                 state = drawerState,
+                transparent = homeState.settings.drawerTransparent,
                 query = query,
                 onQueryChange = {
                     query = it
@@ -428,12 +476,17 @@ fun LauncherRoute(
                         .graphicsLayer {
                             val p = progress.value
                             translationY = (1f - p) * size.height
+                            alpha = if (drag.fromDrawer) 0f else 1f
                             // Rounded while it slides, square once it fills the screen.
                             val corner = SHEET_CORNER.toPx() * ((1f - p) * CORNER_RAMP).coerceIn(0f, 1f)
                             shape = RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = 0f, bottomStart = 0f)
                             clip = true
                         }.then(if (isOpen) Modifier else Modifier.clearAndSetSemantics { }),
             )
+            if (drag.fromDrawer) {
+                com.blink.launcher.feature.launcher.home
+                    .DragShadow(drag, homeState)
+            }
             if (voiceOpen) {
                 VoiceDialog(onDismiss = { voiceOpen = false }, onOpenSettings = onOpenSettings)
             }

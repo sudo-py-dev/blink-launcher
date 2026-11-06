@@ -30,10 +30,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +89,7 @@ fun HomeScreen(
     onUsageReask: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onVoice: (() -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val tokens = BlinkTheme.tokens
     var openFolder by remember { mutableStateOf<Long?>(null) }
@@ -134,6 +137,9 @@ fun HomeScreen(
                 if (state.showUsageReask) UsageReaskCard(onUsageReask)
                 if (showPredictionRow) PredictionRow(state.slots, onAction)
                 if (state.showArcHint) ArcHint()
+                if (onSearch != null) {
+                    HomeSearchButton(onSearch, Modifier.align(Alignment.CenterHorizontally))
+                }
             }
             // The dock and the edit bar trade places with a short fade and lift.
             AnimatedContent(
@@ -158,18 +164,37 @@ fun HomeScreen(
                         onDone = { onEditModeChange(false) },
                     )
                 } else {
-                    Dock(apps = state.dock, dots = state.dots, hits = hits, shortcutsFor = callbacks.shortcutsFor, onAction = onAction)
+                    Dock(
+                        drag = drag,
+                        apps = state.dock,
+                        dots = state.dots,
+                        hits = hits,
+                        shortcutsFor = callbacks.shortcutsFor,
+                        onAction = onAction,
+                    )
                 }
             }
         }
-        RemoveZone(drag, removeZoneBottom, Modifier.align(Alignment.TopCenter).statusBarsPadding())
-        DragShadow(drag, state)
+        if (!drag.fromDrawer) {
+            RemoveZone(drag, removeZoneBottom, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+            DragShadow(drag, state)
+        }
         val folder = state.items.firstOrNull { it.id == openFolder } as? HomeItem.Folder
         if (folder != null) {
             FolderOverlay(folder, state.dots, callbacks.shortcutsFor, onAction) { openFolder = null }
         } else if (openFolder != null) {
             openFolder = null
         }
+    }
+}
+
+@Composable
+internal fun HomeSearchButton(
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalIconButton(onClick = onSearch, modifier = modifier.size(48.dp)) {
+        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.home_search))
     }
 }
 
@@ -197,6 +222,7 @@ private fun PageIndicator(
 
 @Composable
 private fun Dock(
+    drag: DragState,
     apps: ImmutableList<App>,
     dots: Set<String>,
     hits: HitRegistry,
@@ -204,7 +230,12 @@ private fun Dock(
     onAction: (HomeAction) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = BlinkTheme.tokens.spaceM),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned {
+                    drag.dockBounds = it.boundsInRoot()
+                }.padding(vertical = BlinkTheme.tokens.spaceM),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         apps.forEach { app ->

@@ -43,7 +43,7 @@ data class Weights(
 
         /** Weights saved by an older version with fewer features: keep them, default the rest. */
         fun fromSaved(saved: List<Double>): Weights? {
-            if (saved.isEmpty() || saved.size > SIZE) return null
+            if (saved.isEmpty() || saved.size > SIZE || saved.any { !it.isFinite() }) return null
             val defaults = Weights().toArray()
             return of(DoubleArray(SIZE) { saved.getOrElse(it) { defaults[it] } })
         }
@@ -74,7 +74,8 @@ data class Signals(
         }
         dailyMinutes[app]?.let { minutes ->
             // Screen time says "important to you" even for apps opened from outside Blink.
-            b += USAGE_WEIGHT * ln(1.0 + minutes) / ln(1.0 + USAGE_SATURATION_MINUTES)
+            val boundedMinutes = (minutes.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, 1440.0)
+            b += USAGE_WEIGHT * ln(1.0 + boundedMinutes) / ln(1.0 + USAGE_SATURATION_MINUTES)
         }
         return b
     }
@@ -133,6 +134,7 @@ internal class FeatureExtractor(
     private val now: Long,
     private val context: LaunchContext,
 ) {
+    private val history = history.filter { it.timestamp <= now }.sortedBy { it.timestamp }
     private val hours = HashMap<String, MutableList<Double>>()
     private val weekendHours = HashMap<String, MutableList<Double>>()
 
@@ -145,20 +147,20 @@ internal class FeatureExtractor(
     private val totalCount = HashMap<String, Int>()
     private val transitions = HashMap<String, HashMap<String, Int>>()
     private val fromCounts = HashMap<String, Int>()
-    private val total = history.size
+    private val total = this.history.size
     private val headsetRate: Double
     private val chargingRate: Double
-    private val previous: LaunchRecord? = history.lastOrNull()
+    private val previous: LaunchRecord? = this.history.lastOrNull()
     private val nowHour = hourOf(now, zone)
     private val nowWeekend = isWeekend(now, zone)
     private val nowDay = dayOf(now, zone)
 
     init {
         val since = now - TimeUnit.DAYS.toMillis(FREQUENCY_DAYS)
-        var prev: String? = null
+        var prev: LaunchRecord? = null
         var headsets = 0
         var charges = 0
-        for (r in history) {
+        for (r in this.history) {
             val target = if (isWeekend(r.timestamp, zone)) weekendHours else hours
             val hour = hourOf(r.timestamp, zone)
             target.getOrPut(r.appId) { ArrayList() } += hour
@@ -174,11 +176,11 @@ internal class FeatureExtractor(
                 charges++
             }
             if (r.timestamp >= since) count28.merge(r.appId, 1, Int::plus)
-            if (prev != null) {
-                transitions.getOrPut(prev) { HashMap() }.merge(r.appId, 1, Int::plus)
-                fromCounts.merge(prev, 1, Int::plus)
+            if (prev != null && r.timestamp - prev.timestamp <= TRANSITION_SESSION_MS) {
+                transitions.getOrPut(prev.appId) { HashMap() }.merge(r.appId, 1, Int::plus)
+                fromCounts.merge(prev.appId, 1, Int::plus)
             }
-            prev = r.appId
+            prev = r
         }
         headsetRate = if (total == 0) 0.0 else headsets.toDouble() / total
         chargingRate = if (total == 0) 0.0 else charges.toDouble() / total
@@ -214,7 +216,8 @@ internal class FeatureExtractor(
     /** P(app | previous app), Markov counts smoothed toward the app's overall share. */
     private fun transition(app: String): Double {
         val prior = ((count28[app] ?: 0) + 1).toDouble() / (total + 1)
-        val previousApp = previous?.appId ?: return prior
+        val recent = previous?.takeIf { now - it.timestamp <= TRANSITION_SESSION_MS } ?: return prior
+        val previousApp = recent.appId
         val c = transitions[previousApp]?.get(app) ?: 0
         val n = fromCounts[previousApp] ?: 0
         return (c + SMOOTHING * prior) / (n + SMOOTHING)
@@ -245,6 +248,7 @@ internal class FeatureExtractor(
     }
 
     private companion object {
+        val TRANSITION_SESSION_MS = TimeUnit.MINUTES.toMillis(30)
         const val FREQUENCY_DAYS = 28L
         const val HOURS_PER_DAY = 24.0
         const val SIGMA_HOURS = 1.0

@@ -1,5 +1,6 @@
 package com.blink.launcher.core.prediction.voice
 
+import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.prediction.search.TextNormalizer
 
 sealed interface VoiceCommand {
@@ -17,6 +18,7 @@ sealed interface VoiceCommand {
 
     data class Message(
         val name: String,
+        val messenger: Messenger? = null,
     ) : VoiceCommand
 
     data class Search(
@@ -95,6 +97,33 @@ object VoiceCommands {
         return words.joinToString(" ")
     }
 
+    private val messengers =
+        mapOf(
+            "whatsapp business" to Messenger.WhatsAppBusiness,
+            "whatsapp" to Messenger.WhatsApp,
+            "whats app" to Messenger.WhatsApp,
+            "וואטסאפ" to Messenger.WhatsApp,
+            "telegram x" to Messenger.TelegramX,
+            "telegram web" to Messenger.TelegramWeb,
+            "telegram" to Messenger.Telegram,
+            "טלגרם" to Messenger.Telegram,
+            "signal" to Messenger.Signal,
+            "סיגנל" to Messenger.Signal,
+        )
+
+    private fun resolveMessage(name: String): VoiceCommand.Message {
+        for ((alias, messenger) in messengers) {
+            for (separator in listOf(" on ", " via ", " using ", " ב", " דרך ")) {
+                val suffix = separator + key(alias)
+                if (key(name).endsWith(suffix)) {
+                    val person = key(name).removeSuffix(suffix).trim()
+                    if (person.isNotEmpty()) return VoiceCommand.Message(person, messenger)
+                }
+            }
+        }
+        return VoiceCommand.Message(name)
+    }
+
     fun parse(input: String): VoiceCommand {
         // "Blink settings" names Blink itself; check it before "blink" is stripped as a wake word.
         if (key(input) in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
@@ -160,6 +189,15 @@ object VoiceCommands {
                 "התקשר ל" to { s: String -> VoiceCommand.Call(s) },
                 "התקשר" to { s: String -> VoiceCommand.Call(s) },
                 "חייג" to { s: String -> VoiceCommand.Call(s) },
+                "send a message to" to message,
+                "send a text to" to message,
+                "send text to" to message,
+                "text message to" to message,
+                "message to" to message,
+                "look up" to { s: String -> VoiceCommand.Search(s) },
+                "find" to { s: String -> VoiceCommand.Search(s) },
+                "take me to" to open,
+                "bring up" to open,
                 "send message to" to { s: String -> VoiceCommand.Message(s) },
                 "message" to { s: String -> VoiceCommand.Message(s) },
                 "text" to { s: String -> VoiceCommand.Message(s) },
@@ -198,7 +236,7 @@ object VoiceCommands {
                 if (command is VoiceCommand.Call) return VoiceCommand.Call("+" + name.replace(" ", ""))
                 if (command is VoiceCommand.Message) return VoiceCommand.Message("+" + name.replace(" ", ""))
             }
-            return command
+            return if (command is VoiceCommand.Message) resolveMessage(command.name) else command
         }
         // "Wi-Fi settings" / "הגדרות בלוטוס" without a verb.
         val settingsWord = key("settings")

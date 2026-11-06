@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.room.Room
+import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.crash.CrashLog
 import com.blink.launcher.core.data.db.BlinkDatabase
 import com.blink.launcher.core.data.db.ContactPrefDao
@@ -18,6 +19,10 @@ import com.blink.launcher.core.data.dock.DockConfig
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.data.settings.JsonSerializer
 import com.blink.launcher.core.data.state.AppState
+import com.blink.launcher.core.data.widgets.SystemWidgetProviderSource
+import com.blink.launcher.core.data.widgets.UserSerials
+import com.blink.launcher.core.data.widgets.WidgetProviderSource
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -107,4 +112,15 @@ object DataModule {
 
     @Provides
     fun contactPrefDao(db: BlinkDatabase): ContactPrefDao = db.contactPrefDao()
+}
+
+/** Seams over system services, so their failures can be simulated in tests. */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class SystemBindings {
+    @Binds
+    abstract fun widgetProviders(impl: SystemWidgetProviderSource): WidgetProviderSource
+
+    @Binds
+    abstract fun userSerials(impl: AppsRepository): UserSerials
 }

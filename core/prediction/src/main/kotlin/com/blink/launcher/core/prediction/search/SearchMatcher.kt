@@ -30,7 +30,7 @@ class SearchMatcher<T>(
     ): List<T> {
         val trimmed = rawQuery.trim()
         val query = TextNormalizer.normalize(trimmed)
-        if (query.isEmpty()) return emptyList()
+        if (query.isEmpty() || limit <= 0) return emptyList()
         // Swap before folding: final and regular Hebrew letters sit on different keys.
         val swapped = KeyboardLayout.swap(trimmed)?.let(TextNormalizer::normalize)
         val phonetic = if (Phonetic.hasHebrew(query)) Phonetic.hebrewSkeleton(query).takeIf { it.length >= 2 } else null
@@ -42,13 +42,14 @@ class SearchMatcher<T>(
             if (phonetic != null && tier < PHONETIC && item.phonetic.startsWith(phonetic)) tier = PHONETIC
             if (tier <= 0) continue
             val learnedCount = learned[item.id] ?: 0
-            if (learnedCount > 0) tier = LEARNED + minOf(learnedCount, MAX_LEARNED_BONUS)
+            if (learnedCount > 0 && tier < EXACT) tier = LEARNED + minOf(learnedCount, MAX_LEARNED_BONUS)
             scored += item to tier
         }
         return scored
             .sortedWith(
                 compareByDescending<Pair<SearchItem<T>, Int>> { it.second }.thenByDescending { prior(it.first.value) },
-            ).take(limit)
+            ).distinctBy { it.first.id }
+            .take(limit)
             .map { it.first.value }
     }
 
@@ -57,6 +58,7 @@ class SearchMatcher<T>(
         q: String,
     ): Int =
         when {
+            item.normalized == q -> EXACT
             item.normalized.startsWith(q) -> PREFIX
             item.words.any { it.startsWith(q) } -> WORD_PREFIX
             q.length >= 2 && item.initials.startsWith(q) -> INITIALS
@@ -77,6 +79,7 @@ class SearchMatcher<T>(
         const val INITIALS = 6
         const val WORD_PREFIX = 8
         const val PREFIX = 10
+        const val EXACT = 30
         const val LEARNED = 20
         const val MAX_LEARNED_BONUS = 5
     }
@@ -96,5 +99,8 @@ internal fun prefixWithinOneEdit(
         t: Int,
         s: Int,
     ): Boolean = text.regionMatches(t, q, s, q.length - s) // substitution / insertion / deletion
-    return rest(i + 1, i + 1) || rest(i, i + 1) || (i + 1 <= text.length && rest(i + 1, i))
+    val transposed =
+        i + 1 < q.length && i + 1 < text.length &&
+            text[i] == q[i + 1] && text[i + 1] == q[i] && rest(i + 2, i + 2)
+    return transposed || rest(i + 1, i + 1) || rest(i, i + 1) || (i + 1 <= text.length && rest(i + 1, i))
 }

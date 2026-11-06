@@ -45,7 +45,9 @@ object Training {
         if (training.size < MIN_TRAINING) return FitOutcome(current, false, before, before)
         val candidate = fit(training, current, zone)
         val after = replay(history, candidate, zone, holdoutDays)
-        val accepted = after.hitAt5 >= before.hitAt5
+        val accepted =
+            after.launches > 0 && candidate.toArray().all { it.isFinite() } &&
+                after.hitAt5 >= before.hitAt5 && after.mrr >= before.mrr && after.hitAt1 >= before.hitAt1
         return FitOutcome(if (accepted) candidate else current, accepted, before, after)
     }
 
@@ -151,7 +153,7 @@ object Training {
         val n = examples.size
         for (k in w.indices) {
             grad[k] = grad[k] / n + 2 * l2 * w[k]
-            loss += l2 * w[k] * w[k]
+            loss += n * l2 * w[k] * w[k]
         }
         return loss / n to grad
     }

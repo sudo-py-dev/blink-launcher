@@ -90,6 +90,13 @@ sealed interface HomeAction {
         val origin: LaunchOrigin?,
     ) : HomeAction
 
+    data class AddFromDrawer(
+        val app: App,
+        val page: Int,
+        val x: Int,
+        val y: Int,
+    ) : HomeAction
+
     data class AddToDock(
         val app: App,
     ) : HomeAction
@@ -225,6 +232,7 @@ class HomeViewModel
         private val _widgetRequests = Channel<WidgetRequest>(Channel.BUFFERED)
         val widgetRequests: Flow<WidgetRequest> = _widgetRequests.receiveAsFlow()
         private var pendingWidget: PendingWidget? = null
+        private var allocatingWidget = false
 
         fun onAction(action: HomeAction) {
             when (action) {
@@ -273,6 +281,10 @@ class HomeViewModel
 
                 is HomeAction.AppInfo -> {
                     launcher.openAppInfo(action.app.key, action.origin)
+                }
+
+                is HomeAction.AddFromDrawer -> {
+                    io { workspace.addAppAt(action.app.key, action.page, action.x, action.y) }
                 }
 
                 is HomeAction.AddToDock -> {
@@ -369,24 +381,32 @@ class HomeViewModel
             provider: WidgetProvider,
             page: Int,
         ) {
-            val id = widgets.allocate() ?: return
-            val pending = PendingWidget(id, provider, page)
-            pendingWidget = pending
+            if (pendingWidget != null || allocatingWidget) return
+            allocatingWidget = true
             viewModelScope.launch {
-                if (widgets.bindIfAllowed(id, provider)) {
-                    afterBind(pending)
-                } else {
-                    val intent = widgets.bindIntent(id, provider) ?: return@launch cancelPending()
-                    _widgetRequests.trySend(WidgetRequest.Bind(intent))
+                try {
+                    val id = widgets.allocate() ?: return@launch
+                    val pending = PendingWidget(id, provider, page)
+                    pendingWidget = pending
+                    if (widgets.bindIfAllowed(id, provider)) {
+                        afterBind(pending)
+                    } else {
+                        val intent = widgets.bindIntent(id, provider) ?: return@launch cancelPending()
+                        _widgetRequests.trySend(WidgetRequest.Bind(intent))
+                    }
+                } finally {
+                    allocatingWidget = false
                 }
             }
         }
 
         private fun afterBind(pending: PendingWidget) {
-            if (widgets.needsConfigure(pending.appWidgetId)) {
-                _widgetRequests.trySend(WidgetRequest.Configure)
-            } else {
-                viewModelScope.launch { place(pending) }
+            viewModelScope.launch {
+                if (widgets.needsConfigure(pending.appWidgetId)) {
+                    _widgetRequests.trySend(WidgetRequest.Configure)
+                } else {
+                    place(pending)
+                }
             }
         }
 
@@ -400,13 +420,16 @@ class HomeViewModel
                     pending.provider.spanY,
                     pending.page,
                 )
-            if (placed == null) widgets.delete(pending.appWidgetId)
+            if (placed == null) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { widgets.delete(pending.appWidgetId) }
+            }
             pendingWidget = null
         }
 
         private fun cancelPending() {
-            pendingWidget?.let { widgets.delete(it.appWidgetId) }
+            val pending = pendingWidget ?: return
             pendingWidget = null
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { widgets.delete(pending.appWidgetId) }
         }
 
         private companion object {

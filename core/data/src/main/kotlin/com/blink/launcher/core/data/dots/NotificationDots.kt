@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
+import com.blink.launcher.core.data.system.systemCall
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,8 +79,10 @@ class DotsListenerService : NotificationListenerService() {
                 val r = Ranking()
                 ranking == null || !ranking.getRanking(sbn.key, r) || r.canShowBadge()
             }.forEach { sbn ->
-                val key = NotificationDotsRepository.key(sbn.packageName, userManager.getSerialNumberForUser(sbn.user))
-                latest.merge(key, sbn.postTime, ::maxOf)
+                // A crash here would take Blink down with the listener: skip what cannot be read.
+                val serial = systemCall(-1L) { userManager.getSerialNumberForUser(sbn.user) }
+                if (serial < 0) return@forEach
+                latest.merge(NotificationDotsRepository.key(sbn.packageName, serial), sbn.postTime, ::maxOf)
             }
         repository.publish(latest)
     }

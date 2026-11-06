@@ -30,6 +30,7 @@ import com.blink.launcher.core.model.MessengerHandle
 import com.blink.launcher.core.model.ProfileState
 import com.blink.launcher.core.model.ScriptIndex
 import com.blink.launcher.core.model.SlotTarget
+import com.blink.launcher.core.prediction.search.AppVocabulary
 import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
@@ -288,7 +289,13 @@ class DrawerViewModel
             combine(apps.apps, shortcuts.all) { appList, shortcutList ->
                 val labels = appList.associate { it.key to it.label }
                 val items = ArrayList<SearchItem<SearchResult>>()
-                appList.forEach { items += SearchItem(SearchResult.AppResult(it), it.key.flatten(), it.label) }
+                appList.forEach { app ->
+                    val result = SearchResult.AppResult(app)
+                    items += SearchItem(result, app.key.flatten(), app.label)
+                    AppVocabulary.aliases(app.key.packageName).forEach { alias ->
+                        items += SearchItem(result, app.key.flatten(), alias)
+                    }
+                }
                 shortcutList.forEach { s ->
                     val appLabel = s.appKey?.let(labels::get).orEmpty()
                     items += SearchItem(SearchResult.ShortcutResult(s, appLabel), "s:${s.key.flatten()}", s.shortLabel)
