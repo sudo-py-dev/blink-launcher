@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,6 +95,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -150,6 +152,7 @@ fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenBugReports: () -> Unit = {},
     onEditHome: () -> Unit = {},
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -209,10 +212,10 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
 
     var installedPacks by remember { mutableStateOf<List<IconPack>>(emptyList()) }
-    var hasCrashLog by remember { mutableStateOf(false) }
+    var bugReports by remember { mutableIntStateOf(0) }
     LaunchedEffect(vm, pickPack) {
         installedPacks = vm.installedIconPacks()
-        hasCrashLog = withContext(Dispatchers.IO) { systemCall(false) { CrashLog.entries(context).isNotEmpty() } }
+        bugReports = withContext(Dispatchers.IO) { systemCall(0) { CrashLog.entries(context).size } }
     }
     val status =
         SettingsStatus(
@@ -221,7 +224,7 @@ fun SettingsScreen(
             callsGranted = callsGranted,
             dotsGranted = dotsGranted,
             iconPackLabel = settings.iconPack?.let { pkg -> installedPacks.firstOrNull { it.packageName == pkg }?.label },
-            hasCrashLog = hasCrashLog,
+            bugReports = bugReports,
         )
     SettingsContent(category, { category = it }, onBack, settings, hidden, status, vm::update) { event ->
         when (event) {
@@ -273,11 +276,8 @@ fun SettingsScreen(
                 systemCall(Unit) { importLauncher.launch(arrayOf("application/json")) }
             }
 
-            SettingsEvent.ShareCrashLog -> {
-                scope.launch {
-                    val intent = withContext(Dispatchers.IO) { systemCall(null) { CrashLog.shareIntent(context) } }
-                    intent?.let { runCatching { context.startActivity(it) } }
-                }
+            SettingsEvent.OpenBugReports -> {
+                onOpenBugReports()
             }
 
             SettingsEvent.OpenSpeechSettings -> {
@@ -351,7 +351,8 @@ data class SettingsStatus(
     val callsGranted: Boolean = false,
     val dotsGranted: Boolean = false,
     val iconPackLabel: String? = null,
-    val hasCrashLog: Boolean = false,
+    /** How many bug reports are stored on this phone. */
+    val bugReports: Int = 0,
 )
 
 /** Things Settings asks the screen to do: open system pages, permissions, pickers and dialogs. */
@@ -384,7 +385,7 @@ sealed interface SettingsEvent {
 
     data object Restore : SettingsEvent
 
-    data object ShareCrashLog : SettingsEvent
+    data object OpenBugReports : SettingsEvent
 
     data object OpenSpeechSettings : SettingsEvent
 
@@ -670,10 +671,16 @@ internal fun SettingsContent(
             ClickRow(Icons.Rounded.SettingsBackupRestore, R.string.settings_restore, R.string.settings_restore_hint) {
                 onEvent(SettingsEvent.Restore)
             }
-            if (status.hasCrashLog) {
-                ClickRow(Icons.Rounded.BugReport, R.string.settings_crash_log, R.string.settings_crash_log_hint) {
-                    onEvent(SettingsEvent.ShareCrashLog)
-                }
+            ClickRow(
+                Icons.Rounded.BugReport,
+                R.string.settings_crash_log,
+                R.string.settings_crash_log_hint,
+                value =
+                    status.bugReports
+                        .takeIf { it > 0 }
+                        ?.let { pluralStringResource(R.plurals.settings_bug_reports_count, it, it) },
+            ) {
+                onEvent(SettingsEvent.OpenBugReports)
             }
             val version =
                 LocalContext.current.let { context ->
@@ -1206,13 +1213,15 @@ internal fun SettingsLayout(
 internal fun FullScreenPage(
     title: Int,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val background = MaterialTheme.colorScheme.surfaceContainerLow
     Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
         containerColor = background,
         topBar = {
             TopAppBar(
@@ -1222,6 +1231,7 @@ internal fun FullScreenPage(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.settings_back))
                     }
                 },
+                actions = actions,
                 scrollBehavior = scroll,
                 colors =
                     TopAppBarDefaults.topAppBarColors(

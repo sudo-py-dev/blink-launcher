@@ -18,13 +18,14 @@ import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.common.LocalIconCache
 import com.blink.launcher.feature.launcher.common.sharedAxisByDepth
 import com.blink.launcher.feature.launcher.onboarding.OnboardingScreen
+import com.blink.launcher.feature.launcher.settings.BugReportsScreen
 import com.blink.launcher.feature.launcher.settings.SettingsScreen
 import com.blink.launcher.feature.launcher.settings.SettingsViewModel
 import com.blink.launcher.feature.launcher.settings.StatsScreen
 import kotlinx.coroutines.flow.Flow
 
-/** The three surfaces: home (with drawer/search), settings, onboarding. No navigation library. */
-private enum class Surface { Home, Settings, Stats }
+/** The surfaces: home (with drawer/search), settings and its sub-pages, onboarding. No navigation library. */
+private enum class Surface { Home, Settings, Stats, BugReports }
 
 @Composable
 fun BlinkApp(
@@ -68,6 +69,7 @@ fun BlinkApp(
                                 settingsViewModel,
                                 onBack = { surface = Surface.Home },
                                 onOpenStats = { surface = Surface.Stats },
+                                onOpenBugReports = { surface = Surface.BugReports },
                                 onEditHome = {
                                     editHome = true
                                     surface = Surface.Home
@@ -77,6 +79,10 @@ fun BlinkApp(
 
                         Screen.Stats -> {
                             StatsScreen(settingsViewModel) { surface = Surface.Settings }
+                        }
+
+                        Screen.BugReports -> {
+                            BugReportsScreen { surface = Surface.Settings }
                         }
 
                         Screen.Home -> {
@@ -102,6 +108,7 @@ private enum class Screen(
     Home(0),
     Settings(1),
     Stats(2),
+    BugReports(2),
 }
 
 private val Surface.screen: Screen
@@ -110,4 +117,5 @@ private val Surface.screen: Screen
             Surface.Home -> Screen.Home
             Surface.Settings -> Screen.Settings
             Surface.Stats -> Screen.Stats
+            Surface.BugReports -> Screen.BugReports
         }

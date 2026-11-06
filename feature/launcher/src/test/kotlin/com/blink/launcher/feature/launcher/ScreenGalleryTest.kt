@@ -65,12 +65,15 @@ import com.blink.launcher.feature.launcher.home.HomeScreen
 import com.blink.launcher.feature.launcher.home.HomeUiState
 import com.blink.launcher.feature.launcher.home.ItemCallbacks
 import com.blink.launcher.feature.launcher.onboarding.OnboardingContent
+import com.blink.launcher.feature.launcher.settings.BugReportContent
+import com.blink.launcher.feature.launcher.settings.BugReportsContent
 import com.blink.launcher.feature.launcher.settings.LearnedApp
 import com.blink.launcher.feature.launcher.settings.LearnedSheet
 import com.blink.launcher.feature.launcher.settings.SettingsCategory
 import com.blink.launcher.feature.launcher.settings.SettingsContent
 import com.blink.launcher.feature.launcher.settings.SettingsStatus
 import com.blink.launcher.feature.launcher.settings.StatsContent
+import com.blink.launcher.feature.launcher.settings.sampleReports
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.collections.immutable.persistentListOf
@@ -399,7 +402,7 @@ class ScreenGalleryTest {
                     {},
                     BlinkSettings(),
                     hidden,
-                    SettingsStatus(usageOn = false, contactsGranted = true, dotsGranted = true, hasCrashLog = true),
+                    SettingsStatus(usageOn = false, contactsGranted = true, dotsGranted = true, bugReports = 2),
                     {},
                     {},
                 )
@@ -424,6 +427,9 @@ class ScreenGalleryTest {
                 ),
             ) {}
         }
+        shot("27_bug_reports") { BugReportsContent(sampleReports(), {}, {}, {}, {}) }
+        shot("28_bug_report") { BugReportContent(sampleReports().first(), {}, {}, {}, {}) }
+        shot("29_bug_reports_empty") { BugReportsContent(persistentListOf(), {}, {}, {}, {}) }
     }
 
     @Test fun onboardingScreens() {
