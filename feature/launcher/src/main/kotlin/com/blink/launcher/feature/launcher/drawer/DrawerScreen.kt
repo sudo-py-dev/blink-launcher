@@ -252,7 +252,7 @@ private class AppMenuHandler(
     val onRename: (App) -> Unit,
 )
 
-/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions), as on One UI. */
+/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions, keyboard), as on One UI. */
 @Composable
 private fun DrawerTopBar(
     state: DrawerUiState,
@@ -310,6 +310,15 @@ private fun DrawerTopBar(
                     onClick = {
                         open = false
                         onAction(DrawerAction.SetSuggestions(!state.showSuggestions))
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_keyboard_on_open)) },
+                    leadingIcon = { Icon(Icons.Rounded.Keyboard, contentDescription = null) },
+                    trailingIcon = { Checkbox(checked = state.keyboardOnOpen, onCheckedChange = null) },
+                    onClick = {
+                        open = false
+                        onAction(DrawerAction.SetKeyboardOnOpen(!state.keyboardOnOpen))
                     },
                 )
             }

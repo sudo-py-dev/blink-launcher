@@ -68,7 +68,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -82,6 +81,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -1123,8 +1123,8 @@ internal fun SettingsLayout(
 }
 
 /**
- * Google's own settings layout, edge to edge: a large title that collapses into a slim bar as
- * the page scrolls, so content gets the whole screen; the page colour runs behind the status bar.
+ * Settings page, edge to edge: a compact bar with the title at the start edge, pinned to the top
+ * so the page starts right under the status bar; it tints once content scrolls under it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1134,14 +1134,14 @@ internal fun FullScreenPage(
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val background = MaterialTheme.colorScheme.surfaceContainerLow
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
         containerColor = background,
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(title)) },
+            TopAppBar(
+                title = { Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.settings_back))

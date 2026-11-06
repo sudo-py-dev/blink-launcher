@@ -1,6 +1,17 @@
 package com.blink.launcher.feature.launcher.home
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.Dp
+import com.blink.launcher.core.model.Cell
+import com.blink.launcher.core.model.GridOccupancy
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -139,32 +150,85 @@ fun Workspace(
     }
     if (!editMode) selectedWidget = null
 
+    val latestItems by rememberUpdatedState(state.items)
+
+    /** Where the drag would land at [pointer]: a folder, a free cell, or a cell made by pushing icons aside. */
+    fun planFor(pointer: Offset): DropPlan? {
+        val item = drag.item ?: return null
+        val m = metrics ?: return null
+        if (pointer.y < removeZoneBottom() || drag.dockBounds?.contains(pointer) == true) return null
+        val cols = preset.columns
+        val rows = preset.rows
+        val local = pointer - m.origin
+        if (local.x < 0 || local.y < 0 || local.x >= m.cellWidth * cols || local.y >= m.cellHeight * rows) return null
+        val page = pager.currentPage
+        val col = floor(local.x / m.cellWidth).toInt()
+        val row = floor(local.y / m.cellHeight).toInt()
+        val cx = if (rtl) cols - 1 - col else col
+        val others = latestItems.filter { it.id != item.id && it.cell.page == page }
+        val under = others.firstOrNull { it.cell.contains(cx, row) }
+        // The middle of an icon makes a folder; its edges push it aside.
+        if (item is HomeItem.AppItem && item.id >= 0 && (under is HomeItem.AppItem || under is HomeItem.Folder)) {
+            val dx = abs(local.x - (col + 0.5f) * m.cellWidth) / m.cellWidth
+            val dy = abs(local.y - (row + 0.5f) * m.cellHeight) / m.cellHeight
+            if (dx < FOLDER_ZONE && dy < FOLDER_ZONE) return DropPlan(item.id, item.cell, folderTarget = under.id)
+        }
+        val span = item.cell
+        val target =
+            if (span.spanX == 1 && span.spanY == 1) {
+                Cell(page, cx, row)
+            } else {
+                val topLeft = pointer - drag.grab - m.origin
+                val left = (topLeft.x / m.cellWidth).roundToInt()
+                val x = (if (rtl) cols - span.spanX - left else left).coerceIn(0, cols - span.spanX)
+                val y = (topLeft.y / m.cellHeight).roundToInt().coerceIn(0, rows - span.spanY)
+                Cell(page, x, y, span.spanX, span.spanY)
+            }
+        val displaced = GridOccupancy.reflow(others.associate { it.id to it.cell }, target, cols, rows) ?: return null
+        return DropPlan(item.id, target, displaced)
+    }
+
+    // While dragging, icons make room after a short hover, so passing over them does not shuffle the page.
+    val haptics = rememberBlinkHaptics()
+    LaunchedEffect(drag.item?.id, drag.moved) {
+        if (drag.item == null || !drag.moved) return@LaunchedEffect
+        snapshotFlow { planFor(drag.pointer) }
+            .distinctUntilChanged()
+            .collectLatest { plan ->
+                if (plan == drag.plan) return@collectLatest
+                if (plan != null) delay(if (plan.folderTarget != null) FOLDER_DELAY_MS else REORDER_DELAY_MS)
+                drag.plan = plan
+                if (plan != null && (plan.displaced.isNotEmpty() || plan.folderTarget != null)) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }
+            }
+    }
+    // After a drop, hold the preview until the saved layout comes back (or give up).
+    LaunchedEffect(drag.settling) {
+        val settling = drag.settling ?: return@LaunchedEffect
+        val before = latestItems
+        withTimeoutOrNull(SETTLE_TIMEOUT_MS) { snapshotFlow { latestItems }.first { it !== before } }
+        if (drag.settling === settling) drag.settling = null
+    }
+
     fun drop() {
         val item = drag.item ?: return
-        val m = metrics
         val pointer = drag.pointer
-        val grab = drag.grab
-        drag.clear()
-        if (m == null) return
-        if (pointer.y < removeZoneBottom()) {
+        if (metrics != null && pointer.y < removeZoneBottom()) {
+            drag.clear()
             callbacks.onAction(HomeAction.Remove(item.id))
             return
         }
-        val page = pager.currentPage
-        val local = pointer - m.origin
-        val col = floor(local.x / m.cellWidth).toInt()
-        val cx = if (rtl) preset.columns - 1 - col else col
-        val cy = floor(local.y / m.cellHeight).toInt()
-        val target = state.items.firstOrNull { it.id != item.id && it.cell.page == page && it.cell.contains(cx, cy) }
-        if (item is HomeItem.AppItem && (target is HomeItem.AppItem || target is HomeItem.Folder)) {
-            callbacks.onAction(HomeAction.DropOnto(item.id, target.id, folderTitle))
+        val plan = planFor(pointer)
+        drag.clear()
+        if (plan == null) return
+        if (plan.folderTarget != null) {
+            callbacks.onAction(HomeAction.DropOnto(item.id, plan.folderTarget, folderTitle))
             return
         }
-        val topLeft = pointer - grab - m.origin
-        val left = (topLeft.x / m.cellWidth).roundToInt()
-        val x = (if (rtl) preset.columns - item.cell.spanX - left else left).coerceIn(0, preset.columns - item.cell.spanX)
-        val y = (topLeft.y / m.cellHeight).roundToInt().coerceIn(0, preset.rows - item.cell.spanY)
-        callbacks.onAction(HomeAction.Move(item.id, page, x, y))
+        if (plan.cell == item.cell && plan.displaced.isEmpty()) return
+        drag.settling = plan
+        callbacks.onAction(HomeAction.Move(item.id, plan.cell.page, plan.cell.x, plan.cell.y))
     }
 
     // Pages zoom out into edit mode and back with a spring, never a jump.
@@ -207,14 +271,36 @@ fun Workspace(
         ) {
             val cellW = maxWidth / preset.columns
             val cellH = maxHeight / preset.rows
+            val plan = drag.plan ?: drag.settling
             state.items.filter { it.cell.page == page }.forEach { item ->
                 key(item.id) {
                     val dragging = drag.item?.id == item.id
+                    val shown =
+                        plan
+                            ?.let { p -> if (item.id == p.draggedId && p.folderTarget == null) p.cell else p.displaced[item.id] }
+                            ?.takeIf { it.page == page }
+                            ?: item.cell
+                    // Icons glide to their new cells instead of jumping.
+                    val x by animateDpAsState(cellW * shown.x, ReflowSpring, label = "reflow-x")
+                    val y by animateDpAsState(cellH * shown.y, ReflowSpring, label = "reflow-y")
+                    val folderHover = plan?.folderTarget == item.id && drag.item != null
+                    val hoverScale by animateFloatAsState(if (folderHover) FOLDER_HOVER_SCALE else 1f, label = "folder-hover")
                     Box(
                         Modifier
-                            .offset(cellW * item.cell.x, cellH * item.cell.y)
+                            .offset(x, y)
                             .size(cellW * item.cell.spanX, cellH * item.cell.spanY)
-                            .graphicsLayer { alpha = if (dragging && drag.moved) DRAG_SOURCE_ALPHA else 1f },
+                            .graphicsLayer {
+                                // The lifted item leaves its cell empty; the shadow under the finger is the item.
+                                alpha = if (dragging && drag.moved) 0f else 1f
+                                scaleX = hoverScale
+                                scaleY = hoverScale
+                            }.then(
+                                if (folderHover) {
+                                    Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), MaterialTheme.shapes.large)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     ) {
                         HomeItemView(
                             item = item,
@@ -533,5 +619,10 @@ private const val TICK_MS = 100L
 private const val DWELL_MS = 600L
 private const val EDIT_SCALE = 0.9f
 private const val DRAG_SCALE = 1.1f
-private const val DRAG_SOURCE_ALPHA = 0.3f
+private const val REORDER_DELAY_MS = 180L
+private const val FOLDER_DELAY_MS = 350L
+private const val SETTLE_TIMEOUT_MS = 1_000L
+private const val FOLDER_ZONE = 0.28f
+private const val FOLDER_HOVER_SCALE = 1.12f
+private val ReflowSpring = spring<Dp>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 private const val HANDLE_PX = 42

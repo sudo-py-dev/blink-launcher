@@ -26,6 +26,7 @@ import com.blink.launcher.core.data.system.HomeRoleRepository
 import com.blink.launcher.core.data.usage.UsageImporter
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
+import com.blink.launcher.core.model.DrawerLayout
 import com.blink.launcher.core.model.GridPreset
 import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.SlotTarget
@@ -185,9 +186,22 @@ class SettingsViewModel
 
         fun requestDefaultHomeIntent(): Intent? = homeRole.requestDefaultHomeIntent()
 
-        fun completeOnboarding(preset: GridPreset) {
+        fun completeOnboarding(
+            preset: GridPreset,
+            drawerLayout: DrawerLayout = DrawerLayout.List,
+            keyboardOnOpen: Boolean = true,
+            drawerSuggestions: Boolean = true,
+        ) {
             viewModelScope.launch {
-                settings.update { it.copy(gridPreset = preset, onboardingDone = true) }
+                settings.update {
+                    it.copy(
+                        gridPreset = preset,
+                        drawerLayout = drawerLayout,
+                        keyboardOnOpen = keyboardOnOpen,
+                        drawerSuggestions = drawerSuggestions,
+                        onboardingDone = true,
+                    )
+                }
                 workspace.reflow(preset)
             }
         }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.blink.launcher.core.data.apps.AppOverridesRepository
+import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.apps.IconCache
 import com.blink.launcher.core.data.dock.DockRepository
 import com.blink.launcher.core.data.dots.NotificationDotsRepository
@@ -193,6 +194,7 @@ class HomeViewModel
         private val overrides: AppOverridesRepository,
         private val appState: AppStateRepository,
         private val usage: UsageImporter,
+        private val apps: AppsRepository,
         settings: SettingsRepository,
         dots: NotificationDotsRepository,
         val icons: IconCache,
@@ -238,6 +240,8 @@ class HomeViewModel
             when (action) {
                 HomeAction.Resumed -> {
                     launcher.onHomeVisible()
+                    // Back from the private space unlock prompt: its apps may only be readable now.
+                    if (apps.profiles.value.any { it.isPrivate || it.isWork }) apps.refresh()
                     usageGranted.value = usage.hasAccess()
                     arcSlots.recompute()
                     role.value = RoleState(homeRole.isDefaultHome(), homeRole.requestDefaultHomeIntent() != null)

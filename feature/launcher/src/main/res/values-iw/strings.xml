@@ -241,7 +241,7 @@
     <string name="settings_drawer_layout">פריסה</string>
     <string name="layout_list">רשימה</string>
     <string name="layout_grid">רשת</string>
-    <string name="layout_pages">עמודים ⇆</string>
+    <string name="layout_pages">החלקה ⇆</string>
     <string name="settings_apps_grid">גודל הרשת</string>
     <string name="settings_home_button">כפתור הבית במסך הבית</string>
     <string name="home_button_drawer">פתיחת מגירת האפליקציות</string>
@@ -259,4 +259,6 @@
     <string name="voice_example_message">שלח הודעה לאמא בוואטסאפ</string>
     <string name="settings_drawer_transparent">מגירת אפליקציות שקופה</string>
     <string name="settings_drawer_transparent_hint">הצגת הטפט מאחורי מגירת האפליקציות</string>
+    <string name="onboarding_drawer_title">מגירת האפליקציות</string>
+    <string name="onboarding_drawer_body">מחליקים למעלה במסך הבית כדי לפתוח אותה. בוחרים איך האפליקציות יוצגו; אפשר לשנות אחר כך מתפריט ⋮ במגירה.</string>
 </resources>

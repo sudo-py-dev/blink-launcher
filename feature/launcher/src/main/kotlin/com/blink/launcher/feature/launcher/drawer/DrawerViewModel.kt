@@ -122,6 +122,7 @@ data class DrawerUiState(
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
     val showSuggestions: Boolean = true,
+    val keyboardOnOpen: Boolean = true,
 )
 
 sealed interface DrawerAction {
@@ -132,6 +133,10 @@ sealed interface DrawerAction {
 
     data class SetSuggestions(
         val show: Boolean,
+    ) : DrawerAction
+
+    data class SetKeyboardOnOpen(
+        val on: Boolean,
     ) : DrawerAction
 
     data class QueryChanged(
@@ -260,6 +265,7 @@ private data class Side(
     val layout: DrawerLayout = DrawerLayout.List,
     val grid: AppsGrid = AppsGrid.G4x6,
     val showSuggestions: Boolean = true,
+    val keyboardOnOpen: Boolean = true,
 )
 
 /**
@@ -284,6 +290,11 @@ class DrawerViewModel
         private val settings: SettingsRepository,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
+
+        /** Set while a system unlock prompt is up, so leaving for it does not close the drawer. */
+        private var keepOpenOnStop = false
+
+        fun consumeKeepOpen(): Boolean = keepOpenOnStop.also { keepOpenOnStop = false }
 
         private val index =
             combine(apps.apps, shortcuts.all) { appList, shortcutList ->
@@ -355,7 +366,7 @@ class DrawerViewModel
 
         private val side =
             combine(extras, contactResults, arcSlots.slots, contactsPrompt, settings.settings) { x, c, s, prompt, st ->
-                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid, st.drawerSuggestions)
+                Side(x, c, s.items, prompt, st.drawerLayout, st.appsGrid, st.drawerSuggestions, st.keyboardOnOpen)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
@@ -383,6 +394,7 @@ class DrawerViewModel
                     layout = sd.layout,
                     grid = sd.grid,
                     showSuggestions = sd.showSuggestions,
+                    keyboardOnOpen = sd.keyboardOnOpen,
                     sections = personal,
                     workSections = work,
                     work = workProfile?.let { WorkProfileUi(it.userSerial, it.paused) },
@@ -453,6 +465,10 @@ class DrawerViewModel
                     io { settings.update { it.copy(drawerSuggestions = action.show) } }
                 }
 
+                is DrawerAction.SetKeyboardOnOpen -> {
+                    io { settings.update { it.copy(keyboardOnOpen = action.on) } }
+                }
+
                 is DrawerAction.QueryChanged -> {
                     query.value = action.text
                 }
@@ -506,6 +522,8 @@ class DrawerViewModel
                 }
 
                 is DrawerAction.SetPrivateLocked -> {
+                    // Unlocking shows the system's lock screen; come back to the open drawer, not home.
+                    if (!action.locked) keepOpenOnStop = true
                     uiState.value.privateSpace?.let { apps.setWorkPaused(it.serial, action.locked) }
                 }
 

@@ -27,6 +27,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,6 +49,13 @@ import javax.inject.Singleton
 
 private const val ACTION_PROFILE_AVAILABLE = "android.intent.action.PROFILE_AVAILABLE"
 private const val ACTION_PROFILE_UNAVAILABLE = "android.intent.action.PROFILE_UNAVAILABLE"
+
+// Sent once the unlocked profile's storage is readable; only then does it list its apps (Android 15+).
+private const val ACTION_PROFILE_ACCESSIBLE = "android.intent.action.PROFILE_ACCESSIBLE"
+private const val ACTION_PROFILE_INACCESSIBLE = "android.intent.action.PROFILE_INACCESSIBLE"
+
+/** A profile that just unlocked can list its apps a little later; read again after these delays. */
+private val PROFILE_RETRY_MS = longArrayOf(400, 1_500, 4_000)
 
 private data class Snapshot(
     val apps: List<App>,
@@ -73,6 +83,12 @@ class AppsRepository
         private var infos: Map<AppKey, LauncherActivityInfo> = emptyMap()
 
         private val _packageChanges = MutableSharedFlow<String>(extraBufferCapacity = 64)
+        private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** Read every profile again, e.g. when Blink comes back from the private space unlock screen. */
+        fun refresh() {
+            refreshes.tryEmit(Unit)
+        }
 
         /** Package names whose activities or icons may have changed. */
         val packageChanges: SharedFlow<String> = _packageChanges.asSharedFlow()
@@ -113,6 +129,7 @@ class AppsRepository
                             replacing: Boolean,
                         ) = changed(*packageNames)
                     }
+                var retries: Job? = null
                 val profileReceiver =
                     object : BroadcastReceiver() {
                         override fun onReceive(
@@ -120,6 +137,15 @@ class AppsRepository
                             intent: Intent,
                         ) {
                             trySend(Unit)
+                            // Right after an unlock the profile may still report quiet mode or no apps.
+                            retries?.cancel()
+                            retries =
+                                launch {
+                                    for (wait in PROFILE_RETRY_MS) {
+                                        delay(wait)
+                                        trySend(Unit)
+                                    }
+                                }
                         }
                     }
                 val filter =
@@ -132,10 +158,14 @@ class AppsRepository
                         // Private space lock/unlock (Android 15+).
                         addAction(ACTION_PROFILE_AVAILABLE)
                         addAction(ACTION_PROFILE_UNAVAILABLE)
+                        addAction(ACTION_PROFILE_ACCESSIBLE)
+                        addAction(ACTION_PROFILE_INACCESSIBLE)
+                        addAction(Intent.ACTION_USER_UNLOCKED)
                     }
                 launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
                 ContextCompat.registerReceiver(context, profileReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
                 send(Unit)
+                launch { refreshes.collect { trySend(Unit) } }
                 awaitClose {
                     launcherApps.unregisterCallback(callback)
                     context.unregisterReceiver(profileReceiver)

@@ -95,7 +95,7 @@ class WorkspaceRepository
                 true
             }
 
-        /** Places a drawer app at the requested cell, using a free cell if occupied. */
+        /** Places a drawer app at the requested cell, pushing icons aside; a free cell if the page is full. */
         suspend fun addAppAt(
             key: AppKey,
             page: Int,
@@ -106,7 +106,7 @@ class WorkspaceRepository
                 val all = dao.all()
                 if (all.any { it.type == TYPE_APP && it.appKey == key.flatten() }) return@withTransaction false
                 val requested = Cell(page, x, y)
-                val cell = if (isFree(requested, ignore = -1)) requested else freeCell(all, 1, 1, page)
+                val cell = if (makeRoom(requested, ignore = -1)) requested else freeCell(all, 1, 1, page)
                 if (cell == null) return@withTransaction false
                 dao.insert(WorkspaceItemEntity(type = TYPE_APP, appKey = key.flatten()).at(cell))
                 true
@@ -167,10 +167,28 @@ class WorkspaceRepository
             db.withTransaction {
                 val item = dao.get(id) ?: return@withTransaction false
                 val target = Cell(page, x, y, item.spanX, item.spanY)
-                if (!isFree(target, ignore = id)) return@withTransaction false
+                if (!makeRoom(target, ignore = id)) return@withTransaction false
                 dao.update(item.copy(container = DESKTOP, rank = 0).at(target))
                 true
             }
+
+        /**
+         * Pushes the icons at [target] aside (the same reflow the drag preview shows). False when
+         * there is no room on that page.
+         */
+        private suspend fun makeRoom(
+            target: Cell,
+            ignore: Long,
+        ): Boolean {
+            val (cols, rows) = grid()
+            val desktop = dao.all().filter { it.container == DESKTOP && it.id != ignore }
+            val moves =
+                GridOccupancy.reflow(desktop.associate { it.id to it.cell() }, target, cols, rows)
+                    ?: return false
+            val byId = desktop.associateBy { it.id }
+            moves.forEach { (movedId, cell) -> byId[movedId]?.let { dao.update(it.at(cell)) } }
+            return true
+        }
 
         suspend fun resize(
             id: Long,

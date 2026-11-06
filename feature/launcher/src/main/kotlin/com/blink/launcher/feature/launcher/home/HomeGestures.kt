@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.IntSize
+import com.blink.launcher.core.model.Cell
 import com.blink.launcher.core.model.HomeItem
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -41,6 +42,17 @@ class HitRegistry {
     fun hits(point: Offset): Boolean = bounds.values.any { it.contains(point) }
 }
 
+/**
+ * Where a drag would land right now: [cell] for the dragged item and [displaced] for the icons
+ * pushed aside to make room, or [folderTarget] when it hovers over an icon to make a folder.
+ */
+data class DropPlan(
+    val draggedId: Long,
+    val cell: Cell,
+    val displaced: Map<Long, Cell> = emptyMap(),
+    val folderTarget: Long? = null,
+)
+
 /** The item being dragged on home, in root coordinates. */
 @Stable
 class DragState {
@@ -58,6 +70,12 @@ class DragState {
         private set
     private var travelled = 0f
     var fromDrawer by mutableStateOf(false)
+
+    /** Live preview of the drop; the workspace animates icons out of the way to match it. */
+    var plan by mutableStateOf<DropPlan?>(null)
+
+    /** The plan just dropped: icons hold their new places until the saved layout arrives. */
+    var settling by mutableStateOf<DropPlan?>(null)
     var workspaceMetrics: GridMetrics? = null
     var dockBounds: Rect? = null
 
@@ -73,6 +91,7 @@ class DragState {
         tileSize = size
         moved = false
         travelled = 0f
+        plan = null
     }
 
     fun move(
@@ -88,6 +107,7 @@ class DragState {
         item = null
         moved = false
         fromDrawer = false
+        plan = null
     }
 }
 

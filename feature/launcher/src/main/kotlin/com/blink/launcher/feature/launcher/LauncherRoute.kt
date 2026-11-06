@@ -274,7 +274,7 @@ fun LauncherRoute(
         onStopOrDispose { homeViewModel.stopWidgetHost() }
     }
     // Back from a launched app always lands on a calm home.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { close(animate = false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (!drawerViewModel.consumeKeepOpen()) close(animate = false) }
     // A launcher never finishes on Back; Back only closes the sheet.
     BackHandler(enabled = true) { if (isOpen) close() }
 
@@ -308,6 +308,8 @@ fun LauncherRoute(
             DrawerAppDrag(drag) {
                 val app = (drag.item as? HomeItem.AppItem)?.app
                 val point = drag.pointer
+                // Icons pushed aside for the new app stay put while it is saved.
+                drag.settling = drag.plan?.takeIf { it.folderTarget == null && it.displaced.isNotEmpty() }
                 if (app != null) {
                     if (drag.dockBounds?.contains(point) == true) {
                         homeViewModel.onAction(HomeAction.AddToDock(app))

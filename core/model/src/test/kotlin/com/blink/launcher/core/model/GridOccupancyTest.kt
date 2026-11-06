@@ -27,4 +27,40 @@ class GridOccupancyTest {
         val key = AppKey("com.a", "com.a.Main", 10)
         assertEquals(key, AppKey.unflatten(key.flatten()))
     }
+
+    @Test fun reflowFreeTargetMovesNothing() {
+        assertEquals(emptyMap(), GridOccupancy.reflow(mapOf(1L to Cell(0, 0, 0)), Cell(0, 1, 0), 4, 5))
+    }
+
+    @Test fun reflowPushesRowTowardNearestHole() {
+        // Row 0: A B C _ ; drop on B's cell -> B and C shift right.
+        val others = mapOf(1L to Cell(0, 0, 0), 2L to Cell(0, 1, 0), 3L to Cell(0, 2, 0))
+        val moved = GridOccupancy.reflow(others, Cell(0, 1, 0), 4, 5)!!
+        assertEquals(mapOf(2L to Cell(0, 2, 0), 3L to Cell(0, 3, 0)), moved)
+    }
+
+    @Test fun reflowPullsBackIntoVacatedCell() {
+        // _ B C D (dragged item came from cell 0); drop on C -> B, C slide left.
+        val others = mapOf(2L to Cell(0, 1, 0), 3L to Cell(0, 2, 0), 4L to Cell(0, 3, 0), 5L to Cell(0, 0, 1), 6L to Cell(0, 1, 1))
+        val moved = GridOccupancy.reflow(others, Cell(0, 2, 0), 4, 5)!!
+        assertEquals(mapOf(2L to Cell(0, 0, 0), 3L to Cell(0, 1, 0)), moved)
+    }
+
+    @Test fun reflowSkipsWidgetsAndRefusesOnThem() {
+        val others = mapOf(1L to Cell(0, 0, 0), 9L to Cell(0, 1, 0, 2, 2))
+        assertEquals(mapOf(1L to Cell(0, 3, 0)), GridOccupancy.reflow(others, Cell(0, 0, 0), 4, 5))
+        assertEquals(null, GridOccupancy.reflow(others, Cell(0, 1, 1), 4, 5))
+    }
+
+    @Test fun reflowFullPageFails() {
+        val full = (0 until 4).flatMap { x -> (0 until 5).map { y -> Cell(0, x, y) } }.mapIndexed { i, c -> i.toLong() to c }.toMap()
+        assertEquals(null, GridOccupancy.reflow(full, Cell(0, 0, 0), 4, 5))
+    }
+
+    @Test fun reflowWidgetScattersIcons() {
+        val others = mapOf(1L to Cell(0, 0, 0), 2L to Cell(0, 1, 1))
+        val moved = GridOccupancy.reflow(others, Cell(0, 0, 0, 2, 2), 4, 5)!!
+        assertEquals(setOf(1L, 2L), moved.keys)
+        moved.values.forEach { assertFalse(it.overlaps(Cell(0, 0, 0, 2, 2))) }
+    }
 }

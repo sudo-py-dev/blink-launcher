@@ -238,7 +238,7 @@
     <string name="settings_drawer_layout">Layout</string>
     <string name="layout_list">List</string>
     <string name="layout_grid">Grid</string>
-    <string name="layout_pages">Pages ⇆</string>
+    <string name="layout_pages">Swipe ⇆</string>
     <string name="settings_apps_grid">Grid size</string>
     <string name="settings_home_button">Home button on home</string>
     <string name="home_button_drawer">Open app drawer</string>
@@ -256,4 +256,6 @@
     <string name="voice_example_message">Message Mom on WhatsApp</string>
     <string name="settings_drawer_transparent">Transparent app drawer</string>
     <string name="settings_drawer_transparent_hint">Show the wallpaper behind the app drawer</string>
+    <string name="onboarding_drawer_title">Your app drawer</string>
+    <string name="onboarding_drawer_body">Swipe up on home to open it. Pick how your apps are laid out; you can change it later from the drawer’s ⋮ menu.</string>
 </resources>
