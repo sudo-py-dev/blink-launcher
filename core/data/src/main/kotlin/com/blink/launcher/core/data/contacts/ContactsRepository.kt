@@ -116,6 +116,58 @@ class ContactsRepository
                 details(top)
             }
 
+        /** One person by lookup key (survives contact merges and syncs); null without access. */
+        suspend fun byLookupKey(lookupKey: String): Contact? =
+            withContext(Dispatchers.IO) {
+                if (lookupKey.isEmpty() || !hasPermission() || !settings.settings.first().contactsInSearch) {
+                    return@withContext null
+                }
+                val uri = Uri.withAppendedPath(Contacts.CONTENT_LOOKUP_URI, Uri.encode(lookupKey))
+                val head =
+                    runCatching {
+                        context.contentResolver
+                            .query(
+                                uri,
+                                arrayOf(
+                                    Contacts._ID,
+                                    Contacts.LOOKUP_KEY,
+                                    Contacts.DISPLAY_NAME_PRIMARY,
+                                    Contacts.PHOTO_THUMBNAIL_URI,
+                                    Contacts.STARRED,
+                                ),
+                                null,
+                                null,
+                                null,
+                            )?.use { c ->
+                                if (!c.moveToFirst()) return@use null
+                                val name = c.getString(2) ?: return@use null
+                                Head(c.getLong(0), c.getString(1).orEmpty(), name, c.getString(3), c.getInt(4) == 1)
+                            }
+                    }.getOrNull() ?: return@withContext null
+                details(listOf(head)).firstOrNull()
+            }
+
+        /** Does [action] for [contact]: its first number, or its chat in [messenger]. */
+        fun perform(
+            contact: Contact,
+            action: ContactAction,
+            messenger: Messenger? = null,
+        ): Boolean =
+            when (action) {
+                ContactAction.Call -> {
+                    contact.phones.firstOrNull()?.let(::call) ?: openContact(contact)
+                }
+
+                ContactAction.Message -> {
+                    contact.phones.firstOrNull()?.let(::message) ?: false
+                }
+
+                ContactAction.Messenger -> {
+                    val handle = contact.messengers.firstOrNull { messenger == null || it.messenger == messenger }
+                    handle?.let(::openMessenger) ?: false
+                }
+            }
+
         /** Small round photo, decoded off the main thread; null when there is none. */
         suspend fun photo(uri: String): ImageBitmap? =
             withContext(Dispatchers.IO) {

@@ -67,8 +67,6 @@
     <string name="shape_circle">עיגול</string>
     <string name="shape_squircle">ריבוע מעוגל</string>
     <string name="shape_rounded">פינות מעוגלות</string>
-    <string name="settings_themed_icons">סמלים בצבעי ערכת הנושא</string>
-    <string name="settings_themed_icons_hint">סמלים חד-צבעיים בצבעי הטפט, באפליקציות שתומכות בכך</string>
     <string name="settings_dots">נקודות התראה</string>
     <string name="settings_dots_hint">נקודה על אפליקציות עם התראות; נדרשת גישה להתראות</string>
     <string name="settings_hidden_apps">אפליקציות מוסתרות</string>
@@ -104,7 +102,6 @@
     <string name="settings_usage_off">כבוי: לומד רק מפתיחות ב-Blink</string>
     <string name="settings_stats">הנתונים שלך</string>
     <string name="settings_stats_hint">זמן עד פתיחה, דיוק ההצעות, שינויי משבצות</string>
-    <string name="settings_icon_pack">חבילת סמלים</string>
     <string name="icon_pack_none">סמלי האפליקציות</string>
     <string name="icon_pack_empty">לא מותקנות חבילות סמלים</string>
     <string name="settings_language">שפה</string>
@@ -233,6 +230,11 @@
     <string name="voice_example_call">התקשר לאמא</string>
     <string name="voice_example_setting">הגדרות Wi-Fi</string>
     <string name="voice_example_blink">הגדרות בלינק</string>
-    <string name="rail_hint_first">א</string>
-    <string name="rail_hint_last">ת</string>
+    <string name="settings_icon_style">סגנון סמלים</string>
+    <string name="look_themed">לפי ערכת הנושא</string>
+    <string name="look_pastel">פסטל</string>
+    <string name="look_dark">כהה</string>
+    <string name="look_grayscale">גווני אפור</string>
+    <string name="icon_style_packs">חבילות סמלים מותקנות</string>
+    <string name="icon_style_find_more">חיפוש חבילות סמלים ב-Google Play</string>
 </resources>

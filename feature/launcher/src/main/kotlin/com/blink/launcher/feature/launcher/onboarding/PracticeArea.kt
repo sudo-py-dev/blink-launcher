@@ -30,7 +30,6 @@ import com.blink.launcher.feature.launcher.arc.ArcResult
 import com.blink.launcher.feature.launcher.arc.ArcSnapshot
 import com.blink.launcher.feature.launcher.arc.blinkGesture
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 
 /** The interactive try: the real gesture on the dock apps, launching nothing. */
 @Composable
@@ -50,10 +49,6 @@ fun PracticeArea(
                     radiusPx = ArcGeometry.Radius.toPx(),
                     slotRadiusPx = ArcGeometry.SlotSize.toPx() / 2,
                     minGlidePx = ArcGeometry.MinGlide.toPx(),
-                    railWidthPx = 0f,
-                    railItemPx = 1f,
-                    railColumnWidthPx = 0f,
-                    edgeInsetPx = 0f,
                 )
             }
         }
@@ -72,7 +67,7 @@ fun PracticeArea(
                 holdMillis = 120,
                 enabled = { slots.isNotEmpty() },
                 blocked = { false },
-                snapshot = { ArcSnapshot(slots, emptySet(), persistentListOf()) },
+                snapshot = { ArcSnapshot(slots, emptySet()) },
                 onResult = { result ->
                     if (result is ArcResult.Slot) {
                         done = true

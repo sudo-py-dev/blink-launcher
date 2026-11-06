@@ -260,6 +260,10 @@ class HomeViewModel
                                 action.origin,
                             )
                         }
+
+                        is SlotTarget.ContactTarget -> {
+                            io { launcher.launchContact(t, action.source) }
+                        }
                     }
                 }
 

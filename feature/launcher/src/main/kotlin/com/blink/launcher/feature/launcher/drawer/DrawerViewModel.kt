@@ -480,6 +480,7 @@ class DrawerViewModel
                     when (val t = action.target) {
                         is SlotTarget.AppTarget -> launcher.launch(t.app.key, LaunchSource.PredictionRow, action.origin)
                         is SlotTarget.ShortcutTarget -> launcher.launchShortcut(t.shortcut.key, LaunchSource.PredictionRow, action.origin)
+                        is SlotTarget.ContactTarget -> io { launcher.launchContact(t, LaunchSource.PredictionRow) }
                     }
                 }
 
@@ -505,11 +506,9 @@ class DrawerViewModel
                 }
 
                 is DrawerAction.ContactMessenger -> {
-                    if (contacts.openMessenger(
-                            action.handle,
-                        )
-                    ) {
+                    if (contacts.openMessenger(action.handle)) {
                         contacts.remember(action.contact, ContactAction.Messenger)
+                        launcher.logContact(action.contact.lookupKey, ContactAction.Messenger, LaunchSource.Search)
                     }
                 }
 
@@ -624,12 +623,18 @@ class DrawerViewModel
 
         private fun contactCall(contact: Contact) {
             val number = contact.phones.firstOrNull() ?: return run { contacts.openContact(contact) }
-            if (contacts.call(number)) contacts.remember(contact, ContactAction.Call)
+            if (contacts.call(number)) {
+                contacts.remember(contact, ContactAction.Call)
+                launcher.logContact(contact.lookupKey, ContactAction.Call, LaunchSource.Search)
+            }
         }
 
         private fun contactMessage(contact: Contact) {
             val number = contact.phones.firstOrNull() ?: return
-            if (contacts.message(number)) contacts.remember(contact, ContactAction.Message)
+            if (contacts.message(number)) {
+                contacts.remember(contact, ContactAction.Message)
+                launcher.logContact(contact.lookupKey, ContactAction.Message, LaunchSource.Search)
+            }
         }
 
         private fun launch(

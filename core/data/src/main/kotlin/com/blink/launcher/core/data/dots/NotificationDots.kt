@@ -23,6 +23,11 @@ class NotificationDotsRepository
     constructor(
         @ApplicationContext private val context: Context,
     ) {
+        private val _notifiedAt = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+        /** "package#serial" → when its newest notification was posted; feeds suggestions. */
+        val notifiedAt: StateFlow<Map<String, Long>> = _notifiedAt.asStateFlow()
+
         private val _dots = MutableStateFlow<Set<String>>(emptySet())
         val dots: StateFlow<Set<String>> = _dots.asStateFlow()
 
@@ -36,8 +41,9 @@ class NotificationDotsRepository
                     ComponentName(context, DotsListenerService::class.java).flattenToString(),
                 )
 
-        internal fun publish(keys: Set<String>) {
-            _dots.value = keys
+        internal fun publish(latest: Map<String, Long>) {
+            _notifiedAt.value = latest
+            _dots.value = latest.keys
         }
 
         companion object {
@@ -56,7 +62,7 @@ class DotsListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() = refresh()
 
-    override fun onListenerDisconnected() = repository.publish(emptySet())
+    override fun onListenerDisconnected() = repository.publish(emptyMap())
 
     override fun onNotificationPosted(sbn: StatusBarNotification) = refresh()
 
@@ -65,15 +71,17 @@ class DotsListenerService : NotificationListenerService() {
     private fun refresh() {
         val notifications = runCatching { activeNotifications }.getOrNull() ?: return
         val ranking = runCatching { currentRanking }.getOrNull()
-        val keys =
-            notifications
-                .filter { !it.isOngoing && !it.notification.isGroupSummaryOrNull() }
-                .filter { sbn ->
-                    val r = Ranking()
-                    ranking == null || !ranking.getRanking(sbn.key, r) || r.canShowBadge()
-                }.map { NotificationDotsRepository.key(it.packageName, userManager.getSerialNumberForUser(it.user)) }
-                .toSet()
-        repository.publish(keys)
+        val latest = HashMap<String, Long>()
+        notifications
+            .filter { !it.isOngoing && !it.notification.isGroupSummaryOrNull() }
+            .filter { sbn ->
+                val r = Ranking()
+                ranking == null || !ranking.getRanking(sbn.key, r) || r.canShowBadge()
+            }.forEach { sbn ->
+                val key = NotificationDotsRepository.key(sbn.packageName, userManager.getSerialNumberForUser(sbn.user))
+                latest.merge(key, sbn.postTime, ::maxOf)
+            }
+        repository.publish(latest)
     }
 }
 

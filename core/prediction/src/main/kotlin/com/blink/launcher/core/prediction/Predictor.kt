@@ -3,6 +3,7 @@ package com.blink.launcher.core.prediction
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.exp
@@ -30,13 +31,59 @@ data class Weights(
     val frequency: Double = 0.6,
     val context: Double = 0.5,
     val justLeft: Double = 0.3,
+    /** Same weekday, same hour: Tuesday-morning habits that weekday/weekend alone blurs. */
+    val weekday: Double = 0.6,
 ) {
-    fun toArray(): DoubleArray = doubleArrayOf(time, transition, recency, frequency, context, justLeft)
+    fun toArray(): DoubleArray = doubleArrayOf(time, transition, recency, frequency, context, justLeft, weekday)
 
     companion object {
-        const val SIZE = 6
+        const val SIZE = 7
 
-        fun of(a: DoubleArray): Weights = Weights(a[0], a[1], a[2], a[3], a[4], a[5])
+        fun of(a: DoubleArray): Weights = Weights(a[0], a[1], a[2], a[3], a[4], a[5], a[6])
+
+        /** Weights saved by an older version with fewer features: keep them, default the rest. */
+        fun fromSaved(saved: List<Double>): Weights? {
+            if (saved.isEmpty() || saved.size > SIZE) return null
+            val defaults = Weights().toArray()
+            return of(DoubleArray(SIZE) { saved.getOrElse(it) { defaults[it] } })
+        }
+    }
+}
+
+/**
+ * Live signals from the phone at scoring time. They exist only "now" (not in the launch history),
+ * so they cannot be fitted nightly; they add to the learned score with fixed, conservative weights.
+ * Keys are candidate ids (flattened AppKey).
+ */
+data class Signals(
+    /** When the app's newest still-showing notification was posted. */
+    val notifiedAt: Map<String, Long> = emptyMap(),
+    /** Average minutes a day in the foreground over the last week, from usage access. */
+    val dailyMinutes: Map<String, Double> = emptyMap(),
+) {
+    /** Extra score for [app] at [now]. */
+    fun boost(
+        app: String,
+        now: Long,
+    ): Double {
+        var b = 0.0
+        notifiedAt[app]?.let { at ->
+            // An unread message is the strongest "about to open" sign, fading over ~45 minutes.
+            val age = (now - at).coerceAtLeast(0)
+            b += NOTIFICATION_WEIGHT * exp(-age / NOTIFICATION_TAU_MS)
+        }
+        dailyMinutes[app]?.let { minutes ->
+            // Screen time says "important to you" even for apps opened from outside Blink.
+            b += USAGE_WEIGHT * ln(1.0 + minutes) / ln(1.0 + USAGE_SATURATION_MINUTES)
+        }
+        return b
+    }
+
+    private companion object {
+        const val NOTIFICATION_WEIGHT = 1.5
+        const val NOTIFICATION_TAU_MS = 45 * 60 * 1000.0
+        const val USAGE_WEIGHT = 0.6
+        const val USAGE_SATURATION_MINUTES = 60.0
     }
 }
 
@@ -53,11 +100,12 @@ class Predictor(
         candidates: Collection<String>,
         now: Long,
         context: LaunchContext = LaunchContext(),
+        signals: Signals = Signals(),
     ): Map<String, Double> {
         if (candidates.isEmpty()) return emptyMap()
         val features = FeatureExtractor(history, zone, now, context)
         val w = weights.toArray()
-        val scores = candidates.associateWith { app -> dot(w, features.of(app)) }
+        val scores = candidates.associateWith { app -> dot(w, features.of(app)) + signals.boost(app, now) }
         return softmax(scores)
     }
 }
@@ -87,6 +135,9 @@ internal class FeatureExtractor(
 ) {
     private val hours = HashMap<String, MutableList<Double>>()
     private val weekendHours = HashMap<String, MutableList<Double>>()
+
+    /** Launch hours per app and day of the week (1 = Monday … 7 = Sunday). */
+    private val dayHours = HashMap<String, HashMap<Int, MutableList<Double>>>()
     private val last = HashMap<String, Long>()
     private val count28 = HashMap<String, Int>()
     private val headsetCount = HashMap<String, Int>()
@@ -100,6 +151,7 @@ internal class FeatureExtractor(
     private val previous: LaunchRecord? = history.lastOrNull()
     private val nowHour = hourOf(now, zone)
     private val nowWeekend = isWeekend(now, zone)
+    private val nowDay = dayOf(now, zone)
 
     init {
         val since = now - TimeUnit.DAYS.toMillis(FREQUENCY_DAYS)
@@ -108,7 +160,9 @@ internal class FeatureExtractor(
         var charges = 0
         for (r in history) {
             val target = if (isWeekend(r.timestamp, zone)) weekendHours else hours
-            target.getOrPut(r.appId) { ArrayList() } += hourOf(r.timestamp, zone)
+            val hour = hourOf(r.timestamp, zone)
+            target.getOrPut(r.appId) { ArrayList() } += hour
+            dayHours.getOrPut(r.appId) { HashMap() }.getOrPut(dayOf(r.timestamp, zone)) { ArrayList() } += hour
             last[r.appId] = r.timestamp
             totalCount.merge(r.appId, 1, Int::plus)
             if (r.context.headset) {
@@ -131,11 +185,24 @@ internal class FeatureExtractor(
     }
 
     fun of(app: String): DoubleArray =
-        doubleArrayOf(timeOfDay(app), transition(app), recency(app), frequency(app), contextLift(app), justLeft(app))
+        doubleArrayOf(
+            timeOfDay(app),
+            transition(app),
+            recency(app),
+            frequency(app),
+            contextLift(app),
+            justLeft(app),
+            sameWeekday(app),
+        )
 
     /** Circular kernel density (σ ≈ 1 h) over this app's past launch hours, same day type. */
-    private fun timeOfDay(app: String): Double {
-        val list = (if (nowWeekend) weekendHours else hours)[app] ?: return 0.0
+    private fun timeOfDay(app: String): Double = hourDensity((if (nowWeekend) weekendHours else hours)[app])
+
+    /** The same density, only over launches on today's day of the week. */
+    private fun sameWeekday(app: String): Double = hourDensity(dayHours[app]?.get(nowDay))
+
+    private fun hourDensity(list: List<Double>?): Double {
+        if (list == null) return 0.0
         var sum = 0.0
         for (h in list) {
             val d = abs(h - nowHour).let { min(it, HOURS_PER_DAY - it) }
@@ -195,10 +262,32 @@ private fun hourOf(
     return t.hour + t.minute / 60.0
 }
 
+private fun dayOf(
+    epochMs: Long,
+    zone: ZoneId,
+): Int =
+    Instant
+        .ofEpochMilli(epochMs)
+        .atZone(zone)
+        .dayOfWeek.value
+
 private fun isWeekend(
     epochMs: Long,
     zone: ZoneId,
-): Boolean {
-    val day = Instant.ofEpochMilli(epochMs).atZone(zone).dayOfWeek
-    return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY
+): Boolean = Instant.ofEpochMilli(epochMs).atZone(zone).dayOfWeek in Weekend.local
+
+/** Which days are the weekend where the phone is set: Friday–Saturday in Israel, for example. */
+object Weekend {
+    private val fridaySaturday = setOf("IL", "SA", "AE", "QA", "KW", "BH", "OM", "JO", "EG", "IQ", "DZ", "LY", "SD", "YE", "SY")
+    private val friday = setOf("IR", "AF")
+
+    fun forRegion(country: String): Set<DayOfWeek> =
+        when (country.uppercase()) {
+            in fridaySaturday -> setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)
+            in friday -> setOf(DayOfWeek.FRIDAY)
+            else -> setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+        }
+
+    /** Read once: the region rarely changes while Blink runs. */
+    val local: Set<DayOfWeek> by lazy { forRegion(Locale.getDefault().country) }
 }

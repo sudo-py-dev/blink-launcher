@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,10 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,7 +41,6 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.InvertColors
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
@@ -49,6 +52,7 @@ import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Shop
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TouchApp
@@ -78,29 +82,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.crash.CrashLog
+import com.blink.launcher.core.data.iconpack.IconPack
 import com.blink.launcher.core.data.settings.BlinkSettings
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.ArcHold
 import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.GridPreset
+import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
@@ -212,35 +222,19 @@ fun SettingsScreen(
         )
     }
     if (pickPack) {
-        val packs = remember { vm.installedIconPacks() }
-        AlertDialog(
-            onDismissRequest = { pickPack = false },
-            title = { Text(stringResource(R.string.settings_icon_pack)) },
-            text = {
-                Column {
-                    PackOption(stringResource(R.string.icon_pack_none), settings.iconPack == null) {
-                        vm.update { it.copy(iconPack = null) }
-                        pickPack = false
-                    }
-                    packs.forEach { pack ->
-                        PackOption(pack.label, settings.iconPack == pack.packageName) {
-                            vm.update { it.copy(iconPack = pack.packageName) }
-                            pickPack = false
-                        }
-                    }
-                    if (packs.isEmpty()) {
-                        Text(
-                            stringResource(R.string.icon_pack_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
+        IconStyleSheet(
+            settings = settings,
+            packs = remember { vm.installedIconPacks() },
+            preview = vm::iconPreviews,
+            onPick = { look, pack ->
+                vm.update { it.copy(iconLook = look, themedIcons = false, iconPack = pack) }
+                pickPack = false
             },
-            confirmButton = {
-                TextButton(
-                    onClick = { pickPack = false },
-                ) { Text(stringResource(R.string.dialog_cancel)) }
+            onFindMore = {
+                runCatching { context.startActivity(vm.findIconPacksIntent()) }
+                pickPack = false
             },
+            onDismiss = { pickPack = false },
         )
     }
     if (learnedOpen) {
@@ -495,18 +489,10 @@ internal fun SettingsContent(
             )
             ClickRow(
                 Icons.Rounded.Style,
-                R.string.settings_icon_pack,
+                R.string.settings_icon_style,
                 null,
-                value = status.iconPackLabel ?: stringResource(R.string.icon_pack_none),
+                value = status.iconPackLabel ?: stringResource(settings.iconStyle.labelRes()),
             ) { onEvent(SettingsEvent.PickIconPack) }
-            SwitchRow(
-                Icons.Rounded.InvertColors,
-                R.string.settings_themed_icons,
-                R.string.settings_themed_icons_hint,
-                settings.themedIcons,
-            ) { on ->
-                onUpdate { it.copy(themedIcons = on) }
-            }
             SwitchRow(
                 Icons.Rounded.NotificationsActive,
                 R.string.settings_dots,
@@ -640,6 +626,112 @@ internal fun LearnedSheet(
     }
 }
 
+internal fun IconLook.labelRes(): Int =
+    when (this) {
+        IconLook.Original -> R.string.icon_pack_none
+        IconLook.Themed -> R.string.look_themed
+        IconLook.Pastel -> R.string.look_pastel
+        IconLook.Dark -> R.string.look_dark
+        IconLook.Grayscale -> R.string.look_grayscale
+    }
+
+/**
+ * Every icon style in one place: Blink's built-in styles (any phone), then installed ADW/Nova
+ * packs, each previewed on four of your own apps; and a way to find more packs.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun IconStyleSheet(
+    settings: BlinkSettings,
+    packs: List<IconPack>,
+    preview: suspend (IconLook, String?, Int) -> List<ImageBitmap>,
+    onPick: (IconLook, String?) -> Unit,
+    onFindMore: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = BlinkTheme.tokens
+    val previewPx = with(LocalDensity.current) { PREVIEW_ICON.roundToPx() }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = tokens.spaceXl)) {
+            item {
+                Text(
+                    stringResource(R.string.settings_icon_style),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS),
+                )
+            }
+            items(IconLook.entries, key = { "look-${it.name}" }) { look ->
+                StyleOption(
+                    label = stringResource(look.labelRes()),
+                    selected = settings.iconPack == null && settings.iconStyle == look,
+                    icons = { preview(look, null, previewPx) },
+                    key = look.name,
+                ) { onPick(look, null) }
+            }
+            item {
+                Text(
+                    stringResource(R.string.icon_style_packs),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = tokens.spaceXl, top = tokens.spaceL, bottom = tokens.spaceXs),
+                )
+            }
+            if (packs.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.icon_pack_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = tokens.spaceXl),
+                    )
+                }
+            }
+            items(packs, key = { "pack-${it.packageName}" }) { pack ->
+                StyleOption(
+                    label = pack.label,
+                    selected = settings.iconPack == pack.packageName,
+                    icons = { preview(IconLook.Original, pack.packageName, previewPx) },
+                    key = pack.packageName,
+                ) { onPick(IconLook.Original, pack.packageName) }
+            }
+            item {
+                TextButton(onClick = onFindMore, modifier = Modifier.padding(horizontal = tokens.spaceL)) {
+                    Icon(Icons.Rounded.Shop, contentDescription = null)
+                    Text(stringResource(R.string.icon_style_find_more), Modifier.padding(start = tokens.spaceS))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StyleOption(
+    label: String,
+    selected: Boolean,
+    icons: suspend () -> List<ImageBitmap>,
+    key: String,
+    onClick: () -> Unit,
+) {
+    val tokens = BlinkTheme.tokens
+    val previews by produceState(emptyList<ImageBitmap>(), key) { value = icons() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(tokens.spaceM))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceXs)) {
+            previews.forEach { Image(it, contentDescription = null, modifier = Modifier.size(PREVIEW_ICON)) }
+        }
+    }
+}
+
+private val PREVIEW_ICON = 32.dp
+
 /** A titled group of rows in one rounded card, as in Google's own settings. */
 @Composable
 private fun Group(
@@ -726,21 +818,6 @@ private fun ClickRow(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun PackOption(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = BlinkTheme.tokens.spaceS),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label)
     }
 }
 

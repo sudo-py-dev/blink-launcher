@@ -17,11 +17,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.blink.launcher.core.model.AlphabetRail
-import com.blink.launcher.core.model.App
-import com.blink.launcher.core.model.RailEntry
 import com.blink.launcher.core.model.SlotTarget
-import com.blink.launcher.feature.launcher.drawer.DrawerSection
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.withTimeoutOrNull
@@ -39,11 +35,6 @@ sealed interface ArcResult {
         val center: Offset,
     ) : ArcResult
 
-    data class Rail(
-        val app: App,
-        val center: Offset,
-    ) : ArcResult
-
     /** Released on the pin badge: pin (or unpin) [app] in [slot]. */
     data class Pin(
         val slot: Int,
@@ -55,7 +46,6 @@ sealed interface ArcResult {
 class ArcSnapshot(
     val slots: ImmutableList<SlotTarget>,
     val pinned: Set<Int>,
-    val sections: ImmutableList<DrawerSection>,
 )
 
 /**
@@ -81,30 +71,13 @@ class ArcGestureState {
     var highlighted by mutableStateOf(-1)
         private set
 
-    var railActive by mutableStateOf(false)
-        private set
-    var sections: ImmutableList<DrawerSection> by mutableStateOf(persistentListOf())
-        private set
-
-    /** The full alphabet shown on the rail; each entry points at a section. */
-    var railEntries: List<RailEntry> by mutableStateOf(emptyList())
-        private set
-    var railLetter by mutableStateOf(-1)
-        private set
-    var railLocked by mutableStateOf(false)
-        private set
-    var railApp by mutableStateOf(-1)
-        private set
-    var railLetterY by mutableStateOf(0f)
-        private set
-
     var pinned: Set<Int> by mutableStateOf(emptySet())
         private set
 
-    /** Settings → Launch → Haptics: a tick per slot and letter. */
+    /** Settings → Launch → Haptics: a tick per slot. */
     var haptics: Boolean = true
 
-    /** Arc and rail mirrored for RTL or left-handed use; rail on the left edge. */
+    /** Arc mirrored for RTL or left-handed use. */
     var mirrored by mutableStateOf(false)
         internal set
 
@@ -124,17 +97,11 @@ class ArcGestureState {
         // Slot 1 sits straight above the arc's middle, one radius away.
         arcCenter = centers.firstOrNull()?.let { Offset(it.x, it.y + radius) } ?: touch
         slots = snapshot.slots
-        sections = snapshot.sections
-        railEntries = AlphabetRail.build(snapshot.sections.map { it.index })
         pinned = snapshot.pinned
         pinBadge = -1
         pinBadgeHot = false
         slotCenters = centers
         highlighted = -1
-        railActive = false
-        railLetter = -1
-        railLocked = false
-        railApp = -1
         visible = true
     }
 
@@ -156,20 +123,6 @@ class ArcGestureState {
         return slot + badgeOffset(slot - arcCenter, geometry.slotRadiusPx)
     }
 
-    internal fun setRail(
-        active: Boolean,
-        letter: Int = railLetter,
-        letterY: Float = railLetterY,
-        locked: Boolean = railLocked,
-        app: Int = railApp,
-    ) {
-        railActive = active
-        railLetter = letter
-        railLetterY = letterY
-        railLocked = locked
-        railApp = app
-    }
-
     internal fun close() {
         visible = false
     }
@@ -180,10 +133,6 @@ class ArcGeometry(
     val radiusPx: Float,
     val slotRadiusPx: Float,
     val minGlidePx: Float,
-    val railWidthPx: Float,
-    val railItemPx: Float,
-    val railColumnWidthPx: Float,
-    val edgeInsetPx: Float,
     /** System bars and display cutouts, in pixels: nothing of the arc may go under them. */
     val safeLeft: Float = 0f,
     val safeTop: Float = 0f,
@@ -194,10 +143,6 @@ class ArcGeometry(
         val Radius: Dp = 112.dp
         val SlotSize: Dp = 56.dp
         val MinGlide: Dp = 24.dp
-        val RailWidth: Dp = 36.dp
-        val RailItem: Dp = 56.dp
-        val RailColumnWidth: Dp = 220.dp
-        val EdgeInset: Dp = 24.dp
     }
 }
 
@@ -247,9 +192,8 @@ internal fun slotCenters(
 
 /**
  * Press and hold empty home for [holdMillis], glide onto a slot, release. Rest on a slot for 1 s
- * and a pin badge appears above it; release on the badge to pin or unpin. Gliding to the end edge
- * switches to the letter rail: slide along it to pick a letter, then off it toward the app column
- * and release on an app. Releasing anywhere else cancels.
+ * and a pin badge appears beside it; release on the badge to pin or unpin. Releasing anywhere
+ * else cancels. (The A–Z letter list lives in the app drawer, not on home.)
  *
  * Once the arc is open it consumes the touch in the Initial pass, so pages never scroll under it.
  */
@@ -287,7 +231,7 @@ fun Modifier.blinkGesture(
 
             val g = geometry()
             val snap = snapshot()
-            if (snap.slots.isEmpty() && snap.sections.isEmpty()) return@awaitEachGesture
+            if (snap.slots.isEmpty()) return@awaitEachGesture
             state.mirrored = rtl
             state.open(snap, slotCenters(down.position, snap.slots.size, size, g, rtl), down.position, g.radiusPx)
             tick(view, state.haptics)
@@ -296,7 +240,7 @@ fun Modifier.blinkGesture(
             var highlightSince = 0L
             while (true) {
                 val waitBadge =
-                    if (state.highlighted >= 0 && state.pinBadge < 0 && !state.railActive) {
+                    if (state.highlighted >= 0 && state.pinBadge < 0) {
                         (highlightSince + PIN_REST_MS - SystemClock.uptimeMillis()).coerceAtLeast(1)
                     } else {
                         Long.MAX_VALUE
@@ -311,14 +255,6 @@ fun Modifier.blinkGesture(
                 event.changes.forEach { it.consume() }
                 val pos = change.position
                 if (!change.pressed) break
-
-                val railLeft = if (rtl) 0f else size.width - g.railWidthPx
-                val atEdge = if (rtl) pos.x <= g.railWidthPx else pos.x >= railLeft
-                if (snap.sections.isNotEmpty() && (atEdge || state.railActive)) {
-                    state.setPinBadge(-1)
-                    result = trackRail(state, pos, size, g, rtl, view)
-                    continue
-                }
 
                 val badge = state.pinBadgeCenter(g)
                 if (badge != null && hypot(badge.x - pos.x, badge.y - pos.y) <= g.slotRadiusPx) {
@@ -392,67 +328,6 @@ internal fun badgeOffset(
     val angle = atan2(fromCenter.y, fromCenter.x).coerceIn(-(PI - BADGE_MAX_TILT).toFloat(), -BADGE_MAX_TILT.toFloat())
     val distance = slotRadius * BADGE_DISTANCE
     return Offset(cos(angle) * distance, sin(angle) * distance)
-}
-
-private fun trackRail(
-    state: ArcGestureState,
-    pos: Offset,
-    size: IntSize,
-    g: ArcGeometry,
-    rtl: Boolean,
-    view: View,
-): ArcResult? {
-    val sections = state.sections
-    val entries = state.railEntries
-    val onRail = if (rtl) pos.x <= g.railWidthPx else pos.x >= size.width - g.railWidthPx
-    val top = g.edgeInsetPx
-    val usable = (size.height - 2 * g.edgeInsetPx).coerceAtLeast(1f)
-
-    if (!state.railLocked && onRail) {
-        val letter = (((pos.y - top) / usable) * entries.size).toInt().coerceIn(0, entries.lastIndex)
-        if (letter != state.railLetter) tick(view, state.haptics)
-        state.setRail(active = true, letter = letter, letterY = pos.y, app = -1)
-        return null
-    }
-    if (state.railLetter < 0) return null
-    // Finger left the rail toward the app column: lock the letter, pick apps by height.
-    val apps = sections[entries[state.railLetter].section].apps
-    val columnTop = railColumnTop(state.railLetterY, apps.size, size, g)
-    val itemPx = railItemHeight(apps.size, size, g)
-    val index = ((pos.y - columnTop) / itemPx).toInt()
-    val inColumn = index in apps.indices
-    val app = if (inColumn) index else -1
-    if (app != state.railApp && app >= 0) tick(view, state.haptics)
-    state.setRail(active = true, locked = true, app = app)
-    if (!inColumn) return null
-    val railInner = if (rtl) g.railWidthPx else size.width - g.railWidthPx
-    val cx = if (rtl) railInner + g.railColumnWidthPx / 2 else railInner - g.railColumnWidthPx / 2
-    return ArcResult.Rail(apps[index], Offset(cx, columnTop + (index + 0.5f) * itemPx))
-}
-
-/** Row height in the rail's app column: full size, or shrunk so a long letter still fits on screen. */
-internal fun railItemHeight(
-    count: Int,
-    size: IntSize,
-    g: ArcGeometry,
-): Float {
-    if (count <= 0) return g.railItemPx
-    val usable = (size.height - 2 * g.edgeInsetPx).coerceAtLeast(1f)
-    return minOf(g.railItemPx, usable / count)
-}
-
-/** The app column is centred on the chosen letter, clamped to the screen. */
-internal fun railColumnTop(
-    letterY: Float,
-    count: Int,
-    size: IntSize,
-    g: ArcGeometry,
-): Float {
-    val height = count * railItemHeight(count, size, g)
-    return (letterY - height / 2).coerceIn(
-        g.edgeInsetPx,
-        (size.height - g.edgeInsetPx - height).coerceAtLeast(g.edgeInsetPx),
-    )
 }
 
 private fun tick(

@@ -12,6 +12,12 @@ enum class GridPreset(
 
 enum class IconShape { Circle, Squircle, RoundedSquare }
 
+/**
+ * Built-in icon styles, drawn by Blink on every phone (no icon pack needed). Themed, Pastel and Dark
+ * use the app's monochrome layer (Android 13+) or, without one, the silhouette of its foreground.
+ */
+enum class IconLook { Original, Themed, Pastel, Dark, Grayscale }
+
 /** Position on a home page. Folder children have no cell of their own. */
 data class Cell(
     val page: Int,

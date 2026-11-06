@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import com.blink.launcher.core.model.ArcHold
 import com.blink.launcher.core.model.AutoOpen
 import com.blink.launcher.core.model.GridPreset
+import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
@@ -17,7 +18,9 @@ import javax.inject.Singleton
 data class BlinkSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val palette: Palette = Palette.Google,
+    /** Older versions' themed-icons switch; read through [iconStyle]. */
     val themedIcons: Boolean = false,
+    val iconLook: IconLook = IconLook.Original,
     val iconShape: IconShape = IconShape.Squircle,
     val gridPreset: GridPreset = GridPreset.Standard,
     val leftHanded: Boolean = false,
@@ -36,7 +39,10 @@ data class BlinkSettings(
     val keyboardOnOpen: Boolean = true,
     val arcHold: ArcHold = ArcHold.Quick,
     val haptics: Boolean = true,
-)
+) {
+    /** The built-in style in effect, counting the old themed-icons switch. */
+    val iconStyle: IconLook get() = if (iconLook == IconLook.Original && themedIcons) IconLook.Themed else iconLook
+}
 
 @Singleton
 class SettingsRepository

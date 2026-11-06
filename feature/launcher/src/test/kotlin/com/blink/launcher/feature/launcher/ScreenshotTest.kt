@@ -189,10 +189,6 @@ class ScreenshotTest {
                         ArcGeometry.Radius.toPx(),
                         ArcGeometry.SlotSize.toPx() / 2,
                         ArcGeometry.MinGlide.toPx(),
-                        ArcGeometry.RailWidth.toPx(),
-                        ArcGeometry.RailItem.toPx(),
-                        ArcGeometry.RailColumnWidth.toPx(),
-                        ArcGeometry.EdgeInset.toPx(),
                     )
                 }
             val size = IntSize(1233, 2673)
@@ -200,7 +196,7 @@ class ScreenshotTest {
             val state =
                 remember {
                     ArcGestureState().apply {
-                        val snap = ArcSnapshot(homeState().slots, setOf(0), persistentListOf())
+                        val snap = ArcSnapshot(homeState().slots, setOf(0))
                         mirrored = rtl
                         open(
                             snap,

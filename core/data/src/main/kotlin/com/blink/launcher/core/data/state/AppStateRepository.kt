@@ -33,8 +33,7 @@ class AppStateRepository
 
         val weights: Flow<Weights> =
             store.data.map { s ->
-                s.weights?.takeIf { it.size == Weights.SIZE }?.let { Weights.of(it.toDoubleArray()) }
-                    ?: Weights()
+                s.weights?.let(Weights::fromSaved) ?: Weights()
             }
 
         suspend fun current(): AppState = store.data.first()

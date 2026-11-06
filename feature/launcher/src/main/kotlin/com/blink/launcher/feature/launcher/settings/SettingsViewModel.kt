@@ -3,10 +3,13 @@ package com.blink.launcher.feature.launcher.settings
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.blink.launcher.core.data.apps.AppOverridesRepository
 import com.blink.launcher.core.data.apps.AppsRepository
+import com.blink.launcher.core.data.apps.IconCache
 import com.blink.launcher.core.data.backup.BackupRepository
 import com.blink.launcher.core.data.contacts.ContactsRepository
 import com.blink.launcher.core.data.dock.DockRepository
@@ -24,6 +27,7 @@ import com.blink.launcher.core.data.usage.UsageImporter
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.GridPreset
+import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.SlotTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -64,11 +68,16 @@ class SettingsViewModel
         private val usage: UsageImporter,
         private val backup: BackupRepository,
         private val stats: StatsRepository,
+        private val icons: IconCache,
         private val arcSlots: ArcSlotsRepository,
         log: LaunchLogRepository,
         dock: DockRepository,
         apps: AppsRepository,
     ) : ViewModel() {
+        private val previewApps =
+            combine(dock.dock, apps.apps) { d, all -> (d + all).distinctBy { it.key } }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
         /** Dock apps as practice targets for the onboarding try. */
         val practiceSlots: StateFlow<ImmutableList<SlotTarget>> =
             dock.dock
@@ -76,6 +85,17 @@ class SettingsViewModel
                 .stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
 
         fun installedIconPacks(): List<IconPack> = iconPacks.installed()
+
+        /** Four dock apps drawn in [look] (or [pack]), for the icon style picker. */
+        suspend fun iconPreviews(
+            look: IconLook,
+            pack: String?,
+            sizePx: Int,
+        ): List<ImageBitmap> = previewApps.value.take(PREVIEW_COUNT).mapNotNull { icons.preview(it.key, sizePx, look, pack) }
+
+        /** Google Play's icon pack search; Blink itself never goes online. */
+        fun findIconPacksIntent(): Intent =
+            Intent(Intent.ACTION_VIEW, "market://search?q=icon%20pack&c=apps".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         fun usageAccessGranted(): Boolean = usage.hasAccess()
 
@@ -169,5 +189,6 @@ class SettingsViewModel
 
         private companion object {
             const val STOP_MS = 5_000L
+            const val PREVIEW_COUNT = 4
         }
     }

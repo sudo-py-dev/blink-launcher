@@ -67,8 +67,6 @@
     <string name="shape_circle">Circle</string>
     <string name="shape_squircle">Squircle</string>
     <string name="shape_rounded">Rounded</string>
-    <string name="settings_themed_icons">Themed icons</string>
-    <string name="settings_themed_icons_hint">Monochrome icons in your wallpaper colors, where apps support it</string>
     <string name="settings_dots">Notification dots</string>
     <string name="settings_dots_hint">A dot on apps with notifications; needs notification access</string>
     <string name="settings_hidden_apps">Hidden apps</string>
@@ -104,7 +102,6 @@
     <string name="settings_usage_off">Off: learns from Blink launches only</string>
     <string name="settings_stats">Your stats</string>
     <string name="settings_stats_hint">Time to launch, suggestion hit rate, slot changes</string>
-    <string name="settings_icon_pack">Icon pack</string>
     <string name="icon_pack_none">App icons</string>
     <string name="icon_pack_empty">No icon packs installed</string>
     <string name="settings_language">Language</string>
@@ -230,6 +227,11 @@
     <string name="voice_example_call">Call Mom</string>
     <string name="voice_example_setting">Wi-Fi settings</string>
     <string name="voice_example_blink">Blink settings</string>
-    <string name="rail_hint_first">A</string>
-    <string name="rail_hint_last">Z</string>
+    <string name="settings_icon_style">Icon style</string>
+    <string name="look_themed">Themed</string>
+    <string name="look_pastel">Pastel</string>
+    <string name="look_dark">Dark</string>
+    <string name="look_grayscale">Grayscale</string>
+    <string name="icon_style_packs">Installed icon packs</string>
+    <string name="icon_style_find_more">Find icon packs on Google Play</string>
 </resources>

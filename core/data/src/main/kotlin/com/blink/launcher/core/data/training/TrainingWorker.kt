@@ -34,7 +34,7 @@ class TrainingWorker
         private val state: AppStateRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            usage.importIncremental()
+            usage.importIncremental(force = true)
             val history = log.history()
             val outcome = Training.fitGated(history, state.weights.first())
             state.update {
@@ -62,6 +62,7 @@ class TrainingWorker
                                 .Builder()
                                 .setRequiresCharging(true)
                                 .setRequiresDeviceIdle(true)
+                                .setRequiresBatteryNotLow(true)
                                 .build(),
                         ).build()
                 WorkManager

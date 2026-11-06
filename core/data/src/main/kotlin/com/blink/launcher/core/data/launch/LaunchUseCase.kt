@@ -14,11 +14,13 @@ import android.os.SystemClock
 import android.view.View
 import androidx.core.net.toUri
 import com.blink.launcher.core.data.apps.AppsRepository
+import com.blink.launcher.core.data.contacts.ContactsRepository
 import com.blink.launcher.core.data.context.ContextRepository
 import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
 import com.blink.launcher.core.data.state.AppStateRepository
 import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.ShortcutKey
 import com.blink.launcher.core.model.SlotTarget
@@ -52,6 +54,7 @@ class LaunchUseCase
         private val apps: AppsRepository,
         private val log: LaunchLogRepository,
         private val shortcuts: ShortcutsRepository,
+        private val contacts: ContactsRepository,
         private val contextSignals: ContextRepository,
         private val state: AppStateRepository,
         @ApplicationScope private val scope: CoroutineScope,
@@ -96,6 +99,34 @@ class LaunchUseCase
             val started = shortcuts.start(key, origin)
             if (started) logLaunch(SlotTarget.shortcutId(key), source, timeToLaunch, null)
             return started
+        }
+
+        /**
+         * A suggested person action (from the arc, the row or the drawer's suggestions): looks the
+         * person up again, so a changed number or deleted contact is never acted on blindly.
+         */
+        suspend fun launchContact(
+            target: SlotTarget.ContactTarget,
+            source: LaunchSource,
+        ): Boolean {
+            val timeToLaunch = homeVisibleAt.takeIf { it > 0 }?.let { SystemClock.uptimeMillis() - it }
+            val contact = contacts.byLookupKey(target.lookupKey) ?: return false
+            val started = contacts.perform(contact, target.action, target.messenger)
+            if (started) {
+                contacts.remember(contact, target.action)
+                logLaunch(SlotTarget.contactId(target.lookupKey, target.action), source, timeToLaunch, null)
+            }
+            return started
+        }
+
+        /** A call, text or chat started elsewhere in Blink (search, voice): learned like a launch. */
+        fun logContact(
+            lookupKey: String,
+            action: ContactAction,
+            source: LaunchSource,
+        ) {
+            val timeToLaunch = homeVisibleAt.takeIf { it > 0 }?.let { SystemClock.uptimeMillis() - it }
+            logLaunch(SlotTarget.contactId(lookupKey, action), source, timeToLaunch, null)
         }
 
         private fun logLaunch(

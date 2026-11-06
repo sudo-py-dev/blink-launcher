@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,13 +27,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -40,24 +44,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.SlotTarget
 import com.blink.launcher.core.ui.BlinkTheme
+import com.blink.launcher.core.ui.GoogleColors
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
 import com.blink.launcher.feature.launcher.common.BlinkMotion
+import com.blink.launcher.feature.launcher.common.LocalContactPhotos
+import com.blink.launcher.feature.launcher.common.LocalMessengerApps
 import com.blink.launcher.feature.launcher.common.ShortcutIcon
 import kotlin.math.roundToInt
 
-/** Draws the arc slots, or the letter rail with its app column, for an active [ArcGestureState]. */
+/** Draws the arc slots for an active [ArcGestureState]. */
 @Composable
 fun ArcOverlay(
     state: ArcGestureState,
@@ -86,33 +97,7 @@ private fun ArcContent(
         Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.25f) },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
-        if (state.railActive) {
-            Rail(state, geometry, size)
-        } else {
-            Slots(state, geometry)
-            if (state.sections.isNotEmpty()) RailHint(state.mirrored)
-        }
-    }
-}
-
-/** A small A–Z tab on the rail's edge while the arc is open: glide there for every app. */
-@Composable
-private fun BoxScope.RailHint(mirrored: Boolean) {
-    Column(
-        Modifier
-            .align(if (mirrored) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
-            .padding(horizontal = 4.dp)
-            .width(ArcGeometry.RailWidth - 8.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
-            .padding(vertical = BlinkTheme.tokens.spaceM),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
-        Text(stringResource(R.string.rail_hint_first), style = MaterialTheme.typography.labelMedium, color = color)
-        Text("⋮", style = MaterialTheme.typography.labelMedium, color = color)
-        Text(stringResource(R.string.rail_hint_last), style = MaterialTheme.typography.labelMedium, color = color)
+        Slots(state, geometry)
     }
 }
 
@@ -203,6 +188,10 @@ fun TargetIcon(
                 target.shortcut.appKey?.let { AppIcon(it, size / 2.6f, Modifier.align(Alignment.BottomEnd)) }
             }
         }
+
+        is SlotTarget.ContactTarget -> {
+            ContactTargetIcon(target, size, modifier)
+        }
     }
 }
 
@@ -231,72 +220,60 @@ private fun PinBadge(
     }
 }
 
+private const val ARC_FADE_OUT_MS = 150
+
+/** A person: their photo (or a colored initial) with a small badge saying call, text or which messenger. */
 @Composable
-private fun Rail(
-    state: ArcGestureState,
-    g: ArcGeometry,
-    size: IntSize,
+private fun ContactTargetIcon(
+    target: SlotTarget.ContactTarget,
+    size: Dp,
+    modifier: Modifier = Modifier,
 ) {
-    val rtl = state.mirrored
-    val tokens = BlinkTheme.tokens
-    Box(Modifier.fillMaxSize()) {
-        // The rail itself.
-        Column(
-            Modifier
-                .align(if (rtl) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
-                .width(ArcGeometry.RailWidth)
-                .padding(vertical = ArcGeometry.EdgeInset)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)),
-            verticalArrangement = Arrangement.SpaceEvenly,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            state.railEntries.forEachIndexed { i, entry ->
+    val loader = LocalContactPhotos.current
+    val photo by produceState<ImageBitmap?>(null, target.photoUri, loader) {
+        value = target.photoUri?.let { uri -> loader?.invoke(uri) }
+    }
+    Box(modifier.size(size)) {
+        val image = photo
+        if (image != null) {
+            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+        } else {
+            Box(
+                Modifier.fillMaxSize().clip(CircleShape).background(GoogleColors.accentFor(target.lookupKey)),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    entry.letter,
-                    fontSize = if (i == state.railLetter) 16.sp else 10.sp,
-                    lineHeight = 10.sp,
-                    color =
-                        when {
-                            i == state.railLetter -> MaterialTheme.colorScheme.primary
-                            entry.hasApps -> MaterialTheme.colorScheme.onSurfaceVariant
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                        },
+                    target.name.take(1).uppercase(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
                 )
             }
         }
-        // Apps of the chosen letter, centred on it.
-        val entry = state.railEntries.getOrNull(state.railLetter) ?: return@Box
-        val section = state.sections.getOrNull(entry.section) ?: return@Box
-        val top = railColumnTop(state.railLetterY, section.apps.size, size, g)
-        val itemHeight = with(LocalDensity.current) { railItemHeight(section.apps.size, size, g).toDp() }
-        val compact = itemHeight < ArcGeometry.RailItem
-        Column(
-            Modifier
-                .align(if (rtl) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
-                .absoluteOffset { IntOffset(0, top.roundToInt()) }
-                .absolutePadding(left = if (rtl) ArcGeometry.RailWidth else 0.dp, right = if (rtl) 0.dp else ArcGeometry.RailWidth)
-                .width(ArcGeometry.RailColumnWidth),
-        ) {
-            section.apps.forEachIndexed { i, app ->
-                val selected = i == state.railApp
-                Row(
-                    Modifier
-                        .height(itemHeight)
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                        ).padding(horizontal = tokens.spaceM),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppIcon(app.key, if (compact) itemHeight * 0.7f else tokens.iconS, Modifier.clip(CircleShape))
-                    Spacer(Modifier.width(tokens.spaceM))
-                    Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
-                }
+        val badge = size / 2.6f
+        val badgeModifier = Modifier.align(Alignment.BottomEnd).size(badge)
+        val messengerApp = target.messenger?.let { m -> LocalMessengerApps.current[m] }
+        if (target.action == ContactAction.Messenger && messengerApp != null) {
+            AppIcon(messengerApp, badge, badgeModifier)
+        } else {
+            Box(
+                badgeModifier.clip(CircleShape).background(
+                    if (target.action ==
+                        ContactAction.Call
+                    ) {
+                        GoogleColors.Green
+                    } else {
+                        GoogleColors.Blue
+                    },
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (target.action == ContactAction.Call) Icons.Rounded.Call else Icons.Rounded.Sms,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.fillMaxSize().padding(badge / 6),
+                )
             }
         }
     }
 }
-
-private const val ARC_FADE_OUT_MS = 150

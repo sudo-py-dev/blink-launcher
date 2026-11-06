@@ -102,7 +102,11 @@ class ScreenGalleryTest {
         listOf("Calendar", "Camera", "Chat", "Maps", "Music", "Photos", "Spotify", "WhatsApp", "Mail", "Clock")
             .mapIndexed { i, l -> app(l, i) }
     private val hebrewApps = listOf("וויז", "מצלמה", "מפות", "מוזיקה", "תמונות", "יומן").mapIndexed { i, l -> app(l, i + 20) }
-    private val slots = apps.take(5).map { SlotTarget.AppTarget(it) }.toImmutableList()
+    private val slots =
+        (
+            apps.take(4).map { SlotTarget.AppTarget(it) } +
+                SlotTarget.ContactTarget("k1", "Maya Levi", com.blink.launcher.core.model.ContactAction.Call)
+        ).toImmutableList()
 
     private fun homeState(
         defaultHome: Boolean = true,
@@ -273,10 +277,6 @@ class ScreenGalleryTest {
                 ArcGeometry.Radius.toPx(),
                 ArcGeometry.SlotSize.toPx() / 2,
                 ArcGeometry.MinGlide.toPx(),
-                ArcGeometry.RailWidth.toPx(),
-                ArcGeometry.RailItem.toPx(),
-                ArcGeometry.RailColumnWidth.toPx(),
-                ArcGeometry.EdgeInset.toPx(),
             )
         }
 
@@ -296,7 +296,7 @@ class ScreenGalleryTest {
                     val state =
                         remember {
                             ArcGestureState().apply {
-                                val snap = ArcSnapshot(this@ScreenGalleryTest.slots, setOf(0), sections(apps))
+                                val snap = ArcSnapshot(this@ScreenGalleryTest.slots, setOf(0))
                                 mirrored = rtl
                                 open(snap, slotCenters(at, snap.slots.size, size, g, rtl), at, g.radiusPx)
                                 setHighlight(highlight)
@@ -322,26 +322,6 @@ class ScreenGalleryTest {
     @Test fun arcSideBadge() = arcShot("05c_arc_badge_side", Offset(616f, 1900f), highlight = 3, badge = 3)
 
     @Test fun arcTopBadgeRtl() = arcShot("05d_arc_badge_top_rtl", Offset(300f, 60f), rtl = true, highlight = 0, badge = 0)
-
-    @Test fun arcScreens() {
-        val size = IntSize(1233, 2673)
-        shot("06_letter_rail", wallpaper = true) {
-            val g = geometry(LocalDensity.current)
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            val state =
-                remember {
-                    ArcGestureState().apply {
-                        val snap = ArcSnapshot(this@ScreenGalleryTest.slots, emptySet(), sections(apps + hebrewApps))
-                        mirrored = rtl
-                        open(snap, emptyList(), Offset(600f, 1500f), g.radiusPx)
-                        val letter = railEntries.indexOfFirst { it.letter == "M" }
-                        setRail(active = true, letter = letter, letterY = 1100f, locked = true, app = 0)
-                    }
-                }
-            Box(Modifier.fillMaxSize()) { Home(homeState()) }
-            ArcOverlay(state, g, size)
-        }
-    }
 
     @Composable
     private fun Drawer(state: DrawerUiState) =

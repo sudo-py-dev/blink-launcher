@@ -22,10 +22,6 @@ class ArcGeometryTest {
             radiusPx = 336f,
             slotRadiusPx = 84f,
             minGlidePx = 72f,
-            railWidthPx = 108f,
-            railItemPx = 168f,
-            railColumnWidthPx = 660f,
-            edgeInsetPx = 72f,
             safeTop = 120f,
             safeBottom = 144f,
         )

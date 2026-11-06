@@ -13,6 +13,7 @@ import com.blink.launcher.core.data.settingslinks.SettingsLink
 import com.blink.launcher.core.data.settingslinks.SettingsLinks
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
+import com.blink.launcher.core.model.ContactAction
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.prediction.search.SearchItem
 import com.blink.launcher.core.prediction.search.SearchMatcher
@@ -240,7 +241,16 @@ class VoiceViewModel
                 matches.flatMap { contact ->
                     contact.phones.distinct().map { number ->
                         VoiceChoice(contact.name, number, if (call) VoiceChoiceKind.Call else VoiceChoiceKind.Message) {
-                            if (call) contacts.call(number) else contacts.message(number)
+                            val done = if (call) contacts.call(number) else contacts.message(number)
+                            // Learned like a launch, so a person you call often can become a suggestion.
+                            if (done) {
+                                launcher.logContact(
+                                    contact.lookupKey,
+                                    if (call) ContactAction.Call else ContactAction.Message,
+                                    LaunchSource.Voice,
+                                )
+                            }
+                            done
                         }
                     }
                 }

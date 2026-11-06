@@ -17,6 +17,12 @@ import com.blink.launcher.core.data.apps.IconCache
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.ui.GoogleColors
 
+/** Contact photo loader for person suggestions; null in previews (initials are drawn instead). */
+val LocalContactPhotos = staticCompositionLocalOf<(suspend (String) -> androidx.compose.ui.graphics.ImageBitmap?)?> { null }
+
+/** Installed messenger apps, for the badge on a "chat with" person suggestion. */
+val LocalMessengerApps = staticCompositionLocalOf<Map<com.blink.launcher.core.model.Messenger, AppKey>> { emptyMap() }
+
 /** Null in previews and tests: icons then render as empty space. */
 val LocalIconCache = staticCompositionLocalOf<IconCache?> { null }
 

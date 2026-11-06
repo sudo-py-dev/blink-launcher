@@ -66,8 +66,10 @@ import com.blink.launcher.feature.launcher.arc.ArcOverlay
 import com.blink.launcher.feature.launcher.arc.ArcResult
 import com.blink.launcher.feature.launcher.arc.ArcSnapshot
 import com.blink.launcher.feature.launcher.arc.blinkGesture
+import com.blink.launcher.feature.launcher.common.LocalContactPhotos
 import com.blink.launcher.feature.launcher.common.LocalHapticsEnabled
 import com.blink.launcher.feature.launcher.common.LocalIconCache
+import com.blink.launcher.feature.launcher.common.LocalMessengerApps
 import com.blink.launcher.feature.launcher.drawer.DrawerAction
 import com.blink.launcher.feature.launcher.drawer.DrawerScreen
 import com.blink.launcher.feature.launcher.drawer.DrawerViewModel
@@ -267,6 +269,8 @@ fun LauncherRoute(
         LocalIconCache provides homeViewModel.icons,
         LocalWidgetBridge provides bridge,
         LocalHapticsEnabled provides homeState.settings.haptics,
+        LocalContactPhotos provides drawerViewModel::contactPhoto,
+        LocalMessengerApps provides drawerState.messengerApps,
     ) {
         Box(
             Modifier.fillMaxSize().onSizeChanged {
@@ -322,7 +326,7 @@ fun LauncherRoute(
                             holdMillis = homeState.settings.arcHold.millis,
                             enabled = { !editMode && !isOpen && !voiceOpen && drag.item == null },
                             blocked = hits::hits,
-                            snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots, drawerState.sections) },
+                            snapshot = { ArcSnapshot(homeState.slots, homeState.pinnedSlots) },
                             onResult = { result ->
                                 when (result) {
                                     is ArcResult.Pin -> {
@@ -337,17 +341,6 @@ fun LauncherRoute(
                                             result.center,
                                             slotPx,
                                             LaunchSource.Gesture,
-                                        )
-                                    }
-
-                                    is ArcResult.Rail -> {
-                                        launchFromArc(
-                                            homeViewModel,
-                                            view,
-                                            SlotTarget.AppTarget(result.app),
-                                            result.center,
-                                            slotPx,
-                                            LaunchSource.LetterRail,
                                         )
                                     }
                                 }
@@ -445,10 +438,6 @@ private fun arcGeometry(
         radiusPx = ArcGeometry.Radius.toPx(),
         slotRadiusPx = ArcGeometry.SlotSize.toPx() / 2,
         minGlidePx = ArcGeometry.MinGlide.toPx(),
-        railWidthPx = ArcGeometry.RailWidth.toPx(),
-        railItemPx = ArcGeometry.RailItem.toPx(),
-        railColumnWidthPx = ArcGeometry.RailColumnWidth.toPx(),
-        edgeInsetPx = ArcGeometry.EdgeInset.toPx(),
         safeLeft = safeLeft,
         safeTop = safeTop,
         safeRight = safeRight,
