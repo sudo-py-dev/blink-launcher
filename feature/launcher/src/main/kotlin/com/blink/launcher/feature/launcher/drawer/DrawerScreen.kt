@@ -187,7 +187,8 @@ import kotlin.math.roundToInt
 /**
  * The drawer/search sheet, Google style: a rounded sheet, results grouped in cards with the best
  * match right above a pill search bar at the bottom, for one-hand reach.
- * [handleModifier] makes the search bar a drag handle for closing the sheet.
+ * [handleModifier] makes the search bar a drag handle for closing the sheet; [bodyModifier] lets a
+ * swipe down on the app list close it too.
  */
 @Suppress("ModifierParameter") // Two modifiers on purpose: the sheet's, and the search bar's drag handle.
 @Composable
@@ -199,6 +200,7 @@ fun DrawerScreen(
     onAction: (DrawerAction) -> Unit,
     handleModifier: Modifier,
     modifier: Modifier = Modifier,
+    bodyModifier: Modifier = Modifier,
     loadPhoto: suspend (String) -> ImageBitmap? = { null },
     onVoice: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
@@ -219,7 +221,7 @@ fun DrawerScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             // No grab handle: drag this bar (or the search bar) down to close, like Samsung's drawer.
             DrawerTopBar(state, onAction, onOpenSettings, handleModifier)
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).then(bodyModifier)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
                         if (state.showSuggestions) Suggestions(state.suggestions, onAction, menu)

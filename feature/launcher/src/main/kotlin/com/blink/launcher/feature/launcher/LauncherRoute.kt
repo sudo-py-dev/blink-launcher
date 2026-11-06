@@ -49,7 +49,12 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -214,6 +219,43 @@ fun LauncherRoute(
             } else {
                 if (delta < 0f) requestKeyboard()
                 scope.launch { progress.snapTo((progress.value - delta / heightPx).coerceIn(0f, 1f)) }
+            }
+        }
+
+    // A list already at its top hands a downward swipe to the sheet, which then closes like a pull
+    // on the search bar; swiping back up first lifts the sheet again before the list scrolls.
+    var sheetPulling by remember { mutableStateOf(false) }
+    val listPull =
+        object : NestedScrollConnection {
+            override fun onPreScroll(
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!sheetPulling || source != NestedScrollSource.UserInput || available.y >= 0f) return Offset.Zero
+                sheetDrag.dispatchRawDelta(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                if (!sheetPulling) {
+                    sheetPulling = true
+                    drawerDrag = 0f
+                    dragStartedOpen = true
+                }
+                sheetDrag.dispatchRawDelta(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (!sheetPulling) return Velocity.Zero
+                sheetPulling = false
+                settle(available.y)
+                return available
             }
         }
 
@@ -477,6 +519,20 @@ fun LauncherRoute(
                         },
                         onDragStopped = { settle(it) },
                     ),
+                // Paged grid: drag anywhere on it; scrolling lists: pull down past their top.
+                bodyModifier =
+                    Modifier
+                        .nestedScroll(listPull)
+                        .draggable(
+                            state = sheetDrag,
+                            orientation = Orientation.Vertical,
+                            enabled = drag.item == null,
+                            onDragStarted = {
+                                drawerDrag = 0f
+                                dragStartedOpen = isOpen
+                            },
+                            onDragStopped = { settle(it) },
+                        ),
                 modifier =
                     Modifier
                         .fillMaxSize()
