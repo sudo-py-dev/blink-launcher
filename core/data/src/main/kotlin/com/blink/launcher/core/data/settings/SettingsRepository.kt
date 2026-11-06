@@ -32,7 +32,7 @@ data class BlinkSettings(
     val onboardingDone: Boolean = false,
     /** Package of an ADW/Nova icon pack, or null for app icons. */
     val iconPack: String? = null,
-    /** Optional row of the 5 suggestions above the dock, for people who prefer tapping. */
+    /** Retired: the suggestion row now shows only with TalkBack. Kept so old settings still load. */
     val predictionRow: Boolean = false,
     val autoOpen: AutoOpen = AutoOpen.Learned,
     /** Swipe up shows the keyboard at once (search first); off shows the app list to browse. */

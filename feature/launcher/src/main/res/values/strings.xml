@@ -95,8 +95,6 @@
     <string name="drawer_private_unlocked">Private space</string>
     <string name="drawer_private_locked">Private space is locked</string>
     <string name="drawer_private_unlock">Unlock</string>
-    <string name="settings_prediction_row">Suggestion row</string>
-    <string name="settings_prediction_row_hint">Show the 5 suggestions above the dock for tapping</string>
     <string name="settings_usage">Usage access</string>
     <string name="settings_usage_on">On: learns from launches outside Blink too</string>
     <string name="settings_usage_off">Off: learns from Blink launches only</string>

@@ -95,8 +95,6 @@
     <string name="drawer_private_unlocked">מרחב פרטי</string>
     <string name="drawer_private_locked">המרחב הפרטי נעול</string>
     <string name="drawer_private_unlock">ביטול נעילה</string>
-    <string name="settings_prediction_row">שורת הצעות</string>
-    <string name="settings_prediction_row_hint">הצגת 5 ההצעות מעל המעגן לבחירה בהקשה</string>
     <string name="settings_usage">גישה לנתוני שימוש</string>
     <string name="settings_usage_on">מופעל: לומד גם מפתיחות מחוץ ל-Blink</string>
     <string name="settings_usage_off">כבוי: לומד רק מפתיחות ב-Blink</string>

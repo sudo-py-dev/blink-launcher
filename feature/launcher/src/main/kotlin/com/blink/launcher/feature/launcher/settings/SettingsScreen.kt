@@ -57,7 +57,6 @@ import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -357,14 +356,6 @@ internal fun SettingsContent(
                 settings.leftHanded,
             ) { on ->
                 onUpdate { it.copy(leftHanded = on) }
-            }
-            SwitchRow(
-                Icons.Rounded.ViewWeek,
-                R.string.settings_prediction_row,
-                R.string.settings_prediction_row_hint,
-                settings.predictionRow,
-            ) { on ->
-                onUpdate { it.copy(predictionRow = on) }
             }
             ClickRow(
                 Icons.Rounded.QueryStats,

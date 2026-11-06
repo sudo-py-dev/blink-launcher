@@ -295,7 +295,8 @@ fun LauncherRoute(
                     close(animate = false)
                     voiceOpen = true
                 },
-                showPredictionRow = homeState.settings.predictionRow || talkBackOn,
+                // The arc already offers these five; the row exists only for TalkBack, which cannot glide.
+                showPredictionRow = talkBackOn,
                 onUsageReask = { open ->
                     homeViewModel.onAction(HomeAction.UsageReaskAnswered(open))
                     if (open) runCatching { context.startActivity(homeViewModel.usageAccessIntent()) }
