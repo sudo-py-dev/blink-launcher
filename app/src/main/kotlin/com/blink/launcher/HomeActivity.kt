@@ -1,7 +1,9 @@
 package com.blink.launcher
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -20,7 +22,11 @@ class HomeActivity : AppCompatActivity() {
     private val homeEvents = MutableSharedFlow<HomeEvent>(extraBufferCapacity = 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+        )
+        // Three-button navigation otherwise adds an opaque contrast scrim over the wallpaper.
+        window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         setContent { BlinkApp(homeEvents = homeEvents) }
     }
