@@ -89,10 +89,37 @@ object Phonetic {
                 i += 2
                 continue
             }
-            appendCollapsed(out, latin[lower[i]] ?: "")
+            // A soft c ("Face", "Cinema", "Bicycle") sounds like s.
+            val soft = lower[i] == 'c' && lower.getOrNull(i + 1)?.let { it in "eiy" } == true
+            appendCollapsed(out, if (soft) "S" else latin[lower[i]] ?: "")
             i++
         }
         return out.toString()
+    }
+
+    /**
+     * For comparing whole names: folds sounds Hebrew spelling does not keep apart (ב is b or v,
+     * ז and ס for an English z or s), so "קנבה" meets Canva and "מיוזיק" meets Music.
+     */
+    fun fold(skeleton: String): String {
+        val out = StringBuilder()
+        for (c in skeleton) {
+            appendCollapsed(
+                out,
+                when (c) {
+                    'V' -> "B"
+                    'Z' -> "S"
+                    else -> c.toString()
+                },
+            )
+        }
+        return out.toString()
+    }
+
+    /** Folded readings of a Latin name: "ch" can be k (Chrome) or tsh (Chat, Snapchat). */
+    fun latinReadings(text: String): Set<String> {
+        val lower = text.lowercase()
+        return setOf(lower, lower.replace("ch", "tsh")).map { fold(latinSkeleton(it)) }.filter { it.isNotEmpty() }.toSet()
     }
 
     private fun appendCollapsed(

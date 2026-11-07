@@ -330,20 +330,78 @@ object VoiceCommands {
     }
 
     /**
-     * A Hebrew rendering of a whole Latin name: "נטפליקס" is Netflix, "ספוטיפיי" is Spotify. The
-     * full sound skeleton must match (not just a prefix, as in typed search), so it is safe to act on.
+     * A Hebrew rendering of a whole Latin name: "נטפליקס" is Netflix, "יוטיוב" is YouTube,
+     * "פייסבוק" is Facebook. The whole sound skeleton must match (not just a prefix, as in typed
+     * search); long names may differ by one sound. The caller acts only when one app matches.
      */
     fun soundsLike(
         spoken: String,
         label: String,
-    ): Boolean {
+    ): Boolean = soundMatch(spoken, label) > 0
+
+    /**
+     * How well [spoken] sounds like [label]: [SOUND_EXACT] when the sound skeletons are equal,
+     * [SOUND_CLOSE] when they meet only after folding b/v and z/s or differ by one sound in a long
+     * name, 0 otherwise. Callers prefer the exact tier: "ויבר" is Viber, not Uber.
+     */
+    fun soundMatch(
+        spoken: String,
+        label: String,
+    ): Int {
         val heard = TextNormalizer.normalize(spoken)
-        if (!Phonetic.hasHebrew(heard)) return false
+        if (!Phonetic.hasHebrew(heard)) return 0
         val skeleton = Phonetic.hebrewSkeleton(heard)
-        return skeleton.length >= MIN_SOUND_SKELETON && skeleton == Phonetic.latinSkeleton(TextNormalizer.normalize(label))
+        if (skeleton.length < MIN_SOUND_SKELETON) return 0
+        // "Disney+" is said "דיסני פלוס"; "ch" is k (Chrome) or tsh (ChatGPT).
+        val name = TextNormalizer.normalize(label.replace("+", " plus"))
+        val spellings = listOf(name, name.replace("ch", "tsh"))
+        if (spellings.any { Phonetic.latinSkeleton(it) == skeleton }) return SOUND_EXACT
+        val folded = Phonetic.fold(skeleton)
+        val close =
+            Phonetic.latinReadings(name).any {
+                it == folded || (minOf(it.length, folded.length) >= NEAR_MATCH_LENGTH && oneEditApart(it, folded))
+            }
+        return if (close) SOUND_CLOSE else 0
     }
 
-    private const val MIN_SOUND_SKELETON = 3
+    const val SOUND_EXACT = 2
+    const val SOUND_CLOSE = 1
+
+    private const val MIN_SOUND_SKELETON = 2
+    private const val NEAR_MATCH_LENGTH = 5
+
+    private fun oneEditApart(
+        a: String,
+        b: String,
+    ): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) {
+                i++
+                j++
+                continue
+            }
+            if (++edits > 1) return false
+            when {
+                a.length > b.length -> {
+                    i++
+                }
+
+                a.length < b.length -> {
+                    j++
+                }
+
+                else -> {
+                    i++
+                    j++
+                }
+            }
+        }
+        return edits + (a.length - i) + (b.length - j) <= 1
+    }
 
     /** Spaces ignored and Hebrew spelling variants folded ("אישתי" = "אשתי"). */
     fun spellingKey(text: String): String = TextNormalizer.spellingKey(text).replace(" ", "")

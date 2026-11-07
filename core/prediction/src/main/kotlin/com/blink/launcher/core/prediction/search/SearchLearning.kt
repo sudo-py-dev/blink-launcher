@@ -2,6 +2,12 @@ package com.blink.launcher.core.prediction.search
 
 /** Shared evidence for ranking and auto-open. History stores manual choices, not automatic launches. */
 object SearchLearning {
+    /** Choices made by voice ("open X", then a tap on the list) are kept apart from typed search. */
+    const val VOICE_PREFIX = "voice:"
+
+    /** The learned-choice key for an app name said aloud. */
+    fun voiceKey(spoken: String): String = VOICE_PREFIX + TextNormalizer.normalize(spoken.trim())
+
     /** Transfer learning between a prefix and its extensions; short ambiguous stems stay isolated. */
     fun scores(
         query: String,
@@ -11,6 +17,7 @@ object SearchLearning {
         if (q.isEmpty()) return emptyMap()
         val out = HashMap<String, Int>()
         history.forEach { (raw, picks) ->
+            if (raw.startsWith(VOICE_PREFIX)) return@forEach
             val typed = TextNormalizer.normalize(raw.trim())
             val related =
                 typed == q ||

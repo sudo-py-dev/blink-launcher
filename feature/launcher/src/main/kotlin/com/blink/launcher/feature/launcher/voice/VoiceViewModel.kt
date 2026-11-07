@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.contacts.ContactsRepository
+import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.launch.LaunchUseCase
 import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.data.settingslinks.SettingsLink
@@ -21,6 +22,7 @@ import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.model.VoiceGender
 import com.blink.launcher.core.prediction.search.AppVocabulary
 import com.blink.launcher.core.prediction.search.SearchItem
+import com.blink.launcher.core.prediction.search.SearchLearning
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
 import com.blink.launcher.core.prediction.search.TinyTextModel
@@ -87,6 +89,7 @@ class VoiceViewModel
         private val apps: AppsRepository,
         private val contacts: ContactsRepository,
         private val launcher: LaunchUseCase,
+        private val launchLog: LaunchLogRepository,
         private val settingsLinks: SettingsLinks,
         private val shortcuts: ShortcutsRepository,
         private val activities: VoiceActivityRunner,
@@ -379,10 +382,11 @@ class VoiceViewModel
         }
 
         /** Just a name, no verb: open it only when an app or setting has exactly that name. */
-        private fun bareName(raw: String) {
+        private suspend fun bareName(raw: String) {
             val name = VoiceCommands.stripFillers(raw)
             val app =
-                VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
+                learned(name, apps.apps.value)
+                    ?: VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
                     ?: soundsLike(name, apps.apps.value).singleOrNull()
             when {
                 app != null -> finish(launcher.launch(app.key, LaunchSource.Voice))
@@ -395,6 +399,11 @@ class VoiceViewModel
             // Known settings aliases such as "Wi-Fi" are useful without the extra word "settings".
             val links = settingMatches(name)
             val list = apps.apps.value
+            // An app picked from the list after these same words before opens at once.
+            learned(name, list)?.let {
+                finish(launcher.launch(it.key, LaunchSource.Voice))
+                return
+            }
             val matches = VoiceCommands.matches(name, list) { it.label }
             // Said in Hebrew ("נטפליקס") or by a known alias ("הודעות" is the SMS app): one such app
             // opens at once, and an app wins over a settings page that shares the word.
@@ -404,7 +413,7 @@ class VoiceViewModel
                 return
             }
             if (sure.isNotEmpty()) {
-                choices(sure.map(::appChoice))
+                choices(sure.map { appChoice(it, name) })
                 return
             }
             if (links.isNotEmpty()) {
@@ -419,21 +428,50 @@ class VoiceViewModel
                 matches.ifEmpty {
                     suggestions(name, list)
                 }
-            choices(candidates.map(::appChoice))
+            choices(candidates.map { appChoice(it, name) })
         }
 
-        /** Apps whose whole name or alias is what was said, in another script or spelling. */
+        /**
+         * A tap on the list: opens [app] and remembers that [said] meant it, so the same words open
+         * it at once next time. Only manual choices are remembered, never automatic opens.
+         */
+        private fun openChosen(
+            app: App,
+            said: String,
+        ): Boolean = launcher.launch(app.key, LaunchSource.Voice, normalizedQuery = SearchLearning.voiceKey(said))
+
+        /** The app chosen for exactly these words before, if one clearly leads. */
+        private suspend fun learned(
+            said: String,
+            list: List<App>,
+        ): App? {
+            val picks = launchLog.learnedChoices().first()[SearchLearning.voiceKey(said)] ?: return null
+            val byId = list.associateBy { it.key.flatten() }
+            val id = SearchLearning.preferred(picks, byId.keys, minimum = 1) ?: return null
+            return byId[id]
+        }
+
+        /**
+         * Apps whose whole name or alias is what was said, in another script or spelling; only the
+         * best tier is kept, so an exact sound ("ויבר" → Viber) beats a folded one (Uber).
+         */
         private fun soundsLike(
             name: String,
             list: List<App>,
-        ): List<App> =
-            list.filter { app ->
-                VoiceCommands.soundsLike(name, app.label) ||
-                    VoiceCommands.exact(name, AppVocabulary.aliases(app.key.packageName)) { it }.isNotEmpty()
-            }
+        ): List<App> {
+            val scored =
+                list.associateWith { app ->
+                    val alias = VoiceCommands.exact(name, AppVocabulary.aliases(app.key.packageName)) { it }.isNotEmpty()
+                    if (alias) VoiceCommands.SOUND_EXACT else VoiceCommands.soundMatch(name, app.label)
+                }
+            val best = scored.values.maxOrNull()?.takeIf { it > 0 } ?: return emptyList()
+            return scored.filterValues { it == best }.keys.toList()
+        }
 
-        private fun appChoice(app: App) =
-            VoiceChoice(app.label, kind = VoiceChoiceKind.App, appKey = app.key) { launcher.launch(app.key, LaunchSource.Voice) }
+        private fun appChoice(
+            app: App,
+            said: String,
+        ) = VoiceChoice(app.label, kind = VoiceChoiceKind.App, appKey = app.key) { openChosen(app, said) }
 
         /** Spaces ignored: speech gives "wifi", "wi fi" or "Wi-Fi" for the same thing. */
         private fun settingMatches(name: String): List<SettingsLink> {

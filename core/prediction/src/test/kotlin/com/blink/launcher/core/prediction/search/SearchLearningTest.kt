@@ -44,4 +44,10 @@ class SearchLearningTest {
         assertEquals(emptyMap(), SearchLearning.scores(" ", mapOf("camera" to mapOf("camera" to 2))))
         assertNull(SearchLearning.exactApp(" ", mapOf("app" to ""), emptyList()))
     }
+
+    @Test fun voiceChoicesStayOutOfTypedSearch() {
+        val history = mapOf(SearchLearning.voiceKey("יוטיוב") to mapOf("youtube" to 3), "voi" to mapOf("voip" to 1))
+        assertEquals(mapOf("voip" to 1), SearchLearning.scores("voice", history))
+        assertEquals("voice:יוטיוב", SearchLearning.voiceKey(" יוטיוב "))
+    }
 }

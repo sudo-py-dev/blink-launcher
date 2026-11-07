@@ -99,4 +99,31 @@ class VoiceCommandsTest {
                 .aliases("com.google.android.apps.messaging")
         assertTrue(VoiceCommands.exact("הודעות", aliases) { it }.isNotEmpty())
     }
+
+    @Test fun hebrewNamesOfCommonAppsSoundLikeTheirLabels() {
+        mapOf(
+            "יוטיוב" to "YouTube",
+            "ווייז" to "Waze",
+            "גוגל" to "Google",
+            "פייסבוק" to "Facebook",
+            "קנבה" to "Canva",
+            "מוביט" to "Moovit",
+            "סנאפצ׳ט" to "Snapchat",
+            "צ׳אט ג׳י פי טי" to "ChatGPT",
+            "דיסני פלוס" to "Disney+",
+            "יוטיוב מיוזיק" to "YouTube Music",
+            "כרום" to "Chrome",
+            "אינסטגרם" to "Instagram",
+            "זום" to "Zoom",
+            "אובר" to "Uber",
+        ).forEach { (said, label) -> assertTrue(VoiceCommands.soundsLike(said, label), "$said ~ $label") }
+    }
+
+    @Test fun anExactSoundBeatsAFoldedOne() {
+        assertEquals(VoiceCommands.SOUND_EXACT, VoiceCommands.soundMatch("ויבר", "Viber"))
+        assertEquals(VoiceCommands.SOUND_CLOSE, VoiceCommands.soundMatch("ויבר", "Uber"))
+        assertEquals(VoiceCommands.SOUND_EXACT, VoiceCommands.soundMatch("זום", "Zoom"))
+        assertEquals(0, VoiceCommands.soundMatch("זום", "Spotify"))
+        assertEquals(0, VoiceCommands.soundMatch("יוטיוב", "Twitter"))
+    }
 }
