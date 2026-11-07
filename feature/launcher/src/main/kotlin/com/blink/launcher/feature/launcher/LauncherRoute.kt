@@ -124,7 +124,11 @@ fun LauncherRoute(
     val drawerState by drawerViewModel.uiState.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
-    val progress = remember { Animatable(0f) }
+    val progress =
+        remember {
+            // Release velocity must not carry the sheet past its fully open or closed position.
+            Animatable(0f).apply { updateBounds(lowerBound = 0f, upperBound = 1f) }
+        }
     val isOpen by remember { derivedStateOf { progress.value > 0f } }
     var heightPx by remember { mutableFloatStateOf(1f) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }

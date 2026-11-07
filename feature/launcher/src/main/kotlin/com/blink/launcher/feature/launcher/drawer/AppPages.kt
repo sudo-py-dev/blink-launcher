@@ -178,12 +178,12 @@ internal fun AppPages(
                                 key(app.key) {
                                     val x by animateDpAsState(
                                         cellWidth * (shownIndex % grid.columns),
-                                        spring(stiffness = 500f),
+                                        spring(dampingRatio = 1f, stiffness = 380f),
                                         label = "drawer-x",
                                     )
                                     val y by animateDpAsState(
                                         cellHeight * (shownIndex % capacity / grid.columns),
-                                        spring(stiffness = 500f),
+                                        spring(dampingRatio = 1f, stiffness = 380f),
                                         label = "drawer-y",
                                     )
                                     AppGridTile(
@@ -237,4 +237,4 @@ internal fun AppPages(
 private val TILE_LABEL = 22.dp
 private val TILE_PADDING = 14.dp
 private val MIN_PAGE_ICON = 32.dp
-private const val REORDER_HOVER_MS = 100L
+private const val REORDER_HOVER_MS = 140L

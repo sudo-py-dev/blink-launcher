@@ -249,7 +249,8 @@ fun Workspace(
             drag.clear()
             return
         }
-        val plan = planFor(pointer)
+        val candidate = planFor(pointer)
+        val plan = if (candidate == null) null else drag.plan?.takeIf { it.cell.page == candidate.cell.page } ?: candidate
         drag.clear()
         when {
             // No room: it flies back home.
@@ -320,7 +321,7 @@ fun Workspace(
             val cellW = maxWidth / preset.columns
             val cellH = maxHeight / preset.rows
             val plan = drag.plan ?: drag.settling
-            val destination = if (drag.moved) planFor(drag.pointer)?.takeIf { it.cell.page == page } else null
+            val destination = if (drag.moved && planFor(drag.pointer) != null) drag.plan?.takeIf { it.cell.page == page } else null
             destination?.let {
                 DropTarget(
                     Modifier
@@ -733,11 +734,11 @@ private const val TILT_PER_PX = 0.35f
 private const val MAX_TILT = 7f
 private const val TILT_EASE = 0.18f
 private val LiftSpring = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
-private val LandSpring = spring<Float>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+private val LandSpring = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
 private const val REORDER_DELAY_MS = 180L
 private const val FOLDER_DELAY_MS = 350L
 private const val SETTLE_TIMEOUT_MS = 1_000L
 private const val FOLDER_ZONE = 0.28f
 private const val FOLDER_HOVER_SCALE = 1.12f
-private val ReflowSpring = spring<Dp>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+private val ReflowSpring = spring<Dp>(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)
 private const val HANDLE_PX = 42

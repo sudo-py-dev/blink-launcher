@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Dock
@@ -1339,6 +1340,7 @@ private fun AppMenu(
             if (never) R.string.menu_allow_suggest else R.string.menu_never_suggest,
             if (never) Icons.Rounded.AutoAwesome else Icons.Rounded.Block,
         ) { onAction(DrawerAction.SetNeverSuggest(app, !never)) }
+        item(R.string.menu_uninstall, Icons.Rounded.DeleteOutline) { onAction(DrawerAction.Uninstall(app)) }
         item(R.string.menu_app_info, Icons.Rounded.Info) { onAction(DrawerAction.AppInfo(app, origin())) }
     }
 }

@@ -7,8 +7,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,6 +37,18 @@ import kotlin.test.assertEquals
 @Config(sdk = [35])
 class DrawerReorderTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun longPressMenuRequestsUninstallForSelectedApp() {
+        val app = App(AppKey("one", "one.Main", 0), "Alpha", false)
+        val actions = mutableListOf<DrawerAction>()
+        mount(persistentListOf(app), LayoutDirection.Ltr, actions)
+        compose.onNodeWithText("Alpha").performTouchInput { longClick() }
+        compose.onNodeWithText("Uninstall").performClick()
+        compose.runOnIdle {
+            assertEquals(app, actions.filterIsInstance<DrawerAction.Uninstall>().single().app)
+            assertEquals(0, actions.filterIsInstance<DrawerAction.Hide>().size)
+        }
+    }
 
     @Test fun reorderPageInLtr() = reorder(LayoutDirection.Ltr)
 

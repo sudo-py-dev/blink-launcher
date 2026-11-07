@@ -156,6 +156,17 @@ class LaunchUseCase
             }.isSuccess
         }
 
+        /** Android owns the confirmation and enforces system-app and profile restrictions. */
+        fun requestUninstall(key: AppKey): Boolean {
+            val user = apps.userFor(key.userSerial) ?: return false
+            return runCatching {
+                start(
+                    Intent(Intent.ACTION_DELETE, Uri.fromParts("package", key.packageName, null))
+                        .putExtra("android.intent.extra.USER", user),
+                )
+            }.getOrDefault(false) || openAppInfo(key)
+        }
+
         /** The app's own notification settings page. */
         fun openAppNotifications(key: AppKey): Boolean =
             start(

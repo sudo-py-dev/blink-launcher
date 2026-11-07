@@ -1,5 +1,6 @@
 package com.blink.launcher.feature.launcher.common
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +55,7 @@ internal fun DragPageNavigation(
                 val target = (pager.currentPage + direction).coerceIn(0, (pager.pageCount - 1).coerceAtLeast(0))
                 if (target != pager.currentPage) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    pager.animateScrollToPage(target)
+                    pager.animateScrollToPage(target, animationSpec = tween(320, easing = BlinkMotion.Decelerate))
                     cooldown = PAGE_COOLDOWN_MS
                 }
                 dwell = 0

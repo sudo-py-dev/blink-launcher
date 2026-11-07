@@ -305,4 +305,5 @@
         <item quantity="other">%d reports</item>
     </plurals>
     <string name="drag_drop_here">Drop here</string>
+    <string name="menu_uninstall">Uninstall</string>
 </resources>

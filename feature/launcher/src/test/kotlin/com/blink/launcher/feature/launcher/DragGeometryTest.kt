@@ -37,15 +37,22 @@ class DragGeometryTest {
 
     @Test fun stickyTargetResistsBoundaryJitterAndReleasesAfterDeliberateMovement() {
         val previous = Cell(0, 0, 0)
-        assertEquals(previous, bounds.stickyCellAt(Offset(205f, 250f), 4, 6, 0, false, previous))
+        assertEquals(previous, bounds.stickyCellAt(Offset(220f, 250f), 4, 6, 0, false, previous))
         assertEquals(Cell(0, 1, 0), bounds.stickyCellAt(Offset(230f, 250f), 4, 6, 0, false, previous))
         assertNull(bounds.stickyCellAt(Offset(99f, 250f), 4, 6, 0, false, previous))
         assertEquals(Cell(1, 1, 0), bounds.stickyCellAt(Offset(205f, 250f), 4, 6, 1, false, previous))
     }
 
+    @Test fun stickyTargetReleasesVerticallyAndAcrossMultipleColumns() {
+        val previous = Cell(0, 0, 0)
+        assertEquals(previous, bounds.stickyCellAt(Offset(150f, 320f), 4, 6, 0, false, previous))
+        assertEquals(Cell(0, 0, 1), bounds.stickyCellAt(Offset(150f, 330f), 4, 6, 0, false, previous))
+        assertEquals(Cell(0, 3, 0), bounds.stickyCellAt(Offset(450f, 250f), 4, 6, 0, false, previous))
+    }
+
     @Test fun stickyTargetMirrorsInRtl() {
         val previous = Cell(0, 0, 0)
-        assertEquals(previous, bounds.stickyCellAt(Offset(395f, 250f), 4, 6, 0, true, previous))
+        assertEquals(previous, bounds.stickyCellAt(Offset(380f, 250f), 4, 6, 0, true, previous))
         assertEquals(Cell(0, 1, 0), bounds.stickyCellAt(Offset(370f, 250f), 4, 6, 0, true, previous))
     }
 }

@@ -309,4 +309,5 @@
         <item quantity="other">%d דוחות</item>
     </plurals>
     <string name="drag_drop_here">שחרור כאן</string>
+    <string name="menu_uninstall">הסרת התקנה</string>
 </resources>

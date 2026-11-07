@@ -128,6 +128,10 @@ data class DrawerUiState(
 )
 
 sealed interface DrawerAction {
+    data class Uninstall(
+        val app: App,
+    ) : DrawerAction
+
     data class AddShortcutToHome(
         val shortcut: AppShortcut,
     ) : DrawerAction
@@ -532,6 +536,10 @@ class DrawerViewModel
 
                 is DrawerAction.AppNotifications -> {
                     launcher.openAppNotifications(action.app.key)
+                }
+
+                is DrawerAction.Uninstall -> {
+                    launcher.requestUninstall(action.app.key)
                 }
 
                 is DrawerAction.AppInfo -> {

@@ -43,7 +43,7 @@ internal fun Rect.stickyCellAt(
     val cellWidth = width / columns
     val cellHeight = height / rows
     val column = if (rtl) columns - 1 - previous.x else previous.x
-    val tolerance = 0.16f
+    val tolerance = 0.22f
     val sticky =
         Rect(
             left + (column - tolerance) * cellWidth,
