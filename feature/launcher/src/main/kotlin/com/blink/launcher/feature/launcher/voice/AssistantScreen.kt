@@ -70,19 +70,21 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The phone's assistant, over whatever app is open: a panel that rises from the bottom edge, with
- * a voice wave in place of a mic button. It listens on every new [request], and calls [onClosed]
+ * a voice wave in place of a mic button. It listens on every new [request] once [ready], and calls [onClosed]
  * when the command ran or was dismissed (a tap outside or the X dismisses).
  */
 @Composable
 fun AssistantScreen(
     request: Int,
+    ready: Boolean,
     onOpenSettings: () -> Unit,
     onClosed: () -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settings by settingsViewModel.state.collectAsStateWithLifecycle()
     val mic = rememberVoiceMic(onOpenSettings = onOpenSettings)
-    LaunchedEffect(request) { mic.start() }
+    // On a locked phone, listening starts once it is unlocked.
+    LaunchedEffect(request, ready) { if (ready) mic.start() }
     LaunchedEffect(mic) {
         snapshotFlow { mic.visible }.drop(1).first { !it }
         onClosed()

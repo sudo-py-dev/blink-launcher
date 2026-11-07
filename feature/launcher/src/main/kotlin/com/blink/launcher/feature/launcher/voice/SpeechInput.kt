@@ -220,7 +220,11 @@ internal class SpeechInput(
         val engine =
             recognizer ?: runCatching {
                 if (deviceSpeech) {
-                    SpeechRecognizer.createSpeechRecognizer(context)
+                    // While Blink is the assistant the default recognizer is Blink's own
+                    // pass-through: go straight to the phone's speech service instead.
+                    val direct = if (SpeechServices.defaultIsBlink(context)) SpeechServices.delegate(context) else null
+                    direct?.let { SpeechRecognizer.createSpeechRecognizer(context, it) }
+                        ?: SpeechRecognizer.createSpeechRecognizer(context)
                 } else {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                 }
