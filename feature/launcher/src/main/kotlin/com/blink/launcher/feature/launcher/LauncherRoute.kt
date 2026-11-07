@@ -336,7 +336,8 @@ fun LauncherRoute(
         }
     }
 
-    val drawerFullyOpen = progress.value >= 0.999f
+    // Derived: reading progress directly here would recompose the whole launcher on every frame of the slide.
+    val drawerFullyOpen by remember { derivedStateOf { progress.value >= 0.999f } }
     LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen, drag.item, autoOpenArmed) {
         if (drawerFullyOpen && resumed && autoOpenArmed && drag.item == null && query.trim().length >= 2) {
             delay(if (query.trim().length >= 3) AUTO_OPEN_DELAY_MS else SHORT_QUERY_DELAY_MS)
