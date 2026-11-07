@@ -92,7 +92,6 @@ fun HomeScreen(
     showPredictionRow: Boolean,
     onUsageReask: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    onVoice: (() -> Unit)? = null,
     voiceMic: VoiceMicController? = null,
     onSearch: (() -> Unit)? = null,
 ) {
@@ -169,13 +168,7 @@ fun HomeScreen(
                 if (editing) {
                     EditToolbar(
                         onWidgets = onOpenWidgets,
-                        onVoice =
-                            onVoice?.let { voice ->
-                                {
-                                    onEditModeChange(false)
-                                    voice()
-                                }
-                            },
+                        onTheme = { onAction(HomeAction.CycleTheme) },
                         onSettings = onOpenSettings,
                         onDone = { onEditModeChange(false) },
                     )

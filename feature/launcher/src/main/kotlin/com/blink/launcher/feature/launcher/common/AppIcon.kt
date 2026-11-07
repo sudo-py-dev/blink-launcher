@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -75,10 +76,17 @@ internal fun rememberIconBitmap(
     sizePx: Int,
     peek: () -> ImageBitmap?,
     load: suspend () -> ImageBitmap?,
-): ImageBitmap? =
-    key(cache, identity, sizePx) {
-        val bitmap by produceState(peek()) {
-            if (value == null) value = load()
+): ImageBitmap? {
+    // While a new size loads (the drawer grid resizing as the keyboard slides in), keep drawing the
+    // last bitmap scaled instead of a blank box, so icons never flash.
+    val last = remember(cache, identity) { arrayOfNulls<ImageBitmap>(1) }
+    val current =
+        key(cache, identity, sizePx) {
+            val bitmap by produceState(peek()) {
+                if (value == null) value = load()
+            }
+            bitmap
         }
-        bitmap
-    }
+    if (current != null) last[0] = current
+    return current ?: last[0]
+}

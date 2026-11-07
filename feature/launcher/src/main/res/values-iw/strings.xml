@@ -208,7 +208,7 @@
     <string name="learned_unpin">ביטול הצמדה של %1$s</string>
     <string name="learned_suggest">להציע את %1$s</string>
     <string name="onboarding_usage_done">גישה לנתוני שימוש פעילה. Blink יכול ללמוד מכל הפתיחות שלך.</string>
-    <string name="edit_voice">קול</string>
+    <string name="edit_theme">ערכת נושא</string>
     <string name="stats_group_time">זמן עד פתיחה</string>
     <string name="stats_group_suggestions">הצעות</string>
     <string name="stats_group_sources">לפי מקור</string>

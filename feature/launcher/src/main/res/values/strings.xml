@@ -205,7 +205,7 @@
     <string name="learned_unpin">Unpin %1$s</string>
     <string name="learned_suggest">Suggest %1$s</string>
     <string name="onboarding_usage_done">Usage access is on. Blink can learn from all your launches.</string>
-    <string name="edit_voice">Voice</string>
+    <string name="edit_theme">Theme</string>
     <string name="stats_group_time">Time to launch</string>
     <string name="stats_group_suggestions">Suggestions</string>
     <string name="stats_group_sources">By source</string>

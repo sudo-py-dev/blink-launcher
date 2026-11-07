@@ -419,10 +419,6 @@ fun LauncherRoute(
                     editMode = false
                     onOpenSettings()
                 },
-                onVoice = {
-                    close(animate = false)
-                    voiceMic.start()
-                },
                 voiceMic = voiceMic,
                 // The arc already offers these five; the row exists only for TalkBack, which cannot glide.
                 showPredictionRow = talkBackOn,

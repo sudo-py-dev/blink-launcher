@@ -25,6 +25,7 @@ import com.blink.launcher.core.data.system.SystemShade
 import com.blink.launcher.core.data.usage.UsageImporter
 import com.blink.launcher.core.data.widgets.WidgetHostRepository
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
+import com.blink.launcher.core.model.ThemeMode
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
@@ -159,6 +160,9 @@ sealed interface HomeAction {
 
     /** The usage-access re-ask was answered; the route opens settings itself when the user agreed. */
     data object UsageReaskAnswered : HomeAction
+
+    /** Edit bar's theme button: System, then Light, Dark, Black, and around again. */
+    data object CycleTheme : HomeAction
 }
 
 /** Steps of adding a widget that need an Activity. */
@@ -197,7 +201,7 @@ class HomeViewModel
         private val appState: AppStateRepository,
         private val usage: UsageImporter,
         private val apps: AppsRepository,
-        settings: SettingsRepository,
+        private val settings: SettingsRepository,
         dots: NotificationDotsRepository,
         val icons: IconCache,
     ) : ViewModel() {
@@ -277,6 +281,15 @@ class HomeViewModel
 
                         is SlotTarget.ContactTarget -> {
                             io { launcher.launchContact(t, action.source) }
+                        }
+                    }
+                }
+
+                is HomeAction.CycleTheme -> {
+                    io {
+                        settings.update {
+                            val modes = ThemeMode.entries
+                            it.copy(themeMode = modes[(it.themeMode.ordinal + 1) % modes.size])
                         }
                     }
                 }

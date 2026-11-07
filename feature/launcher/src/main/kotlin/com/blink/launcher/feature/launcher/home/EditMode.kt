@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Widgets
@@ -46,14 +46,14 @@ import com.blink.launcher.core.model.WidgetProvider
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 
-/** Edit mode's bar: widgets, wallpaper, voice, settings, done. Replaces the dock while editing, keeping home calm. */
+/** Edit mode's bar: widgets, wallpaper, theme, settings, done. Replaces the dock while editing, keeping home calm. */
 @Composable
 fun EditToolbar(
     onWidgets: () -> Unit,
     onSettings: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    onVoice: (() -> Unit)? = null,
+    onTheme: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val wallpaperTitle = stringResource(R.string.edit_wallpaper)
@@ -69,7 +69,7 @@ fun EditToolbar(
                 )
             }
         }
-        if (onVoice != null) ToolbarButton(Icons.Rounded.Mic, stringResource(R.string.edit_voice), onVoice)
+        if (onTheme != null) ToolbarButton(Icons.Rounded.Palette, stringResource(R.string.edit_theme), onTheme)
         ToolbarButton(Icons.Rounded.Settings, stringResource(R.string.edit_settings), onSettings)
         ToolbarButton(Icons.Rounded.Check, stringResource(R.string.edit_done), onDone)
     }

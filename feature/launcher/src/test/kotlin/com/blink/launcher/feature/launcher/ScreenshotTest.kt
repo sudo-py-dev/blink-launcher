@@ -171,7 +171,6 @@ class ScreenshotTest {
                 onOpenSettings = {},
                 showPredictionRow = false,
                 onUsageReask = {},
-                onVoice = {},
             )
         }
 

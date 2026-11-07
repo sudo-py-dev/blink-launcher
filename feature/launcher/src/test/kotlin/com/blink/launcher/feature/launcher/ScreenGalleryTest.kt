@@ -270,7 +270,6 @@ class ScreenGalleryTest {
         onOpenSettings = {},
         showPredictionRow = row,
         onUsageReask = {},
-        onVoice = {},
     )
 
     @Test fun homeScreens() {

@@ -1,6 +1,6 @@
 package com.blink.launcher.feature.launcher.drawer
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -176,16 +176,20 @@ internal fun AppPages(
                             // Keep the lifted source mounted on its original page until pointer release.
                             if (shownIndex / capacity == page) {
                                 key(app.key) {
-                                    val x by animateDpAsState(
-                                        cellWidth * (shownIndex % grid.columns),
+                                    // Animate the cell index, not dp: a reorder glides, while the grid
+                                    // resizing (keyboard sliding in) moves tiles in lockstep with it.
+                                    val col by animateFloatAsState(
+                                        (shownIndex % grid.columns).toFloat(),
                                         spring(dampingRatio = 1f, stiffness = 380f),
                                         label = "drawer-x",
                                     )
-                                    val y by animateDpAsState(
-                                        cellHeight * (shownIndex % capacity / grid.columns),
+                                    val row by animateFloatAsState(
+                                        (shownIndex % capacity / grid.columns).toFloat(),
                                         spring(dampingRatio = 1f, stiffness = 380f),
                                         label = "drawer-y",
                                     )
+                                    val x = cellWidth * col
+                                    val y = cellHeight * row
                                     AppGridTile(
                                         app,
                                         menu,
