@@ -65,3 +65,6 @@ checkpoint.index
 /tools/command_nlu/v4/bundle/
 /tools/command_nlu/v4/vocabulary.json
 /tools/command_nlu/v4/v3-student-a-named.npz
+/tools/command_nlu/v5/student-*/
+/tools/command_nlu/v5/bundle/
+/tools/command_nlu/v5/vocabulary.json

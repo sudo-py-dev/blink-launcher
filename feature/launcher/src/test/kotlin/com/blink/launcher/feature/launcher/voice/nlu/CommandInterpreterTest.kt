@@ -37,6 +37,17 @@ class CommandInterpreterTest {
         }
     }
 
+    @Test fun leadingNegationNeverActs() {
+        for (text in listOf("אל תתקשר לאמא", "היי בלינק אל תדליק פנס", "don't call mom", "please never open Waze", "не звони маме", "不要打电话给妈妈")) {
+            val result = CommandInterpreter.decide(text, analysis("call_contact", spans = arrayOf(ModelSpan("contact", 0, 1, "x"))), policy)
+            assertEquals(text, CommandSource.Rejected, result.source)
+            assertEquals(text, VoiceCommand.Unknown, result.command)
+        }
+        // A negation word later in the sentence is not a leading negation.
+        assertEquals(false, CommandInterpreter.leadsWithNegation("תתקשר לאלון"))
+        assertEquals(false, CommandInterpreter.leadsWithNegation("search do not disturb mode"))
+    }
+
     @Test fun acceptedModelDecides() {
         val text = "could I make a phone call to Tali Hillcrest"
         val result =

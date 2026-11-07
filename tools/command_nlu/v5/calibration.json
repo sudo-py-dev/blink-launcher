@@ -1,0 +1,544 @@
+{
+  "calibration_rows": 1171,
+  "temperature": 1.4,
+  "gate_met": false,
+  "chosen": {
+    "threshold": 0.86,
+    "accepted": 181,
+    "precision": 0.856353591160221,
+    "coverage": 0.3436807095343681,
+    "false_actions_on_unknown": 4,
+    "unknown_count": 720,
+    "error_wilson_upper": 0.2021547962040534,
+    "unknown_wilson_upper": 0.014196910177007275
+  },
+  "beta_candidate": {
+    "threshold": 0.86,
+    "accepted": 181,
+    "precision": 0.856353591160221,
+    "coverage": 0.3436807095343681,
+    "false_actions_on_unknown": 4,
+    "unknown_count": 720,
+    "error_wilson_upper": 0.2021547962040534,
+    "unknown_wilson_upper": 0.014196910177007275
+  },
+  "sweep": [
+    {
+      "threshold": 0.2,
+      "accepted": 355,
+      "precision": 0.6957746478873239,
+      "coverage": 0.5476718403547672,
+      "false_actions_on_unknown": 38,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.35397060388029306,
+      "unknown_wilson_upper": 0.07161198980732734
+    },
+    {
+      "threshold": 0.22,
+      "accepted": 352,
+      "precision": 0.7017045454545454,
+      "coverage": 0.5476718403547672,
+      "false_actions_on_unknown": 37,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.34805947488431316,
+      "unknown_wilson_upper": 0.07002973376339752
+    },
+    {
+      "threshold": 0.24,
+      "accepted": 349,
+      "precision": 0.7048710601719198,
+      "coverage": 0.5454545454545454,
+      "false_actions_on_unknown": 37,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.345002967199876,
+      "unknown_wilson_upper": 0.07002973376339752
+    },
+    {
+      "threshold": 0.26,
+      "accepted": 348,
+      "precision": 0.7040229885057471,
+      "coverage": 0.5432372505543237,
+      "false_actions_on_unknown": 37,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.34595515456115994,
+      "unknown_wilson_upper": 0.07002973376339752
+    },
+    {
+      "threshold": 0.28,
+      "accepted": 343,
+      "precision": 0.7113702623906706,
+      "coverage": 0.541019955654102,
+      "false_actions_on_unknown": 36,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3387162692499602,
+      "unknown_wilson_upper": 0.0684443340918567
+    },
+    {
+      "threshold": 0.3,
+      "accepted": 342,
+      "precision": 0.7105263157894737,
+      "coverage": 0.5388026607538803,
+      "false_actions_on_unknown": 36,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3396676366122346,
+      "unknown_wilson_upper": 0.0684443340918567
+    },
+    {
+      "threshold": 0.32,
+      "accepted": 341,
+      "precision": 0.7096774193548387,
+      "coverage": 0.5365853658536586,
+      "false_actions_on_unknown": 36,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.34062434018672855,
+      "unknown_wilson_upper": 0.0684443340918567
+    },
+    {
+      "threshold": 0.34,
+      "accepted": 336,
+      "precision": 0.7172619047619048,
+      "coverage": 0.5343680709534369,
+      "false_actions_on_unknown": 35,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.33313640659547855,
+      "unknown_wilson_upper": 0.06685566947351092
+    },
+    {
+      "threshold": 0.36,
+      "accepted": 333,
+      "precision": 0.7237237237237237,
+      "coverage": 0.5343680709534369,
+      "false_actions_on_unknown": 33,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.32664899292306415,
+      "unknown_wilson_upper": 0.0636680171574362
+    },
+    {
+      "threshold": 0.38,
+      "accepted": 332,
+      "precision": 0.7228915662650602,
+      "coverage": 0.532150776053215,
+      "false_actions_on_unknown": 33,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.327594430523851,
+      "unknown_wilson_upper": 0.0636680171574362
+    },
+    {
+      "threshold": 0.4,
+      "accepted": 329,
+      "precision": 0.729483282674772,
+      "coverage": 0.532150776053215,
+      "false_actions_on_unknown": 31,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.32096338270421687,
+      "unknown_wilson_upper": 0.06046562175995254
+    },
+    {
+      "threshold": 0.42,
+      "accepted": 327,
+      "precision": 0.7339449541284404,
+      "coverage": 0.532150776053215,
+      "false_actions_on_unknown": 31,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3164661051893691,
+      "unknown_wilson_upper": 0.06046562175995254
+    },
+    {
+      "threshold": 0.44,
+      "accepted": 323,
+      "precision": 0.739938080495356,
+      "coverage": 0.5299334811529933,
+      "false_actions_on_unknown": 30,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3105236133316117,
+      "unknown_wilson_upper": 0.05885848569081275
+    },
+    {
+      "threshold": 0.46,
+      "accepted": 320,
+      "precision": 0.74375,
+      "coverage": 0.5277161862527716,
+      "false_actions_on_unknown": 29,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.30677766444386684,
+      "unknown_wilson_upper": 0.057247145888357574
+    },
+    {
+      "threshold": 0.48,
+      "accepted": 316,
+      "precision": 0.7468354430379747,
+      "coverage": 0.5232815964523282,
+      "false_actions_on_unknown": 29,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3038757629240325,
+      "unknown_wilson_upper": 0.057247145888357574
+    },
+    {
+      "threshold": 0.5,
+      "accepted": 312,
+      "precision": 0.75,
+      "coverage": 0.5188470066518847,
+      "false_actions_on_unknown": 28,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3008928263810854,
+      "unknown_wilson_upper": 0.055631399606589804
+    },
+    {
+      "threshold": 0.52,
+      "accepted": 310,
+      "precision": 0.7483870967741936,
+      "coverage": 0.5144124168514412,
+      "false_actions_on_unknown": 28,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.3027593361611157,
+      "unknown_wilson_upper": 0.055631399606589804
+    },
+    {
+      "threshold": 0.54,
+      "accepted": 308,
+      "precision": 0.7532467532467533,
+      "coverage": 0.5144124168514412,
+      "false_actions_on_unknown": 27,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2978253961980508,
+      "unknown_wilson_upper": 0.05401102656583037
+    },
+    {
+      "threshold": 0.56,
+      "accepted": 305,
+      "precision": 0.760655737704918,
+      "coverage": 0.5144124168514412,
+      "false_actions_on_unknown": 26,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.29028440759446017,
+      "unknown_wilson_upper": 0.05238578674439318
+    },
+    {
+      "threshold": 0.58,
+      "accepted": 302,
+      "precision": 0.7649006622516556,
+      "coverage": 0.5121951219512195,
+      "false_actions_on_unknown": 25,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.28606954094422726,
+      "unknown_wilson_upper": 0.050755417798611945
+    },
+    {
+      "threshold": 0.6,
+      "accepted": 300,
+      "precision": 0.7666666666666667,
+      "coverage": 0.5099778270509978,
+      "false_actions_on_unknown": 24,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.28438233809395574,
+      "unknown_wilson_upper": 0.04911963203172539
+    },
+    {
+      "threshold": 0.62,
+      "accepted": 295,
+      "precision": 0.7694915254237288,
+      "coverage": 0.5033259423503326,
+      "false_actions_on_unknown": 23,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2818491111642781,
+      "unknown_wilson_upper": 0.047478112811205904
+    },
+    {
+      "threshold": 0.64,
+      "accepted": 291,
+      "precision": 0.7697594501718213,
+      "coverage": 0.49667405764966743,
+      "false_actions_on_unknown": 22,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2819377772668912,
+      "unknown_wilson_upper": 0.04583051030657014
+    },
+    {
+      "threshold": 0.66,
+      "accepted": 284,
+      "precision": 0.7711267605633803,
+      "coverage": 0.48558758314855877,
+      "false_actions_on_unknown": 21,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.28115975121199555,
+      "unknown_wilson_upper": 0.04417643638305633
+    },
+    {
+      "threshold": 0.68,
+      "accepted": 277,
+      "precision": 0.7870036101083032,
+      "coverage": 0.48337028824833705,
+      "false_actions_on_unknown": 18,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2649679811440352,
+      "unknown_wilson_upper": 0.03917079098609389
+    },
+    {
+      "threshold": 0.7,
+      "accepted": 265,
+      "precision": 0.7886792452830189,
+      "coverage": 0.4634146341463415,
+      "false_actions_on_unknown": 17,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.26442090067688584,
+      "unknown_wilson_upper": 0.03748593732686808
+    },
+    {
+      "threshold": 0.72,
+      "accepted": 259,
+      "precision": 0.7992277992277992,
+      "coverage": 0.458980044345898,
+      "false_actions_on_unknown": 16,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.25377063512173215,
+      "unknown_wilson_upper": 0.03579182556151227
+    },
+    {
+      "threshold": 0.74,
+      "accepted": 247,
+      "precision": 0.8016194331983806,
+      "coverage": 0.43902439024390244,
+      "false_actions_on_unknown": 14,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.25256585398524434,
+      "unknown_wilson_upper": 0.03237245700652167
+    },
+    {
+      "threshold": 0.76,
+      "accepted": 243,
+      "precision": 0.8024691358024691,
+      "coverage": 0.43237250554323725,
+      "false_actions_on_unknown": 14,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.25212898202867606,
+      "unknown_wilson_upper": 0.03237245700652167
+    },
+    {
+      "threshold": 0.78,
+      "accepted": 237,
+      "precision": 0.810126582278481,
+      "coverage": 0.42572062084257206,
+      "false_actions_on_unknown": 12,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.24460003926394724,
+      "unknown_wilson_upper": 0.028904464193648036
+    },
+    {
+      "threshold": 0.8,
+      "accepted": 226,
+      "precision": 0.8185840707964602,
+      "coverage": 0.41019955654101997,
+      "false_actions_on_unknown": 9,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2368453805402681,
+      "unknown_wilson_upper": 0.02358464520925542
+    },
+    {
+      "threshold": 0.82,
+      "accepted": 218,
+      "precision": 0.8211009174311926,
+      "coverage": 0.3968957871396896,
+      "false_actions_on_unknown": 8,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.23520069985616152,
+      "unknown_wilson_upper": 0.02177089031148411
+    },
+    {
+      "threshold": 0.84,
+      "accepted": 198,
+      "precision": 0.8383838383838383,
+      "coverage": 0.36807095343680707,
+      "false_actions_on_unknown": 7,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.21924585680228564,
+      "unknown_wilson_upper": 0.01993128065244995
+    },
+    {
+      "threshold": 0.86,
+      "accepted": 181,
+      "precision": 0.856353591160221,
+      "coverage": 0.3436807095343681,
+      "false_actions_on_unknown": 4,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.2021547962040534,
+      "unknown_wilson_upper": 0.014196910177007275
+    },
+    {
+      "threshold": 0.88,
+      "accepted": 146,
+      "precision": 0.8767123287671232,
+      "coverage": 0.2838137472283814,
+      "false_actions_on_unknown": 2,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.18646586469088147,
+      "unknown_wilson_upper": 0.010071227670738111
+    },
+    {
+      "threshold": 0.9,
+      "accepted": 95,
+      "precision": 0.9157894736842105,
+      "coverage": 0.19290465631929046,
+      "false_actions_on_unknown": 1,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.1574537909952457,
+      "unknown_wilson_upper": 0.007825065166803254
+    },
+    {
+      "threshold": 0.92,
+      "accepted": 32,
+      "precision": 0.90625,
+      "coverage": 0.06430155210643015,
+      "false_actions_on_unknown": 0,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.24218499335778834,
+      "unknown_wilson_upper": 0.005307238489746928
+    },
+    {
+      "threshold": 0.94,
+      "accepted": 4,
+      "precision": 0.75,
+      "coverage": 0.0066518847006651885,
+      "false_actions_on_unknown": 0,
+      "unknown_count": 720,
+      "error_wilson_upper": 0.6993639475573634,
+      "unknown_wilson_upper": 0.005307238489746928
+    },
+    {
+      "threshold": 0.96,
+      "accepted": 0,
+      "precision": null,
+      "coverage": 0.0,
+      "false_actions_on_unknown": 0,
+      "unknown_count": 720,
+      "error_wilson_upper": 1.0,
+      "unknown_wilson_upper": 0.005307238489746928
+    },
+    {
+      "threshold": 0.98,
+      "accepted": 0,
+      "precision": null,
+      "coverage": 0.0,
+      "false_actions_on_unknown": 0,
+      "unknown_count": 720,
+      "error_wilson_upper": 1.0,
+      "unknown_wilson_upper": 0.005307238489746928
+    }
+  ],
+  "raw": {
+    "count": 1171,
+    "accuracy": 0.8257899231426131,
+    "macro_f1": 0.7088308965059554,
+    "per_intent": {
+      "open_app": {
+        "precision": 0.7894736842105263,
+        "recall": 0.44776119402985076,
+        "f1": 0.5714285714285714,
+        "support": 67
+      },
+      "open_setting": {
+        "precision": 0.6923076923076923,
+        "recall": 0.47368421052631576,
+        "f1": 0.5625,
+        "support": 38
+      },
+      "open_launcher_settings": {
+        "precision": 0.8571428571428571,
+        "recall": 0.6666666666666666,
+        "f1": 0.75,
+        "support": 9
+      },
+      "call_contact": {
+        "precision": 0.8703703703703703,
+        "recall": 0.7121212121212122,
+        "f1": 0.7833333333333333,
+        "support": 66
+      },
+      "message_contact": {
+        "precision": 0.782608695652174,
+        "recall": 0.782608695652174,
+        "f1": 0.782608695652174,
+        "support": 69
+      },
+      "search_web": {
+        "precision": 0.7413793103448276,
+        "recall": 0.7678571428571429,
+        "f1": 0.7543859649122807,
+        "support": 56
+      },
+      "home": {
+        "precision": 0.9090909090909091,
+        "recall": 0.9090909090909091,
+        "f1": 0.9090909090909091,
+        "support": 11
+      },
+      "help": {
+        "precision": 1.0,
+        "recall": 0.4166666666666667,
+        "f1": 0.5882352941176471,
+        "support": 12
+      },
+      "take_selfie": {
+        "precision": 0.875,
+        "recall": 0.7,
+        "f1": 0.7777777777777778,
+        "support": 10
+      },
+      "take_photo": {
+        "precision": 0.8571428571428571,
+        "recall": 0.75,
+        "f1": 0.8,
+        "support": 8
+      },
+      "record_video": {
+        "precision": 0.8571428571428571,
+        "recall": 0.5454545454545454,
+        "f1": 0.6666666666666666,
+        "support": 11
+      },
+      "set_alarm": {
+        "precision": 0.6,
+        "recall": 0.7272727272727273,
+        "f1": 0.6575342465753424,
+        "support": 33
+      },
+      "set_timer": {
+        "precision": 0.7058823529411765,
+        "recall": 0.7741935483870968,
+        "f1": 0.7384615384615385,
+        "support": 31
+      },
+      "flashlight_on": {
+        "precision": 0.8333333333333334,
+        "recall": 0.5555555555555556,
+        "f1": 0.6666666666666666,
+        "support": 9
+      },
+      "flashlight_off": {
+        "precision": 0.9,
+        "recall": 0.75,
+        "f1": 0.8181818181818182,
+        "support": 12
+      },
+      "open_device_settings": {
+        "precision": 0.6666666666666666,
+        "recall": 0.2222222222222222,
+        "f1": 0.3333333333333333,
+        "support": 9
+      },
+      "unknown": {
+        "precision": 0.8515228426395939,
+        "recall": 0.9319444444444445,
+        "f1": 0.889920424403183,
+        "support": 720
+      }
+    },
+    "whole_command_exact_match": 0.7865072587532024,
+    "accepted_count": 383,
+    "accepted_command_precision": 0.6527415143603134,
+    "correct_supported_coverage": 0.5543237250554324,
+    "unknown_count": 720,
+    "false_action_proposal_count": 49,
+    "unknown_rejection": 0.9319444444444445,
+    "accepted_wrong_command_count": 133
+  }
+}

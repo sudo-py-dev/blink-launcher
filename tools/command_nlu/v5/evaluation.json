@@ -1,0 +1,1680 @@
+{
+  "test_rows": 1812,
+  "v4": {
+    "policy": {
+      "model": "command-v4.tflite",
+      "temperature": 1.2999999999999998,
+      "quality_threshold": 0.9,
+      "risk_limit": 0.5,
+      "support_min": 0.5,
+      "risk_veto": true,
+      "veto_risks": [
+        "negation",
+        "cancellation",
+        "multi_action"
+      ],
+      "parser_fallback": true
+    },
+    "beta": {
+      "count": 1812,
+      "accuracy": 0.6330022075055187,
+      "macro_f1": 0.4616109019152402,
+      "per_intent": {
+        "open_app": {
+          "precision": 0.7959183673469388,
+          "recall": 0.3023255813953488,
+          "f1": 0.43820224719101125,
+          "support": 129
+        },
+        "open_setting": {
+          "precision": 0.6,
+          "recall": 0.4090909090909091,
+          "f1": 0.4864864864864865,
+          "support": 66
+        },
+        "open_launcher_settings": {
+          "precision": 0.7272727272727273,
+          "recall": 0.34782608695652173,
+          "f1": 0.47058823529411764,
+          "support": 23
+        },
+        "call_contact": {
+          "precision": 0.6153846153846154,
+          "recall": 0.17518248175182483,
+          "f1": 0.2727272727272727,
+          "support": 137
+        },
+        "message_contact": {
+          "precision": 0.7450980392156863,
+          "recall": 0.4840764331210191,
+          "f1": 0.5868725868725869,
+          "support": 157
+        },
+        "search_web": {
+          "precision": 0.7,
+          "recall": 0.07526881720430108,
+          "f1": 0.13592233009708737,
+          "support": 93
+        },
+        "home": {
+          "precision": 0.9230769230769231,
+          "recall": 0.631578947368421,
+          "f1": 0.75,
+          "support": 19
+        },
+        "help": {
+          "precision": 1.0,
+          "recall": 0.1,
+          "f1": 0.18181818181818182,
+          "support": 20
+        },
+        "take_selfie": {
+          "precision": 0.7777777777777778,
+          "recall": 0.3684210526315789,
+          "f1": 0.5,
+          "support": 19
+        },
+        "take_photo": {
+          "precision": 0.75,
+          "recall": 0.2727272727272727,
+          "f1": 0.4,
+          "support": 22
+        },
+        "record_video": {
+          "precision": 1.0,
+          "recall": 0.42857142857142855,
+          "f1": 0.6,
+          "support": 21
+        },
+        "set_alarm": {
+          "precision": 0.8,
+          "recall": 0.7096774193548387,
+          "f1": 0.7521367521367521,
+          "support": 62
+        },
+        "set_timer": {
+          "precision": 0.8448275862068966,
+          "recall": 0.7313432835820896,
+          "f1": 0.784,
+          "support": 67
+        },
+        "flashlight_on": {
+          "precision": 0.8571428571428571,
+          "recall": 0.2608695652173913,
+          "f1": 0.4,
+          "support": 23
+        },
+        "flashlight_off": {
+          "precision": 0.8333333333333334,
+          "recall": 0.23809523809523808,
+          "f1": 0.37037037037037035,
+          "support": 21
+        },
+        "open_device_settings": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 22
+        },
+        "unknown": {
+          "precision": 0.5946724262059035,
+          "recall": 0.9066959385290889,
+          "f1": 0.7182608695652174,
+          "support": 911
+        }
+      },
+      "whole_command_exact_match": 0.5971302428256071,
+      "accepted_count": 423,
+      "accepted_command_precision": 0.6052009456264775,
+      "correct_supported_coverage": 0.28412874583795783,
+      "unknown_count": 911,
+      "false_action_proposal_count": 85,
+      "unknown_rejection": 0.9066959385290889,
+      "accepted_wrong_command_count": 167
+    },
+    "raw": {
+      "count": 1812,
+      "accuracy": 0.6843267108167771,
+      "macro_f1": 0.5950717078725195,
+      "per_intent": {
+        "open_app": {
+          "precision": 0.5763888888888888,
+          "recall": 0.6434108527131783,
+          "f1": 0.608058608058608,
+          "support": 129
+        },
+        "open_setting": {
+          "precision": 0.5268817204301075,
+          "recall": 0.7424242424242424,
+          "f1": 0.6163522012578616,
+          "support": 66
+        },
+        "open_launcher_settings": {
+          "precision": 0.5789473684210527,
+          "recall": 0.4782608695652174,
+          "f1": 0.5238095238095238,
+          "support": 23
+        },
+        "call_contact": {
+          "precision": 0.6219512195121951,
+          "recall": 0.3722627737226277,
+          "f1": 0.4657534246575342,
+          "support": 137
+        },
+        "message_contact": {
+          "precision": 0.6523809523809524,
+          "recall": 0.8726114649681529,
+          "f1": 0.7465940054495913,
+          "support": 157
+        },
+        "search_web": {
+          "precision": 0.7195121951219512,
+          "recall": 0.6344086021505376,
+          "f1": 0.6742857142857143,
+          "support": 93
+        },
+        "home": {
+          "precision": 0.8333333333333334,
+          "recall": 0.7894736842105263,
+          "f1": 0.8108108108108109,
+          "support": 19
+        },
+        "help": {
+          "precision": 1.0,
+          "recall": 0.35,
+          "f1": 0.5185185185185185,
+          "support": 20
+        },
+        "take_selfie": {
+          "precision": 0.6875,
+          "recall": 0.5789473684210527,
+          "f1": 0.6285714285714286,
+          "support": 19
+        },
+        "take_photo": {
+          "precision": 0.7,
+          "recall": 0.6363636363636364,
+          "f1": 0.6666666666666666,
+          "support": 22
+        },
+        "record_video": {
+          "precision": 0.5789473684210527,
+          "recall": 0.5238095238095238,
+          "f1": 0.55,
+          "support": 21
+        },
+        "set_alarm": {
+          "precision": 0.5252525252525253,
+          "recall": 0.8387096774193549,
+          "f1": 0.6459627329192547,
+          "support": 62
+        },
+        "set_timer": {
+          "precision": 0.6292134831460674,
+          "recall": 0.835820895522388,
+          "f1": 0.717948717948718,
+          "support": 67
+        },
+        "flashlight_on": {
+          "precision": 0.8333333333333334,
+          "recall": 0.43478260869565216,
+          "f1": 0.5714285714285714,
+          "support": 23
+        },
+        "flashlight_off": {
+          "precision": 0.65,
+          "recall": 0.6190476190476191,
+          "f1": 0.6341463414634146,
+          "support": 21
+        },
+        "open_device_settings": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 22
+        },
+        "unknown": {
+          "precision": 0.7494331065759637,
+          "recall": 0.725576289791438,
+          "f1": 0.7373117679866146,
+          "support": 911
+        }
+      },
+      "whole_command_exact_match": 0.5849889624724062,
+      "accepted_count": 930,
+      "accepted_command_precision": 0.4290322580645161,
+      "correct_supported_coverage": 0.4428412874583796,
+      "unknown_count": 911,
+      "false_action_proposal_count": 250,
+      "unknown_rejection": 0.725576289791438,
+      "accepted_wrong_command_count": 531
+    },
+    "by_language": {
+      "en": {
+        "count": 590,
+        "accuracy": 0.6152542372881356,
+        "macro_f1": 0.4117664756648984,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.75,
+            "recall": 0.06666666666666667,
+            "f1": 0.12244897959183673,
+            "support": 45
+          },
+          "open_setting": {
+            "precision": 0.6,
+            "recall": 0.3,
+            "f1": 0.4,
+            "support": 20
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.18181818181818182,
+            "support": 10
+          },
+          "call_contact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 48
+          },
+          "message_contact": {
+            "precision": 0.9705882352941176,
+            "recall": 0.6226415094339622,
+            "f1": 0.7586206896551724,
+            "support": 53
+          },
+          "search_web": {
+            "precision": 0.3333333333333333,
+            "recall": 0.03125,
+            "f1": 0.05714285714285714,
+            "support": 32
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 0.7142857142857143,
+            "f1": 0.8333333333333334,
+            "support": 7
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "take_selfie": {
+            "precision": 1.0,
+            "recall": 0.375,
+            "f1": 0.5454545454545454,
+            "support": 8
+          },
+          "take_photo": {
+            "precision": 0.75,
+            "recall": 0.3,
+            "f1": 0.42857142857142855,
+            "support": 10
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 0.4444444444444444,
+            "f1": 0.6153846153846154,
+            "support": 9
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 0.7407407407407407,
+            "f1": 0.851063829787234,
+            "support": 27
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 0.18181818181818182,
+            "f1": 0.3076923076923077,
+            "support": 11
+          },
+          "flashlight_off": {
+            "precision": 1.0,
+            "recall": 0.1111111111111111,
+            "f1": 0.2,
+            "support": 9
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          },
+          "unknown": {
+            "precision": 0.540084388185654,
+            "recall": 0.9884169884169884,
+            "f1": 0.6984993178717599,
+            "support": 259
+          }
+        },
+        "whole_command_exact_match": 0.5610169491525424,
+        "accepted_count": 116,
+        "accepted_command_precision": 0.646551724137931,
+        "correct_supported_coverage": 0.22658610271903323,
+        "unknown_count": 259,
+        "false_action_proposal_count": 3,
+        "unknown_rejection": 0.9884169884169884,
+        "accepted_wrong_command_count": 41
+      },
+      "fr": {
+        "count": 219,
+        "accuracy": 0.680365296803653,
+        "macro_f1": 0.4704220103508985,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.6923076923076923,
+            "recall": 0.8181818181818182,
+            "f1": 0.75,
+            "support": 11
+          },
+          "open_setting": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "support": 6
+          },
+          "open_launcher_settings": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 0.3076923076923077,
+            "recall": 0.2857142857142857,
+            "f1": 0.2962962962962963,
+            "support": 14
+          },
+          "message_contact": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "support": 18
+          },
+          "search_web": {
+            "precision": 1.0,
+            "recall": 0.09090909090909091,
+            "f1": 0.16666666666666666,
+            "support": 11
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 0.45454545454545453,
+            "recall": 1.0,
+            "f1": 0.625,
+            "support": 5
+          },
+          "set_timer": {
+            "precision": 0.4166666666666667,
+            "recall": 1.0,
+            "f1": 0.5882352941176471,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.7886178861788617,
+            "recall": 0.6928571428571428,
+            "f1": 0.7376425855513308,
+            "support": 140
+          }
+        },
+        "whole_command_exact_match": 0.6621004566210046,
+        "accepted_count": 96,
+        "accepted_command_precision": 0.5,
+        "correct_supported_coverage": 0.6075949367088608,
+        "unknown_count": 140,
+        "false_action_proposal_count": 43,
+        "unknown_rejection": 0.6928571428571428,
+        "accepted_wrong_command_count": 48
+      },
+      "he": {
+        "count": 586,
+        "accuracy": 0.5273037542662116,
+        "macro_f1": 0.40685905230465336,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.6875,
+            "recall": 0.22916666666666666,
+            "f1": 0.34375,
+            "support": 48
+          },
+          "open_setting": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 25
+          },
+          "open_launcher_settings": {
+            "precision": 0.7142857142857143,
+            "recall": 0.5,
+            "f1": 0.5882352941176471,
+            "support": 10
+          },
+          "call_contact": {
+            "precision": 0.5,
+            "recall": 0.09615384615384616,
+            "f1": 0.16129032258064516,
+            "support": 52
+          },
+          "message_contact": {
+            "precision": 0.6578947368421053,
+            "recall": 0.4807692307692308,
+            "f1": 0.5555555555555556,
+            "support": 52
+          },
+          "search_web": {
+            "precision": 0.8,
+            "recall": 0.12903225806451613,
+            "f1": 0.2222222222222222,
+            "support": 31
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 0.5555555555555556,
+            "f1": 0.7142857142857143,
+            "support": 9
+          },
+          "help": {
+            "precision": 1.0,
+            "recall": 0.2222222222222222,
+            "f1": 0.36363636363636365,
+            "support": 9
+          },
+          "take_selfie": {
+            "precision": 0.75,
+            "recall": 0.375,
+            "f1": 0.5,
+            "support": 8
+          },
+          "take_photo": {
+            "precision": 0.6666666666666666,
+            "recall": 0.2222222222222222,
+            "f1": 0.3333333333333333,
+            "support": 9
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 0.4444444444444444,
+            "f1": 0.6153846153846154,
+            "support": 9
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 0.21739130434782608,
+            "f1": 0.35714285714285715,
+            "support": 23
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 0.56,
+            "f1": 0.717948717948718,
+            "support": 25
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 0.2222222222222222,
+            "f1": 0.36363636363636365,
+            "support": 9
+          },
+          "flashlight_off": {
+            "precision": 0.75,
+            "recall": 0.3333333333333333,
+            "f1": 0.46153846153846156,
+            "support": 9
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          "unknown": {
+            "precision": 0.47608695652173916,
+            "recall": 0.8830645161290323,
+            "f1": 0.6186440677966102,
+            "support": 248
+          }
+        },
+        "whole_command_exact_match": 0.47952218430034127,
+        "accepted_count": 126,
+        "accepted_command_precision": 0.49206349206349204,
+        "correct_supported_coverage": 0.1834319526627219,
+        "unknown_count": 248,
+        "false_action_proposal_count": 29,
+        "unknown_rejection": 0.8830645161290323,
+        "accepted_wrong_command_count": 64
+      },
+      "ru": {
+        "count": 218,
+        "accuracy": 0.8119266055045872,
+        "macro_f1": 0.4460084334163207,
+        "per_intent": {
+          "open_app": {
+            "precision": 1.0,
+            "recall": 0.9230769230769231,
+            "f1": 0.96,
+            "support": 13
+          },
+          "open_setting": {
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "support": 8
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 1.0,
+            "recall": 0.5833333333333334,
+            "f1": 0.7368421052631579,
+            "support": 12
+          },
+          "message_contact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "search_web": {
+            "precision": 1.0,
+            "recall": 0.1,
+            "f1": 0.18181818181818182,
+            "support": 10
+          },
+          "home": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8888888888888888,
+            "support": 4
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.7796610169491526,
+            "recall": 0.9928057553956835,
+            "f1": 0.8734177215189873,
+            "support": 139
+          }
+        },
+        "whole_command_exact_match": 0.8119266055045872,
+        "accepted_count": 41,
+        "accepted_command_precision": 0.9512195121951219,
+        "correct_supported_coverage": 0.4936708860759494,
+        "unknown_count": 139,
+        "false_action_proposal_count": 1,
+        "unknown_rejection": 0.9928057553956835,
+        "accepted_wrong_command_count": 2
+      },
+      "zh": {
+        "count": 199,
+        "accuracy": 0.7487437185929648,
+        "macro_f1": 0.4834033613445379,
+        "per_intent": {
+          "open_app": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "support": 12
+          },
+          "open_setting": {
+            "precision": 0.7777777777777778,
+            "recall": 1.0,
+            "f1": 0.875,
+            "support": 7
+          },
+          "open_launcher_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 0.8888888888888888,
+            "recall": 0.7272727272727273,
+            "f1": 0.8,
+            "support": 11
+          },
+          "message_contact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 16
+          },
+          "search_web": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          },
+          "home": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 0.5555555555555556,
+            "recall": 1.0,
+            "f1": 0.7142857142857143,
+            "support": 5
+          },
+          "set_timer": {
+            "precision": 0.7142857142857143,
+            "recall": 1.0,
+            "f1": 0.8333333333333334,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.7483870967741936,
+            "recall": 0.928,
+            "f1": 0.8285714285714286,
+            "support": 125
+          }
+        },
+        "whole_command_exact_match": 0.7437185929648241,
+        "accepted_count": 44,
+        "accepted_command_precision": 0.7272727272727273,
+        "correct_supported_coverage": 0.43243243243243246,
+        "unknown_count": 125,
+        "false_action_proposal_count": 9,
+        "unknown_rejection": 0.928,
+        "accepted_wrong_command_count": 12
+      }
+    }
+  },
+  "v5": {
+    "policy": {
+      "model": "command-v5.tflite",
+      "temperature": 1.4,
+      "quality_threshold": 0.86,
+      "risk_limit": 0.5,
+      "support_min": 0.5,
+      "risk_veto": true,
+      "veto_risks": [
+        "negation",
+        "cancellation",
+        "multi_action"
+      ],
+      "parser_fallback": true
+    },
+    "beta": {
+      "count": 1812,
+      "accuracy": 0.6997792494481236,
+      "macro_f1": 0.5825734166944124,
+      "per_intent": {
+        "open_app": {
+          "precision": 0.9154929577464789,
+          "recall": 0.5038759689922481,
+          "f1": 0.65,
+          "support": 129
+        },
+        "open_setting": {
+          "precision": 0.7878787878787878,
+          "recall": 0.3939393939393939,
+          "f1": 0.5252525252525253,
+          "support": 66
+        },
+        "open_launcher_settings": {
+          "precision": 0.8666666666666667,
+          "recall": 0.5652173913043478,
+          "f1": 0.6842105263157895,
+          "support": 23
+        },
+        "call_contact": {
+          "precision": 0.8,
+          "recall": 0.26277372262773724,
+          "f1": 0.3956043956043956,
+          "support": 137
+        },
+        "message_contact": {
+          "precision": 0.8461538461538461,
+          "recall": 0.49044585987261147,
+          "f1": 0.6209677419354839,
+          "support": 157
+        },
+        "search_web": {
+          "precision": 0.9047619047619048,
+          "recall": 0.20430107526881722,
+          "f1": 0.3333333333333333,
+          "support": 93
+        },
+        "home": {
+          "precision": 0.9230769230769231,
+          "recall": 0.631578947368421,
+          "f1": 0.75,
+          "support": 19
+        },
+        "help": {
+          "precision": 1.0,
+          "recall": 0.1,
+          "f1": 0.18181818181818182,
+          "support": 20
+        },
+        "take_selfie": {
+          "precision": 1.0,
+          "recall": 0.42105263157894735,
+          "f1": 0.5925925925925926,
+          "support": 19
+        },
+        "take_photo": {
+          "precision": 0.9,
+          "recall": 0.4090909090909091,
+          "f1": 0.5625,
+          "support": 22
+        },
+        "record_video": {
+          "precision": 0.9090909090909091,
+          "recall": 0.47619047619047616,
+          "f1": 0.625,
+          "support": 21
+        },
+        "set_alarm": {
+          "precision": 0.92,
+          "recall": 0.7419354838709677,
+          "f1": 0.8214285714285714,
+          "support": 62
+        },
+        "set_timer": {
+          "precision": 0.9454545454545454,
+          "recall": 0.7761194029850746,
+          "f1": 0.8524590163934426,
+          "support": 67
+        },
+        "flashlight_on": {
+          "precision": 0.875,
+          "recall": 0.30434782608695654,
+          "f1": 0.45161290322580644,
+          "support": 23
+        },
+        "flashlight_off": {
+          "precision": 0.7777777777777778,
+          "recall": 0.3333333333333333,
+          "f1": 0.4666666666666667,
+          "support": 21
+        },
+        "open_device_settings": {
+          "precision": 1.0,
+          "recall": 0.45454545454545453,
+          "f1": 0.625,
+          "support": 22
+        },
+        "unknown": {
+          "precision": 0.6389705882352941,
+          "recall": 0.9538968166849616,
+          "f1": 0.7653016292382211,
+          "support": 911
+        }
+      },
+      "whole_command_exact_match": 0.6677704194260485,
+      "accepted_count": 452,
+      "accepted_command_precision": 0.754424778761062,
+      "correct_supported_coverage": 0.37846836847946724,
+      "unknown_count": 911,
+      "false_action_proposal_count": 42,
+      "unknown_rejection": 0.9538968166849616,
+      "accepted_wrong_command_count": 111
+    },
+    "raw": {
+      "count": 1812,
+      "accuracy": 0.8344370860927153,
+      "macro_f1": 0.7373992810862213,
+      "per_intent": {
+        "open_app": {
+          "precision": 0.7171052631578947,
+          "recall": 0.8449612403100775,
+          "f1": 0.7758007117437722,
+          "support": 129
+        },
+        "open_setting": {
+          "precision": 0.6935483870967742,
+          "recall": 0.6515151515151515,
+          "f1": 0.671875,
+          "support": 66
+        },
+        "open_launcher_settings": {
+          "precision": 0.8333333333333334,
+          "recall": 0.6521739130434783,
+          "f1": 0.7317073170731707,
+          "support": 23
+        },
+        "call_contact": {
+          "precision": 0.8804347826086957,
+          "recall": 0.5912408759124088,
+          "f1": 0.7074235807860262,
+          "support": 137
+        },
+        "message_contact": {
+          "precision": 0.8411764705882353,
+          "recall": 0.910828025477707,
+          "f1": 0.8746177370030581,
+          "support": 157
+        },
+        "search_web": {
+          "precision": 0.9090909090909091,
+          "recall": 0.8602150537634409,
+          "f1": 0.8839779005524862,
+          "support": 93
+        },
+        "home": {
+          "precision": 0.9333333333333333,
+          "recall": 0.7368421052631579,
+          "f1": 0.8235294117647058,
+          "support": 19
+        },
+        "help": {
+          "precision": 1.0,
+          "recall": 0.35,
+          "f1": 0.5185185185185185,
+          "support": 20
+        },
+        "take_selfie": {
+          "precision": 0.6666666666666666,
+          "recall": 0.631578947368421,
+          "f1": 0.6486486486486487,
+          "support": 19
+        },
+        "take_photo": {
+          "precision": 0.6666666666666666,
+          "recall": 0.5454545454545454,
+          "f1": 0.6,
+          "support": 22
+        },
+        "record_video": {
+          "precision": 0.9333333333333333,
+          "recall": 0.6666666666666666,
+          "f1": 0.7777777777777778,
+          "support": 21
+        },
+        "set_alarm": {
+          "precision": 0.759493670886076,
+          "recall": 0.967741935483871,
+          "f1": 0.851063829787234,
+          "support": 62
+        },
+        "set_timer": {
+          "precision": 0.8333333333333334,
+          "recall": 0.9701492537313433,
+          "f1": 0.896551724137931,
+          "support": 67
+        },
+        "flashlight_on": {
+          "precision": 0.7142857142857143,
+          "recall": 0.43478260869565216,
+          "f1": 0.5405405405405406,
+          "support": 23
+        },
+        "flashlight_off": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "support": 21
+        },
+        "open_device_settings": {
+          "precision": 0.9230769230769231,
+          "recall": 0.5454545454545454,
+          "f1": 0.6857142857142857,
+          "support": 22
+        },
+        "unknown": {
+          "precision": 0.8623949579831933,
+          "recall": 0.9012074643249177,
+          "f1": 0.8813741277509394,
+          "support": 911
+        }
+      },
+      "whole_command_exact_match": 0.7235099337748344,
+      "accepted_count": 860,
+      "accepted_command_precision": 0.5697674418604651,
+      "correct_supported_coverage": 0.5438401775804661,
+      "unknown_count": 911,
+      "false_action_proposal_count": 90,
+      "unknown_rejection": 0.9012074643249177,
+      "accepted_wrong_command_count": 370
+    },
+    "by_language": {
+      "en": {
+        "count": 590,
+        "accuracy": 0.6389830508474577,
+        "macro_f1": 0.49914414774775023,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.75,
+            "recall": 0.13333333333333333,
+            "f1": 0.22641509433962265,
+            "support": 45
+          },
+          "open_setting": {
+            "precision": 0.5,
+            "recall": 0.15,
+            "f1": 0.23076923076923078,
+            "support": 20
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714285714285714,
+            "support": 10
+          },
+          "call_contact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 48
+          },
+          "message_contact": {
+            "precision": 0.875,
+            "recall": 0.5283018867924528,
+            "f1": 0.6588235294117647,
+            "support": 53
+          },
+          "search_web": {
+            "precision": 1.0,
+            "recall": 0.28125,
+            "f1": 0.43902439024390244,
+            "support": 32
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 0.5714285714285714,
+            "f1": 0.7272727272727273,
+            "support": 7
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "take_selfie": {
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "support": 8
+          },
+          "take_photo": {
+            "precision": 1.0,
+            "recall": 0.3,
+            "f1": 0.46153846153846156,
+            "support": 10
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 0.4444444444444444,
+            "f1": 0.6153846153846154,
+            "support": 9
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 0.7037037037037037,
+            "f1": 0.8260869565217391,
+            "support": 27
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 0.36363636363636365,
+            "f1": 0.5333333333333333,
+            "support": 11
+          },
+          "flashlight_off": {
+            "precision": 1.0,
+            "recall": 0.2222222222222222,
+            "f1": 0.36363636363636365,
+            "support": 9
+          },
+          "open_device_settings": {
+            "precision": 1.0,
+            "recall": 0.5555555555555556,
+            "f1": 0.7142857142857143,
+            "support": 9
+          },
+          "unknown": {
+            "precision": 0.5593952483801296,
+            "recall": 1.0,
+            "f1": 0.7174515235457064,
+            "support": 259
+          }
+        },
+        "whole_command_exact_match": 0.611864406779661,
+        "accepted_count": 127,
+        "accepted_command_precision": 0.8031496062992126,
+        "correct_supported_coverage": 0.3081570996978852,
+        "unknown_count": 259,
+        "false_action_proposal_count": 0,
+        "unknown_rejection": 1.0,
+        "accepted_wrong_command_count": 25
+      },
+      "fr": {
+        "count": 219,
+        "accuracy": 0.7442922374429224,
+        "macro_f1": 0.6037133255671293,
+        "per_intent": {
+          "open_app": {
+            "precision": 0.7333333333333333,
+            "recall": 1.0,
+            "f1": 0.8461538461538461,
+            "support": 11
+          },
+          "open_setting": {
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8,
+            "support": 6
+          },
+          "open_launcher_settings": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 0.25,
+            "recall": 0.21428571428571427,
+            "f1": 0.23076923076923078,
+            "support": 14
+          },
+          "message_contact": {
+            "precision": 0.6923076923076923,
+            "recall": 1.0,
+            "f1": 0.8181818181818182,
+            "support": 18
+          },
+          "search_web": {
+            "precision": 0.75,
+            "recall": 0.5454545454545454,
+            "f1": 0.631578947368421,
+            "support": 11
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 0.5555555555555556,
+            "recall": 1.0,
+            "f1": 0.7142857142857143,
+            "support": 5
+          },
+          "set_timer": {
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.8442622950819673,
+            "recall": 0.7357142857142858,
+            "f1": 0.7862595419847328,
+            "support": 140
+          }
+        },
+        "whole_command_exact_match": 0.730593607305936,
+        "accepted_count": 97,
+        "accepted_command_precision": 0.5876288659793815,
+        "correct_supported_coverage": 0.7215189873417721,
+        "unknown_count": 140,
+        "false_action_proposal_count": 37,
+        "unknown_rejection": 0.7357142857142858,
+        "accepted_wrong_command_count": 40
+      },
+      "he": {
+        "count": 586,
+        "accuracy": 0.643344709897611,
+        "macro_f1": 0.5396661255461489,
+        "per_intent": {
+          "open_app": {
+            "precision": 1.0,
+            "recall": 0.6458333333333334,
+            "f1": 0.7848101265822784,
+            "support": 48
+          },
+          "open_setting": {
+            "precision": 0.6666666666666666,
+            "recall": 0.08,
+            "f1": 0.14285714285714285,
+            "support": 25
+          },
+          "open_launcher_settings": {
+            "precision": 0.875,
+            "recall": 0.7,
+            "f1": 0.7777777777777778,
+            "support": 10
+          },
+          "call_contact": {
+            "precision": 1.0,
+            "recall": 0.19230769230769232,
+            "f1": 0.3225806451612903,
+            "support": 52
+          },
+          "message_contact": {
+            "precision": 0.9333333333333333,
+            "recall": 0.5384615384615384,
+            "f1": 0.6829268292682927,
+            "support": 52
+          },
+          "search_web": {
+            "precision": 1.0,
+            "recall": 0.06451612903225806,
+            "f1": 0.12121212121212122,
+            "support": 31
+          },
+          "home": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "support": 9
+          },
+          "help": {
+            "precision": 1.0,
+            "recall": 0.2222222222222222,
+            "f1": 0.36363636363636365,
+            "support": 9
+          },
+          "take_selfie": {
+            "precision": 1.0,
+            "recall": 0.625,
+            "f1": 0.7692307692307693,
+            "support": 8
+          },
+          "take_photo": {
+            "precision": 0.8333333333333334,
+            "recall": 0.5555555555555556,
+            "f1": 0.6666666666666666,
+            "support": 9
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 0.4444444444444444,
+            "f1": 0.6153846153846154,
+            "support": 9
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 0.30434782608695654,
+            "f1": 0.4666666666666667,
+            "support": 23
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 0.72,
+            "f1": 0.8372093023255814,
+            "support": 25
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 0.1111111111111111,
+            "f1": 0.2,
+            "support": 9
+          },
+          "flashlight_off": {
+            "precision": 0.75,
+            "recall": 0.3333333333333333,
+            "f1": 0.46153846153846156,
+            "support": 9
+          },
+          "open_device_settings": {
+            "precision": 1.0,
+            "recall": 0.3,
+            "f1": 0.46153846153846156,
+            "support": 10
+          },
+          "unknown": {
+            "precision": 0.5448430493273543,
+            "recall": 0.9798387096774194,
+            "f1": 0.7002881844380403,
+            "support": 248
+          }
+        },
+        "whole_command_exact_match": 0.5784982935153583,
+        "accepted_count": 140,
+        "accepted_command_precision": 0.6857142857142857,
+        "correct_supported_coverage": 0.28402366863905326,
+        "unknown_count": 248,
+        "false_action_proposal_count": 5,
+        "unknown_rejection": 0.9798387096774194,
+        "accepted_wrong_command_count": 44
+      },
+      "ru": {
+        "count": 218,
+        "accuracy": 0.8302752293577982,
+        "macro_f1": 0.40250233426704013,
+        "per_intent": {
+          "open_app": {
+            "precision": 1.0,
+            "recall": 0.9230769230769231,
+            "f1": 0.96,
+            "support": 13
+          },
+          "open_setting": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 8
+          },
+          "open_launcher_settings": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "message_contact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "search_web": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10
+          },
+          "home": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.7897727272727273,
+            "recall": 1.0,
+            "f1": 0.8825396825396825,
+            "support": 139
+          }
+        },
+        "whole_command_exact_match": 0.8302752293577982,
+        "accepted_count": 42,
+        "accepted_command_precision": 1.0,
+        "correct_supported_coverage": 0.5316455696202531,
+        "unknown_count": 139,
+        "false_action_proposal_count": 0,
+        "unknown_rejection": 1.0,
+        "accepted_wrong_command_count": 0
+      },
+      "zh": {
+        "count": 199,
+        "accuracy": 0.8542713567839196,
+        "macro_f1": 0.7549181396261445,
+        "per_intent": {
+          "open_app": {
+            "precision": 1.0,
+            "recall": 0.4166666666666667,
+            "f1": 0.5882352941176471,
+            "support": 12
+          },
+          "open_setting": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 7
+          },
+          "open_launcher_settings": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "call_contact": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 11
+          },
+          "message_contact": {
+            "precision": 1.0,
+            "recall": 0.1875,
+            "f1": 0.3157894736842105,
+            "support": 16
+          },
+          "search_web": {
+            "precision": 1.0,
+            "recall": 0.2222222222222222,
+            "f1": 0.36363636363636365,
+            "support": 9
+          },
+          "home": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "support": 1
+          },
+          "help": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1
+          },
+          "take_selfie": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "take_photo": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "record_video": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "set_alarm": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "set_timer": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "flashlight_on": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "flashlight_off": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "open_device_settings": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1
+          },
+          "unknown": {
+            "precision": 0.8169934640522876,
+            "recall": 1.0,
+            "f1": 0.8992805755395683,
+            "support": 125
+          }
+        },
+        "whole_command_exact_match": 0.8492462311557789,
+        "accepted_count": 46,
+        "accepted_command_precision": 0.9565217391304348,
+        "correct_supported_coverage": 0.5945945945945946,
+        "unknown_count": 125,
+        "false_action_proposal_count": 0,
+        "unknown_rejection": 1.0,
+        "accepted_wrong_command_count": 2
+      }
+    }
+  },
+  "synthetic": true,
+  "human_reviewed": false,
+  "phone_verified": false
+}

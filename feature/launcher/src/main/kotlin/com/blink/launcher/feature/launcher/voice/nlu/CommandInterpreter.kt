@@ -73,6 +73,8 @@ class CommandInterpreter
                 analysis: ModelAnalysis?,
                 policy: CommandPolicy?,
             ): Interpretation {
+                // "אל תתקשר לאמא" / "don't call mom": never act, whatever the model says.
+                if (leadsWithNegation(text)) return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
                 if (analysis != null && analysis.accepted) {
                     toCommand(analysis, text)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
@@ -92,6 +94,19 @@ class CommandInterpreter
                     return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
                 }
                 return Interpretation(parsed, CommandSource.Parser, analysis)
+            }
+
+            private val negations =
+                listOf("אל", "לא", "אסור", "בשום אופן", "don't", "dont", "do not", "never", "не", "ne", "jamais", "surtout pas")
+                    .map(VoiceCommands::key)
+            private val chineseNegations = listOf("不要", "别", "请不要", "千万别", "不用")
+
+            /** The request starts by negating itself (after wake words and "please"). */
+            fun leadsWithNegation(text: String): Boolean {
+                val stripped = VoiceCommands.stripFillers(text).trim()
+                if (chineseNegations.any { stripped.startsWith(it) }) return true
+                val words = VoiceCommands.key(stripped)
+                return negations.any { words == it || words.startsWith("$it ") }
             }
 
             private val messengerJoiners = setOf("on", "via", "using", "in", "with", "דרך", "ב", "באמצעות")
