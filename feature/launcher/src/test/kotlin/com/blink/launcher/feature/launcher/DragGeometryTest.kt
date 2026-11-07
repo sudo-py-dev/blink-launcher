@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import com.blink.launcher.core.model.Cell
 import com.blink.launcher.feature.launcher.common.cellAt
 import com.blink.launcher.feature.launcher.common.insertionIndexAt
+import com.blink.launcher.feature.launcher.common.stickyCellAt
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -32,5 +33,19 @@ class DragGeometryTest {
         assertEquals(0, bounds.insertionIndexAt(Offset(600f, 0f), 4, true))
         assertEquals(0, bounds.insertionIndexAt(bounds.center, 0, false))
         assertEquals(0, Rect.Zero.insertionIndexAt(Offset.Zero, 4, false))
+    }
+
+    @Test fun stickyTargetResistsBoundaryJitterAndReleasesAfterDeliberateMovement() {
+        val previous = Cell(0, 0, 0)
+        assertEquals(previous, bounds.stickyCellAt(Offset(205f, 250f), 4, 6, 0, false, previous))
+        assertEquals(Cell(0, 1, 0), bounds.stickyCellAt(Offset(230f, 250f), 4, 6, 0, false, previous))
+        assertNull(bounds.stickyCellAt(Offset(99f, 250f), 4, 6, 0, false, previous))
+        assertEquals(Cell(1, 1, 0), bounds.stickyCellAt(Offset(205f, 250f), 4, 6, 1, false, previous))
+    }
+
+    @Test fun stickyTargetMirrorsInRtl() {
+        val previous = Cell(0, 0, 0)
+        assertEquals(previous, bounds.stickyCellAt(Offset(395f, 250f), 4, 6, 0, true, previous))
+        assertEquals(Cell(0, 1, 0), bounds.stickyCellAt(Offset(370f, 250f), 4, 6, 0, true, previous))
     }
 }

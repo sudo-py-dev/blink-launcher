@@ -304,4 +304,5 @@
         <item quantity="one">%d report</item>
         <item quantity="other">%d reports</item>
     </plurals>
+    <string name="drag_drop_here">Drop here</string>
 </resources>

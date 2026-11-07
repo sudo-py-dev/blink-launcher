@@ -308,4 +308,5 @@
         <item quantity="two">%d דוחות</item>
         <item quantity="other">%d דוחות</item>
     </plurals>
+    <string name="drag_drop_here">שחרור כאן</string>
 </resources>

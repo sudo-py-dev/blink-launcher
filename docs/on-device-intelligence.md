@@ -71,3 +71,65 @@ JVM tests cover future-record exclusion, stale-session transitions, invalid
 inputs, approximate vocabulary retrieval, exact-name precedence, transposition
 errors, alias deduplication and explicit messenger parsing. Contact routing still
 needs verification on devices with the corresponding apps and synced contacts.
+
+## Search intent and auto-open
+
+Search ranking and learned auto-open share `SearchLearning`. Manual selections for a query and its
+extensions share evidence when their common prefix has at least three characters. For example,
+selecting Camera once for `מצל` and once for `מצלמה` establishes the same preference for `מצלמ`.
+Two-letter stems remain separate, and synthetic prefix votes are never stored.
+
+Two consistent manual selections establish an app preference; competing visible results require
+a three-to-one evidence margin. Contact cards still need at least three selections and never make
+a call automatically. Published shortcut selections also train ranking, but shortcuts and settings
+are not executed automatically. A unique exact app name can open without training unless another
+visible result has the same full name. Exact app names continue to outrank learned prefixes.
+
+Automatic app launches are logged for usage prediction but do not add query-choice evidence, so the
+launcher cannot reinforce its own guesses. Successful manual app and shortcut launches train the
+search history. Existing saved choices remain usable without a database migration.
+
+Auto-open waits 450 ms after typing stops for queries of three or more characters, and 650 ms for
+shorter queries. Query changes, dragging, leaving the drawer, or leaving the foreground cancel the
+pending attempt. Contact lookup is skipped when contact search is disabled, and the query is checked
+again after contact lookup before any launch.
+
+## Bounded learning storage and daily maintenance
+
+`LearningLimits` bounds learning data separately from the user's home layout and settings:
+
+| Data | Age limit | Record limit |
+|---|---|---|
+| Launch history | 28 days | 6,000 newest launches |
+| Query-choice summaries | 60 days without selection | 512 most recently selected query/target pairs |
+
+Age and capacity limits both apply inside write transactions; whichever is reached first removes
+older data. Bulk imports keep the newest records regardless of input order. Reads are also capped,
+so a legacy database cannot load an unlimited history before its first cleanup. Usage-event import
+retains at most 12,000 raw resume events in memory before collapsing them into launch sessions.
+
+Stored app/shortcut keys are limited to 512 UTF-8 bytes, source names to 32 bytes, and queries to
+128 characters / 256 UTF-8 bytes. Oversized entries are skipped rather than truncating identities.
+Together with a 64-byte allowance per row for fixed fields, the record caps budget less than 4 MiB
+for logical learning payload. SQLite indexes, page overhead, and unrelated layout data are outside
+that payload budget; this is not a four-megabyte limit on the entire database file.
+
+Query summaries aggregate selections instead of storing one row per keystroke or repeated choice.
+Counts saturate at 16, lose half their effective weight every 14 days of inactivity, and expire at
+60 days. A new selection weakens competing targets for the same query. Aging is calculated on read,
+not by repeatedly rewriting every counter. A subsequent selection stores its aged count plus one,
+so old confidence does not suddenly return. Invalid and future-dated evidence cannot gain weight.
+
+The existing unique WorkManager job requests maintenance once a day while charging, idle, and not
+low on battery. Android can defer the job until those constraints are met; write-time limits still
+apply. Maintenance prunes before fitting, skips fitting when there are no launches newer than the
+last fit, and retains the existing held-out replay gate for replacement model weights.
+
+Deleted pages can be reused without rewriting the database. Physical compaction (`VACUUM`) is
+attempted only during the constrained daily job when at least 1 MiB and 25% of database pages are
+free. It runs outside the pruning transaction and yields to database contention. There is no new
+alarm, polling timer, or additional periodic job.
+
+`LearningLimitsTest`, `LearningRetentionTest`, and `SearchLearningTest` cover payload bounds,
+real Room/SQLite pruning, old oversized data, import ordering, counter saturation, confidence aging,
+Hebrew-prefix transfer, exact-name collisions, and conflicting choices.

@@ -302,11 +302,6 @@ class DrawerViewModel
     ) : ViewModel() {
         private val query = MutableStateFlow("")
 
-        /** Set while a system unlock prompt is up, so leaving for it does not close the drawer. */
-        private var keepOpenOnStop = false
-
-        fun consumeKeepOpen(): Boolean = keepOpenOnStop.also { keepOpenOnStop = false }
-
         private val index =
             combine(apps.apps, shortcuts.all) { appList, shortcutList ->
                 val labels = appList.associate { it.key to it.label }
@@ -572,8 +567,7 @@ class DrawerViewModel
                 }
 
                 is DrawerAction.SetPrivateLocked -> {
-                    // Unlocking shows the system's lock screen; come back to the open drawer, not home.
-                    if (!action.locked) keepOpenOnStop = true
+                    // The drawer is preserved across the system unlock screen.
                     uiState.value.privateSpace?.let { apps.setWorkPaused(it.serial, action.locked) }
                 }
 

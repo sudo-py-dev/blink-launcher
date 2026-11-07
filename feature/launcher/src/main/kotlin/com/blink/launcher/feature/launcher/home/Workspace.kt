@@ -86,10 +86,11 @@ import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppShortcutItems
 import com.blink.launcher.feature.launcher.common.BlinkMotion
 import com.blink.launcher.feature.launcher.common.DragPageNavigation
-import com.blink.launcher.feature.launcher.common.cellAt
+import com.blink.launcher.feature.launcher.common.DropTarget
 import com.blink.launcher.feature.launcher.common.insertionIndexAt
 import com.blink.launcher.feature.launcher.common.rememberBlinkHaptics
 import com.blink.launcher.feature.launcher.common.rememberLaunchOriginTracker
+import com.blink.launcher.feature.launcher.common.stickyCellAt
 import com.blink.launcher.feature.launcher.common.trackLaunchOrigin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -158,7 +159,15 @@ fun Workspace(
         val rows = preset.rows
         val local = pointer - m.origin
         val page = pager.currentPage
-        val cell = m.bounds(preset).cellAt(pointer, cols, rows, page, rtl) ?: return null
+        val cell =
+            m.bounds(preset).stickyCellAt(
+                pointer,
+                cols,
+                rows,
+                page,
+                rtl,
+                drag.plan?.takeIf { it.folderTarget == null }?.cell,
+            ) ?: return null
         val cx = cell.x
         val col = if (rtl) cols - 1 - cx else cx
         val row = cell.y
@@ -168,7 +177,7 @@ fun Workspace(
         if (item is HomeItem.AppItem && item.id >= 0 && (under is HomeItem.AppItem || under is HomeItem.Folder)) {
             val dx = abs(local.x - (col + 0.5f) * m.cellWidth) / m.cellWidth
             val dy = abs(local.y - (row + 0.5f) * m.cellHeight) / m.cellHeight
-            if (dx < FOLDER_ZONE && dy < FOLDER_ZONE) return DropPlan(item.id, item.cell, folderTarget = under.id)
+            if (dx < FOLDER_ZONE && dy < FOLDER_ZONE) return DropPlan(item.id, under.cell, folderTarget = under.id)
         }
         val span = item.cell
         val target =
@@ -270,9 +279,15 @@ fun Workspace(
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "edit-mode",
     )
+    val sourcePage =
+        drag.item
+            ?.takeIf { it.id >= 0 }
+            ?.cell
+            ?.page ?: pager.currentPage
+    val retainedPages = maxOf(1, abs(pager.currentPage - sourcePage)).coerceAtMost((pager.pageCount - 1).coerceAtLeast(0))
     HorizontalPager(
         state = pager,
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = retainedPages,
         modifier = modifier.onGloballyPositioned { pageBounds = it.boundsInRoot() },
         key = { it },
     ) { page ->
@@ -305,6 +320,14 @@ fun Workspace(
             val cellW = maxWidth / preset.columns
             val cellH = maxHeight / preset.rows
             val plan = drag.plan ?: drag.settling
+            val destination = if (drag.moved) planFor(drag.pointer)?.takeIf { it.cell.page == page } else null
+            destination?.let {
+                DropTarget(
+                    Modifier
+                        .offset { IntOffset((cellW * it.cell.x).roundToPx(), (cellH * it.cell.y).roundToPx()) }
+                        .size(cellW * it.cell.spanX, cellH * it.cell.spanY),
+                )
+            }
             state.items.filter { it.cell.page == page }.forEach { item ->
                 key(item.id) {
                     val dragging = drag.item?.id == item.id

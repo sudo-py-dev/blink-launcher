@@ -58,8 +58,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -131,6 +129,7 @@ fun LauncherRoute(
     var heightPx by remember { mutableFloatStateOf(1f) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var query by rememberSaveable { mutableStateOf("") }
+    var autoOpenArmed by remember { mutableStateOf(false) }
     var editMode by rememberSaveable { mutableStateOf(false) }
     val voiceMic = rememberVoiceMic(onOpenSettings)
     var widgetPickerOpen by remember { mutableStateOf(false) }
@@ -200,6 +199,7 @@ fun LauncherRoute(
         initialVelocity: Float = 0f,
     ) {
         keyboardRequested = false
+        autoOpenArmed = false
         focusManager.clearFocus()
         keyboard?.hide()
         query = ""
@@ -311,14 +311,17 @@ fun LauncherRoute(
     LifecycleResumeEffect(homeViewModel) {
         resumed = true
         homeViewModel.onAction(HomeAction.Resumed)
-        onPauseOrDispose { resumed = false }
+        onPauseOrDispose {
+            resumed = false
+            autoOpenArmed = false
+        }
     }
     LifecycleStartEffect(homeViewModel) {
         homeViewModel.startWidgetHost()
         onStopOrDispose { homeViewModel.stopWidgetHost() }
     }
-    // Back from a launched app always lands on a calm home.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (!drawerViewModel.consumeKeepOpen()) close(animate = false) }
+    // Recents, lock screens and interruptions preserve the current surface and query.
+    // Only explicit navigation closes the drawer; resuming cannot replay an old auto-open.
     // A launcher never finishes on Back; Back only closes the sheet.
     BackHandler(enabled = true) { if (isOpen) close() }
 
@@ -330,8 +333,8 @@ fun LauncherRoute(
     }
 
     val drawerFullyOpen = progress.value >= 0.999f
-    LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen, drag.item) {
-        if (drawerFullyOpen && resumed && drag.item == null && query.trim().length >= 2) {
+    LaunchedEffect(query, drawerFullyOpen, resumed, homeState.settings.autoOpen, drag.item, autoOpenArmed) {
+        if (drawerFullyOpen && resumed && autoOpenArmed && drag.item == null && query.trim().length >= 2) {
             delay(if (query.trim().length >= 3) AUTO_OPEN_DELAY_MS else SHORT_QUERY_DELAY_MS)
             if (drawerViewModel.tryAutoOpen(query)) close(animate = false)
         }
@@ -499,6 +502,7 @@ fun LauncherRoute(
                 transparent = homeState.settings.drawerTransparent,
                 query = query,
                 onQueryChange = {
+                    autoOpenArmed = true
                     query = it
                     drawerViewModel.onAction(DrawerAction.QueryChanged(it))
                 },

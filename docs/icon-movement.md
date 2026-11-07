@@ -1,7 +1,9 @@
 # Organizing apps and actions
 
 Long-press an icon, keep holding, and move your finger to pick it up. Release to place it.
-A stationary long-press opens the app menu instead.
+A stationary long-press opens the app menu instead. An outlined slot shows the current drop target;
+icons make room while you hover. Small finger movements near a cell boundary keep the target steady.
+Holding at an edge changes pages, with a short cooldown before the next page switch.
 
 ## Home and the bottom dock
 
@@ -40,3 +42,9 @@ search. Tap the home button beside a published action to pin it to home, where i
 other home shortcuts. Availability depends on the app and Android's shortcut-host permission;
 Blink must be the default launcher. This lists published shortcuts, not every internal activity
 inside an app. The dock accepts apps, not widgets or action shortcuts.
+
+## Returning from Recents
+
+Opening and dismissing Android's Recents view preserves Blink's drawer, query, and current page.
+Returning does not re-run auto-open for old search text; editing the query arms auto-open again.
+Back and explicit Home navigation still control the drawer normally.
