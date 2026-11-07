@@ -80,3 +80,6 @@ checkpoint.index
 /tools/command_nlu/v9/student-*/
 /tools/command_nlu/v9/bundle/
 /tools/command_nlu/v9/vocabulary.json
+/tools/command_nlu/v10/student-*/
+/tools/command_nlu/v10/bundle/
+/tools/command_nlu/v10/vocabulary.json

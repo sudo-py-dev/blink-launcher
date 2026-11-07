@@ -57,6 +57,7 @@ class CommandInterpreterTest {
             decide("play_media", ModelSpan("query", 5, 10, "Queen"), ModelSpan("app", 14, 21, "Spotify")),
         )
         assertEquals(VoiceCommand.Play(null, null), decide("play_media"))
+        assertEquals(VoiceCommand.Play(null, null), decide("play_media", ModelSpan("query", 10, 16, "מוזיקה")))
         // An app span that is the song itself is ignored; one glued into the query is split off.
         assertEquals(
             VoiceCommand.Play("Queen", null),

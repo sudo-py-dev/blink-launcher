@@ -133,6 +133,11 @@ class CommandInterpreter
                 return VoiceCommand.Message(name)
             }
 
+            private val anyMusic =
+                listOf("music", "some music", "songs", "a song", "something", "מוזיקה", "שירים", "שיר", "משהו", "קצת מוזיקה")
+                    .map(VoiceCommands::key)
+                    .toSet()
+
             /** A setting span that only names the phone ("phone settings") is the settings home screen. */
             private val genericSettingNames =
                 setOf("settings", "setting", "phone", "device", "system", "הגדרות", "טלפון", "הטלפון", "מכשיר", "המכשיר", "מערכת")
@@ -230,7 +235,9 @@ class CommandInterpreter
                         val query = name("query")
                         val app = name("app")?.takeIf { it != query }?.let(VoiceMediaCommands::mediaApp)
                         val (song, named) = query?.let(VoiceMediaCommands::splitMediaApp) ?: (null to null)
-                        VoiceCommand.Play(song?.takeIf(String::isNotEmpty), app ?: named)
+                        // "תשמיע לי מוזיקה" asks for anything, not a search for the word "music".
+                        val specific = song?.takeIf { it.isNotEmpty() && VoiceCommands.key(it) !in anyMusic }
+                        VoiceCommand.Play(specific, app ?: named)
                     }
 
                     "weather" -> {

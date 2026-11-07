@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 10,
   "max_length": 64,
   "max_input_utf16": 4096,
   "intents": [
@@ -58,13 +58,13 @@
   "pad_id": 0,
   "unknown_id": 1,
   "cls_id": 2,
-  "temperature": 1.4,
+  "temperature": 1.0999999999999999,
   "calibration_criteria_met": false,
   "deployment_approved": false,
   "beta_policy": {
-    "model": "command-v7.tflite",
-    "temperature": 1.4,
-    "quality_threshold": 0.84,
+    "model": "command-v10.tflite",
+    "temperature": 1.0999999999999999,
+    "quality_threshold": 0.94,
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,
