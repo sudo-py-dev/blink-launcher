@@ -269,8 +269,17 @@ class CommandModel(
                 "call_contact" to listOf("contact", "phone"),
                 "message_contact" to listOf("contact", "phone"),
                 "search_web" to listOf("query"),
+                "navigate" to listOf("query"),
+                "find_nearby" to listOf("query"),
             )
-        val OPTIONAL = mapOf("set_alarm" to listOf("time"), "set_timer" to listOf("duration"))
+        val OPTIONAL =
+            mapOf(
+                "set_alarm" to listOf("time"),
+                "set_timer" to listOf("duration"),
+                "play_media" to listOf("query", "app"),
+                "weather" to listOf("query"),
+                "navigate" to listOf("app"),
+            )
 
         fun sigmoid(value: Double) = 1 / (1 + exp(-value.coerceIn(-60.0, 60.0)))
 

@@ -38,6 +38,31 @@ sealed interface VoiceCommand {
         val question: VoiceQuestion,
     ) : VoiceCommand
 
+    /** A song, artist or video; [query] null plays anything ("play some music"). */
+    data class Play(
+        val query: String?,
+        val app: MediaApp? = null,
+    ) : VoiceCommand
+
+    /** The weather where the user is, or in [place]. */
+    data class Weather(
+        val place: String?,
+    ) : VoiceCommand
+
+    data class Navigate(
+        val destination: String,
+        val app: NavigationApp? = null,
+    ) : VoiceCommand
+
+    /** Places of a kind around the user ("pharmacy", "מסעדות"). */
+    data class Nearby(
+        val place: String,
+    ) : VoiceCommand
+
+    data class Volume(
+        val change: VolumeChange,
+    ) : VoiceCommand
+
     /** Something to do rather than open: a selfie, a timer, the flashlight. */
     data class Activity(
         val activity: VoiceActivity,
@@ -187,6 +212,7 @@ object VoiceCommands {
         if (text in listOf("home", "go home", "cancel", "בית", "מסך הבית", "בטל", "ביטול")) return VoiceCommand.Home
         if (text in listOf("help", "commands", "עזרה", "פקודות")) return VoiceCommand.Help
         VoiceQuestions.match(raw)?.let { return VoiceCommand.Question(it) }
+        VoiceMediaCommands.match(raw)?.let { return it }
         if (text in deviceSettingsPhrases) return VoiceCommand.DeviceSettings
         if (text in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
         val setting = { s: String -> VoiceCommand.Setting(s) }

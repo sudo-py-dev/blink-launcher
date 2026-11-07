@@ -1,9 +1,12 @@
 package com.blink.launcher.feature.launcher.voice.nlu
 
 import com.blink.launcher.core.model.Messenger
+import com.blink.launcher.core.prediction.voice.MediaApp
+import com.blink.launcher.core.prediction.voice.NavigationApp
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceQuestion
+import com.blink.launcher.core.prediction.voice.VolumeChange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,6 +34,30 @@ class CommandInterpreterTest {
         )
         val generic = analysis("open_setting", spans = arrayOf(ModelSpan("setting", 5, 10, "phone")))
         assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("open phone settings", generic, policy).command)
+    }
+
+    @Test fun mediaMapsAndVolumeIntents() {
+        fun decide(
+            intent: String,
+            vararg spans: ModelSpan,
+        ) = CommandInterpreter.decide("anything", analysis(intent, spans = spans), policy).command
+        assertEquals(
+            VoiceCommand.Play("Queen", MediaApp.Spotify),
+            decide("play_media", ModelSpan("query", 5, 10, "Queen"), ModelSpan("app", 14, 21, "Spotify")),
+        )
+        assertEquals(VoiceCommand.Play(null, null), decide("play_media"))
+        // An app span that is the song itself is ignored; one glued into the query is split off.
+        assertEquals(
+            VoiceCommand.Play("Queen", null),
+            decide("play_media", ModelSpan("query", 5, 10, "Queen"), ModelSpan("app", 5, 10, "Queen")),
+        )
+        assertEquals(
+            VoiceCommand.Navigate("עזריאלי", NavigationApp.Waze),
+            decide("navigate", ModelSpan("query", 5, 18, "עזריאלי בווייז")),
+        )
+        assertEquals(VoiceCommand.Weather(null), decide("weather"))
+        assertEquals(VoiceCommand.Nearby("pharmacy"), decide("find_nearby", ModelSpan("query", 5, 13, "pharmacy")))
+        assertEquals(VoiceCommand.Volume(VolumeChange.Mute), decide("volume_mute"))
     }
 
     @Test fun questionIntentsAreAnswered() {

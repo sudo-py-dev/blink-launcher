@@ -6,7 +6,9 @@ import com.blink.launcher.core.prediction.voice.VoiceActivities
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
+import com.blink.launcher.core.prediction.voice.VoiceMediaCommands
 import com.blink.launcher.core.prediction.voice.VoiceQuestion
+import com.blink.launcher.core.prediction.voice.VolumeChange
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -215,6 +217,42 @@ class CommandInterpreter
 
                     "help" -> {
                         VoiceCommand.Help
+                    }
+
+                    // The app span is kept only when it names a known app and is not the song/place itself.
+                    "play_media" -> {
+                        val query = name("query")
+                        val app = name("app")?.takeIf { it != query }?.let(VoiceMediaCommands::mediaApp)
+                        val (song, named) = query?.let(VoiceMediaCommands::splitMediaApp) ?: (null to null)
+                        VoiceCommand.Play(song?.takeIf(String::isNotEmpty), app ?: named)
+                    }
+
+                    "weather" -> {
+                        VoiceCommand.Weather(name("query"))
+                    }
+
+                    "navigate" -> {
+                        name("query")?.let { place ->
+                            val (destination, named) = VoiceMediaCommands.splitNavigationApp(place)
+                            val app = name("app")?.takeIf { it != place }?.let(VoiceMediaCommands::navigationApp) ?: named
+                            destination.takeIf(String::isNotEmpty)?.let { VoiceCommand.Navigate(it, app) }
+                        }
+                    }
+
+                    "find_nearby" -> {
+                        name("query")?.let(VoiceCommand::Nearby)
+                    }
+
+                    "volume_up" -> {
+                        VoiceCommand.Volume(VolumeChange.Up)
+                    }
+
+                    "volume_down" -> {
+                        VoiceCommand.Volume(VolumeChange.Down)
+                    }
+
+                    "volume_mute" -> {
+                        VoiceCommand.Volume(VolumeChange.Mute)
                     }
 
                     "ask_time" -> {
