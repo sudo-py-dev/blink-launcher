@@ -137,6 +137,7 @@ import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
+import com.blink.launcher.core.model.VoiceGender
 import com.blink.launcher.core.ui.BlinkTheme
 import com.blink.launcher.feature.launcher.R
 import com.blink.launcher.feature.launcher.common.AppIcon
@@ -592,6 +593,21 @@ internal fun SettingsContent(
                 R.string.voice_device_mode_hint,
                 settings.deviceSpeech,
             ) { on -> onUpdate { it.copy(deviceSpeech = on) } }
+            DropdownRow(
+                R.string.settings_answer_voice,
+                VoiceGender.entries,
+                settings.answerVoice,
+                label = {
+                    stringResource(
+                        when (it) {
+                            VoiceGender.Female -> R.string.voice_gender_female
+                            VoiceGender.Male -> R.string.voice_gender_male
+                        },
+                    )
+                },
+                icon = Icons.Rounded.RecordVoiceOver,
+                onSelect = { value -> onUpdate { it.copy(answerVoice = value) } },
+            )
             ClickRow(Icons.Rounded.SettingsVoice, R.string.voice_speech_settings, R.string.voice_speech_settings_hint) {
                 onEvent(SettingsEvent.OpenSpeechSettings)
             }

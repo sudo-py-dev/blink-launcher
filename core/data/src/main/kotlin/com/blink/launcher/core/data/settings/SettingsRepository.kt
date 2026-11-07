@@ -11,6 +11,7 @@ import com.blink.launcher.core.model.IconLook
 import com.blink.launcher.core.model.IconShape
 import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
+import com.blink.launcher.core.model.VoiceGender
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -49,6 +50,8 @@ data class BlinkSettings(
     /** The "Suggested" row of 5 apps at the top of the app drawer. */
     val drawerSuggestions: Boolean = true,
     val drawerTransparent: Boolean = true,
+    /** The voice that asks "Call Dana?" and says answers aloud. */
+    val answerVoice: VoiceGender = VoiceGender.Female,
 ) {
     /** The built-in style in effect, counting the old themed-icons switch. */
     val iconStyle: IconLook get() = if (iconLook == IconLook.Original && themedIcons) IconLook.Themed else iconLook

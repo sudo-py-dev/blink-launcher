@@ -3,6 +3,7 @@ package com.blink.launcher.feature.launcher.voice
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -65,6 +66,7 @@ import androidx.compose.ui.window.Popup
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blink.launcher.core.model.VoiceGender
 import com.blink.launcher.feature.launcher.R
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -101,6 +103,10 @@ class VoiceMicController internal constructor(
     private var answerStarted = false
     private var promptSequence = 0L
     private var utterance: String? = null
+    private var gender = VoiceGender.Female
+
+    /** Spoken softer than media volume, so a question at night doesn't startle. */
+    private val speakParams = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, SPOKEN_VOLUME) }
     private val voice: TextToSpeech =
         TextToSpeech(context) { status ->
             voiceReady = status == TextToSpeech.SUCCESS && setVoiceLanguage()
@@ -142,8 +148,38 @@ class VoiceMicController internal constructor(
         context.resources.configuration.locales[0]
             .language in listOf("he", "iw")
 
-    private fun setVoiceLanguage(): Boolean =
-        voice.setLanguage(Locale.forLanguageTag(if (hebrew()) "he-IL" else "en-US")) >= TextToSpeech.LANG_AVAILABLE
+    private fun setVoiceLanguage(): Boolean {
+        val ok = voice.setLanguage(Locale.forLanguageTag(if (hebrew()) "he-IL" else "en-US")) >= TextToSpeech.LANG_AVAILABLE
+        if (ok) applyGender()
+        return ok
+    }
+
+    internal fun setGender(value: VoiceGender) {
+        if (gender == value) return
+        gender = value
+        if (voiceReady) applyGender()
+    }
+
+    /**
+     * Engines don't tag voices with a gender, so pick by name (Google's voice codes, or "male" /
+     * "female" in the name). Without a matching voice, shift the pitch so the choice still shows.
+     */
+    private fun applyGender() {
+        val language = voice.voice?.locale?.language ?: return
+        val candidates =
+            runCatching { voice.voices }
+                .getOrNull()
+                .orEmpty()
+                .filter { it.locale.language == language && !it.isNetworkConnectionRequired }
+        val match = candidates.firstOrNull { voiceGender(it.name) == gender }
+        if (match != null) {
+            voice.voice = match
+            voice.setPitch(1f)
+        } else {
+            voice.defaultVoice?.takeIf { it.locale.language == language }?.let { voice.voice = it }
+            voice.setPitch(if (gender == VoiceGender.Male) MALE_PITCH else FEMALE_PITCH)
+        }
+    }
 
     /** Says [prompt] aloud, then listens for the answer; without a voice, listens at once. */
     internal fun ask(prompt: String) {
@@ -153,13 +189,13 @@ class VoiceMicController internal constructor(
         val id = (++promptSequence).toString()
         utterance = id
         heard = ""
-        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS) return
+        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, speakParams, id) == TextToSpeech.SUCCESS) return
         listenForAnswer()
     }
 
     /** Says an answer aloud; it is not a question, so no listening follows. */
     internal fun say(text: String) {
-        if (voiceReady) voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "answer-" + ++promptSequence)
+        if (voiceReady) voice.speak(text, TextToSpeech.QUEUE_FLUSH, speakParams, "answer-" + ++promptSequence)
     }
 
     private fun listenForAnswer() {
@@ -246,6 +282,26 @@ class VoiceMicController internal constructor(
     }
 }
 
+private const val SPOKEN_VOLUME = 0.55f
+private const val MALE_PITCH = 0.8f
+private const val FEMALE_PITCH = 1.1f
+
+/** Google TTS voice codes ("en-us-x-iom-local") by gender; others are matched by name. */
+private val MALE_CODES = setOf("iol", "iom", "tpd", "rjs")
+private val FEMALE_CODES = setOf("iob", "iog", "sfg", "tpc", "tpf", "fis")
+
+internal fun voiceGender(name: String): VoiceGender? {
+    val lower = name.lowercase(Locale.ROOT)
+    if ("female" in lower) return VoiceGender.Female
+    if ("male" in lower) return VoiceGender.Male
+    val code = lower.substringAfter("-x-", "").substringBefore("-")
+    return when (code) {
+        in MALE_CODES -> VoiceGender.Male
+        in FEMALE_CODES -> VoiceGender.Female
+        else -> null
+    }
+}
+
 @Composable
 fun rememberVoiceMic(
     onOpenSettings: () -> Unit,
@@ -256,6 +312,8 @@ fun rememberVoiceMic(
     val state by vm.state.collectAsStateWithLifecycle()
     // Collected so the speech-provider preference is loaded before the first tap.
     vm.deviceSpeech.collectAsStateWithLifecycle()
+    val answerVoice by vm.answerVoice.collectAsStateWithLifecycle()
+    LaunchedEffect(answerVoice) { controller.setGender(answerVoice) }
     val microphone =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) controller.listen() else controller.error = R.string.voice_mic_denied

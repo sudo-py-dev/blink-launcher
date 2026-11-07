@@ -232,6 +232,9 @@
     <string name="home_button_first_page">Go to first home page</string>
     <string name="home_button_notifications">Show notifications</string>
     <string name="home_button_nothing">Do nothing</string>
+    <string name="settings_answer_voice">Spoken voice</string>
+    <string name="voice_gender_female">Female</string>
+    <string name="voice_gender_male">Male</string>
     <string name="drawer_more">More options</string>
     <string name="drawer_suggested_toggle">Suggested apps</string>
     <string name="settings_drawer_suggestions">Suggested apps</string>
@@ -268,6 +271,11 @@
     <string name="voice_answer_alarm_today">Your next alarm is today at %1$s</string>
     <string name="voice_answer_alarm_tomorrow">Your next alarm is tomorrow at %1$s</string>
     <string name="voice_answer_alarm_on">Your next alarm is on %1$s at %2$s</string>
+    <string name="voice_confirm_navigate">Navigate to %1$s with %2$s?</string>
+    <string name="voice_confirm_navigate_plain">Navigate to %1$s?</string>
+    <string name="voice_weather_here">weather</string>
+    <string name="voice_weather_in">weather in %1$s</string>
+    <string name="voice_nearby_query">%1$s near me</string>
     <string name="voice_flash_unavailable">This phone has no flashlight.</string>
     <string name="bug_reports_title">Bug reports</string>
     <string name="bug_report_title">Bug report</string>

@@ -235,6 +235,9 @@
     <string name="home_button_first_page">מעבר לעמוד הבית הראשון</string>
     <string name="home_button_notifications">הצגת התראות</string>
     <string name="home_button_nothing">ללא פעולה</string>
+    <string name="settings_answer_voice">קול הדיבור</string>
+    <string name="voice_gender_female">נשי</string>
+    <string name="voice_gender_male">גברי</string>
     <string name="drawer_more">אפשרויות נוספות</string>
     <string name="drawer_suggested_toggle">אפליקציות מוצעות</string>
     <string name="settings_drawer_suggestions">אפליקציות מוצעות</string>
@@ -271,6 +274,11 @@
     <string name="voice_answer_alarm_today">השעון המעורר הבא היום ב־%1$s</string>
     <string name="voice_answer_alarm_tomorrow">השעון המעורר הבא מחר ב־%1$s</string>
     <string name="voice_answer_alarm_on">השעון המעורר הבא ב%1$s בשעה %2$s</string>
+    <string name="voice_confirm_navigate">לנווט ל%1$s ב%2$s?</string>
+    <string name="voice_confirm_navigate_plain">לנווט ל%1$s?</string>
+    <string name="voice_weather_here">מזג האוויר</string>
+    <string name="voice_weather_in">מזג האוויר ב%1$s</string>
+    <string name="voice_nearby_query">%1$s קרוב אליי</string>
     <string name="voice_flash_unavailable">אין פנס בטלפון הזה.</string>
     <string name="bug_reports_title">דוחות תקלות</string>
     <string name="bug_report_title">דוח תקלה</string>

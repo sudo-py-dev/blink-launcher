@@ -66,3 +66,9 @@ enum class HomeButtonAction {
     /** Do nothing. */
     Nothing,
 }
+
+/** Which voice speaks the voice command's questions and answers. */
+enum class VoiceGender {
+    Female,
+    Male,
+}
