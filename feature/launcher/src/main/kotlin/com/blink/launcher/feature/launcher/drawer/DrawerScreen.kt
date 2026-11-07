@@ -214,8 +214,8 @@ fun DrawerScreen(
         shape = RectangleShape,
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            // No grab handle: drag this bar (or the search bar) down to close, like Samsung's drawer.
-            DrawerTopBar(state, onAction, onOpenSettings, modifier = handleModifier)
+            // No top bar: the ⋮ menu lives in the search bar, so apps start right under the status bar.
+            Spacer(Modifier.height(BlinkTheme.tokens.spaceS).then(handleModifier).fillMaxWidth())
             Box(Modifier.weight(1f).then(bodyModifier)) {
                 if (query.isBlank()) {
                     Column(Modifier.fillMaxSize()) {
@@ -232,6 +232,7 @@ fun DrawerScreen(
                 focusRequester = focusRequester,
                 onSubmit = { onAction(DrawerAction.LaunchTopResult) },
                 onVoice = onVoice,
+                menu = { DrawerMenuButton(state, onAction, onOpenSettings) },
                 modifier = handleModifier.navigationBarsPadding().imePadding(),
             )
         }
@@ -249,19 +250,15 @@ internal class AppMenuHandler(
     val onRename: (App) -> Unit,
 )
 
-/** The drawer's top bar: just a ⋮ menu (settings, layout, suggestions, keyboard), as on One UI. [modifier] carries the drag handle. */
+/** The drawer's ⋮ menu (settings, layout, suggestions, keyboard), shown at the end of the search bar. */
 @Composable
-private fun DrawerTopBar(
+private fun DrawerMenuButton(
     state: DrawerUiState,
     onAction: (DrawerAction) -> Unit,
     onOpenSettings: (() -> Unit)?,
-    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(
-        modifier.fillMaxWidth().padding(horizontal = BlinkTheme.tokens.spaceXs),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
+    run {
         Box {
             IconButton(onClick = { open = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.drawer_more))
@@ -339,6 +336,7 @@ private fun SearchBar(
     onSubmit: () -> Unit,
     onVoice: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    menu: @Composable () -> Unit = {},
 ) {
     val tokens = BlinkTheme.tokens
     TextField(
@@ -363,9 +361,14 @@ private fun SearchBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
                 }
-            } else if (onVoice != null) {
-                IconButton(onClick = onVoice) {
-                    Icon(Icons.Rounded.Mic, contentDescription = stringResource(R.string.voice_title))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onVoice != null) {
+                        IconButton(onClick = onVoice) {
+                            Icon(Icons.Rounded.Mic, contentDescription = stringResource(R.string.voice_title))
+                        }
+                    }
+                    menu()
                 }
             }
         },
