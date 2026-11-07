@@ -16,6 +16,27 @@ class CommandInterpreterTest {
         vararg spans: ModelSpan,
     ) = ModelAnalysis(intent, accepted, if (accepted) .9 else .1, .9, .9, mapOf("negation" to risk), spans.toList())
 
+    @Test fun plainSettingsOpenThePhoneSettings() {
+        for (text in listOf("פתח הגדרות", "הגדרות הטלפון", "open settings", "היי בלינק תפתח הגדרות")) {
+            assertEquals(text, VoiceCommand.DeviceSettings, CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command)
+        }
+        assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("phone settings", analysis("open_device_settings"), policy).command)
+        val generic = analysis("open_setting", spans = arrayOf(ModelSpan("setting", 5, 10, "phone")))
+        assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("open phone settings", generic, policy).command)
+    }
+
+    @Test fun blinkSettingsNeedBlinkInTheWords() {
+        for (text in listOf("הגדרות בלינק", "Blink settings", "open launcher settings", "תפתח את ההגדרות של המשגר")) {
+            assertEquals(text, VoiceCommand.LauncherSettings, CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command)
+        }
+    }
+
+    @Test fun parserOpensPhoneSettingsWhenTheModelAbstains() {
+        for (text in listOf("הגדרות הטלפון", "תפתח את ההגדרות", "go to settings", "device settings")) {
+            assertEquals(text, VoiceCommand.DeviceSettings, CommandInterpreter.decide(text, analysis("unknown", accepted = false), policy).command)
+        }
+    }
+
     @Test fun acceptedModelDecides() {
         val text = "could I make a phone call to Tali Hillcrest"
         val result =

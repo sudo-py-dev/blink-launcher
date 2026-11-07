@@ -56,6 +56,46 @@ object VoiceCommands {
             "פתח הגדרות בלינק",
         ).map(::key)
 
+    /** The phone's own settings screen; "settings" alone never means Blink's settings. */
+    private val deviceSettingsPhrases =
+        listOf(
+            "settings",
+            "open settings",
+            "open the settings",
+            "go to settings",
+            "phone settings",
+            "open phone settings",
+            "open the phone settings",
+            "device settings",
+            "system settings",
+            "settings app",
+            "הגדרות",
+            "פתח הגדרות",
+            "תפתח הגדרות",
+            "תפתחי הגדרות",
+            "פתח את ההגדרות",
+            "תפתח את ההגדרות",
+            "פתיחת הגדרות",
+            "הגדרות הטלפון",
+            "הגדרות טלפון",
+            "הגדרות של הטלפון",
+            "הגדרות המכשיר",
+            "הגדרות מערכת",
+            "תכנס להגדרות",
+            "תעבור להגדרות",
+        ).map(::key)
+
+    /** Words that name Blink itself ("הגדרות בלינק", "launcher settings"); without one, settings are the phone's. */
+    private val launcherWords =
+        listOf("blink", "launcher", "בלינק", "משגר", "לאנצר", "מסך הבית", "home screen", "лаунчер", "lanceur", "启动器", "桌面")
+
+    /** A leading wake word ("היי בלינק, פתח הגדרות") does not count; "Blink settings" alone does. */
+    fun mentionsLauncher(text: String): Boolean {
+        if (key(text) in launcherSettingsPhrases) return true
+        val lower = stripFillers(text).lowercase()
+        return launcherWords.any { it in lower }
+    }
+
     /** Spoken padding around a command: "hey Blink, please open Maps now" → "open Maps". */
     private val leadingFillers =
         listOf(
@@ -141,7 +181,7 @@ object VoiceCommands {
         val text = key(raw)
         if (text in listOf("home", "go home", "cancel", "בית", "מסך הבית", "בטל", "ביטול")) return VoiceCommand.Home
         if (text in listOf("help", "commands", "עזרה", "פקודות")) return VoiceCommand.Help
-        if (text in listOf("settings", "open settings", "הגדרות", "פתח הגדרות", "פתיחת הגדרות")) return VoiceCommand.DeviceSettings
+        if (text in deviceSettingsPhrases) return VoiceCommand.DeviceSettings
         if (text in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
         val setting = { s: String -> VoiceCommand.Setting(s) }
         val call = { s: String -> VoiceCommand.Call(s) }

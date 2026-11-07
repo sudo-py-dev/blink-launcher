@@ -74,7 +74,7 @@ class CommandInterpreter
                 policy: CommandPolicy?,
             ): Interpretation {
                 if (analysis != null && analysis.accepted) {
-                    toCommand(analysis)?.let { return Interpretation(it, CommandSource.Model, analysis) }
+                    toCommand(analysis, text)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
                 // Not accepted by the model: fixed activity words ("סלפי", "טיימר 5 דקות"), then the grammar.
                 val parsed = VoiceActivities.match(text)?.let(VoiceCommand::Activity) ?: VoiceCommands.parse(text)
@@ -115,7 +115,14 @@ class CommandInterpreter
                 return VoiceCommand.Message(name)
             }
 
-            fun toCommand(analysis: ModelAnalysis): VoiceCommand? {
+            /** A setting span that only names the phone ("phone settings") is the settings home screen. */
+            private val genericSettingNames =
+                setOf("settings", "setting", "phone", "device", "system", "הגדרות", "טלפון", "הטלפון", "מכשיר", "המכשיר", "מערכת")
+
+            fun toCommand(
+                analysis: ModelAnalysis,
+                text: String,
+            ): VoiceCommand? {
                 fun name(vararg kinds: String) =
                     analysis
                         .span(*kinds)
@@ -128,11 +135,18 @@ class CommandInterpreter
                     }
 
                     "open_setting" -> {
-                        name("setting")?.let(VoiceCommand::Setting)
+                        name("setting")?.let {
+                            if (VoiceCommands.key(it) in genericSettingNames) VoiceCommand.DeviceSettings else VoiceCommand.Setting(it)
+                        }
                     }
 
+                    // Blink's own settings only when the words name Blink; "פתח הגדרות" is the phone's.
                     "open_launcher_settings" -> {
-                        VoiceCommand.LauncherSettings
+                        if (VoiceCommands.mentionsLauncher(text)) VoiceCommand.LauncherSettings else VoiceCommand.DeviceSettings
+                    }
+
+                    "open_device_settings" -> {
+                        VoiceCommand.DeviceSettings
                     }
 
                     "call_contact" -> {
