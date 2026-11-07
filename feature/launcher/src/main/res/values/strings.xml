@@ -4,7 +4,7 @@
     <string name="home_default_body">Blink can only open apps in one touch when it is your default home app.</string>
     <string name="home_default_action">Set as default</string>
 
-    <string name="drawer_search_hint">Search apps, people, settings</string>
+    <string name="drawer_search_hint">Search phone</string>
     <string name="drawer_search_web">Search the web for “%1$s”</string>
     <string name="drawer_search_play">Search Play Store for “%1$s”</string>
 

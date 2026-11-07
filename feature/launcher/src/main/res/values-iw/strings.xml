@@ -4,7 +4,7 @@
     <string name="home_default_body">‏Blink יכול לפתוח אפליקציות בנגיעה אחת רק כשהוא אפליקציית הבית שמוגדרת כברירת מחדל.</string>
     <string name="home_default_action">הגדרה כברירת מחדל</string>
 
-    <string name="drawer_search_hint">חיפוש אפליקציות, אנשים והגדרות</string>
+    <string name="drawer_search_hint">חיפוש בטלפון</string>
     <string name="drawer_search_web">חיפוש באינטרנט&#x200F;: ”%1$s“</string>
     <string name="drawer_search_play">חיפוש בחנות Play&#x200F;: ”%1$s“</string>
 
