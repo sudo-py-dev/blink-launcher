@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -14,6 +15,11 @@ import com.blink.launcher.feature.launcher.R
  * One utterance per tap. Device-provider speech is used only after an explicit opt-in.
  * Listening ends soon after the words stop: recognizers often wait seconds for "more", so a
  * short pause after the last partial result, or [MAX_LISTEN_MS], ends the utterance.
+ *
+ * Every `startListening` plays the recognizer's start sound, so a session is started once:
+ * repeated starts are ignored, the recognizer is reused rather than rebuilt, and a start right
+ * after the previous session waits [RESTART_GAP_MS] so a still-closing speech service does not
+ * answer "busy" (which would cost a retry and a second sound).
  */
 internal class SpeechInput(
     private val context: Context,
@@ -24,10 +30,16 @@ internal class SpeechInput(
     private val onLevel: (Float) -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
-    private val finishUtterance = Runnable { if (active) recognizer?.stopListening() }
+    private val finishUtterance = Runnable { stop() }
+    private var stopping = false
     private var active = false
     private var session = 0L
     private var recognizer: SpeechRecognizer? = null
+    private var recognizerDeviceSpeech = false
+
+    /** A start waiting for the gap after the previous session, or for a retry. */
+    private var pendingBegin: Runnable? = null
+    private var endedAt: Long? = null
 
     /** The latest words heard; used if the recognizer drops them when stopped early. */
     private var lastPartial = ""
@@ -59,7 +71,11 @@ internal class SpeechInput(
 
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
-            override fun onEndOfSpeech() = Unit
+            override fun onEndOfSpeech() {
+                if (!active || session != expectedSession) return
+                stopping = true
+                handler.removeCallbacks(finishUtterance)
+            }
 
             override fun onEvent(
                 eventType: Int,
@@ -78,11 +94,12 @@ internal class SpeechInput(
                         error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER
                 if (transient && !retried && lastPartial.isBlank()) {
                     retried = true
-                    recognizer?.destroy()
-                    recognizer = null
-                    handler.postDelayed({ if (session == expectedSession) begin(lastLanguage, lastDeviceSpeech) }, RETRY_MS)
+                    // A broken connection is rebuilt; the same instance would fail again.
+                    release()
+                    schedule(RETRY_MS) { if (session == expectedSession) begin(lastLanguage, lastDeviceSpeech) }
                     return
                 }
+                ended()
                 onListening(false)
                 val stoppedEarly =
                     error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
@@ -124,7 +141,7 @@ internal class SpeechInput(
                     onText(text, false)
                     // Words have arrived: a short pause after them ends the command.
                     handler.removeCallbacks(finishUtterance)
-                    handler.postDelayed(finishUtterance, PAUSE_AFTER_WORDS_MS)
+                    if (!stopping) handler.postDelayed(finishUtterance, PAUSE_AFTER_WORDS_MS)
                 }
             }
 
@@ -133,6 +150,7 @@ internal class SpeechInput(
                 active = false
                 handler.removeCallbacks(finishUtterance)
                 onLevel(0f)
+                ended()
                 onListening(false)
                 val text =
                     results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
@@ -145,9 +163,44 @@ internal class SpeechInput(
         language: String,
         deviceSpeech: Boolean = false,
     ) {
-        if (active) return
+        // Already listening, or about to: a second start would only play the sound again.
+        if (active || pendingBegin != null) return
         retried = false
-        begin(language, deviceSpeech)
+        val wait = endedAt?.let { RESTART_GAP_MS - (SystemClock.uptimeMillis() - it) } ?: 0L
+        if (wait <= 0L) {
+            begin(language, deviceSpeech)
+        } else {
+            val expected = session
+            onListening(true)
+            schedule(wait) { if (session == expected) begin(language, deviceSpeech) }
+        }
+    }
+
+    private fun schedule(
+        delayMs: Long,
+        block: () -> Unit,
+    ) {
+        val task =
+            Runnable {
+                pendingBegin = null
+                block()
+            }
+        pendingBegin = task
+        handler.postDelayed(task, delayMs)
+    }
+
+    private fun clearPending() {
+        pendingBegin?.let(handler::removeCallbacks)
+        pendingBegin = null
+    }
+
+    private fun ended() {
+        endedAt = SystemClock.uptimeMillis()
+    }
+
+    private fun release() {
+        recognizer?.destroy()
+        recognizer = null
     }
 
     private fun begin(
@@ -157,24 +210,29 @@ internal class SpeechInput(
         lastLanguage = language
         lastDeviceSpeech = deviceSpeech
         if (!available(deviceSpeech)) {
+            onListening(false)
             reportError(if (deviceSpeech) R.string.voice_device_unavailable else R.string.voice_unavailable)
             return
         }
-        recognizer?.destroy()
-        recognizer = null
+        // Reused between sessions: tearing it down and binding again right away is what makes
+        // the speech service report "busy".
+        if (recognizerDeviceSpeech != deviceSpeech) release()
         val engine =
-            runCatching {
+            recognizer ?: runCatching {
                 if (deviceSpeech) {
                     SpeechRecognizer.createSpeechRecognizer(context)
                 } else {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                 }
             }.getOrElse {
+                onListening(false)
                 reportError(R.string.voice_speech_failed)
                 return
             }
         recognizer = engine
+        recognizerDeviceSpeech = deviceSpeech
         active = true
+        stopping = false
         lastPartial = ""
         val currentSession = ++session
         onListening(true)
@@ -196,6 +254,8 @@ internal class SpeechInput(
             handler.postDelayed(finishUtterance, MAX_LISTEN_MS)
         }.onFailure {
             active = false
+            release()
+            ended()
             onListening(false)
             reportError(R.string.voice_speech_failed)
         }
@@ -204,29 +264,38 @@ internal class SpeechInput(
     /** Ends listening now and still delivers what was heard. */
     fun stop() {
         handler.removeCallbacks(finishUtterance)
-        if (active) recognizer?.stopListening()
+        if (active && !stopping) {
+            stopping = true
+            recognizer?.stopListening()
+        }
     }
 
     fun cancel() {
         handler.removeCallbacks(finishUtterance)
+        clearPending()
         onLevel(0f)
         session++
+        val wasActive = active
         active = false
-        recognizer?.cancel()
+        if (wasActive) {
+            recognizer?.cancel()
+            ended()
+        }
         onListening(false)
     }
 
     fun destroy() {
         handler.removeCallbacks(finishUtterance)
+        clearPending()
         session++
         active = false
-        recognizer?.destroy()
-        recognizer = null
+        release()
     }
 
     private companion object {
         const val PAUSE_AFTER_WORDS_MS = 800L
         const val MAX_LISTEN_MS = 8_000L
-        const val RETRY_MS = 300L
+        const val RETRY_MS = 600L
+        const val RESTART_GAP_MS = 400L
     }
 }

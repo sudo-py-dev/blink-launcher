@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher.voice
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Looper
@@ -15,7 +16,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowSpeechRecognizer
+import org.robolectric.shadows.ShadowSpeechRecognizerProxy
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
@@ -62,6 +68,112 @@ class SpeechInputTest {
         assertEquals("he-IL", request.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
         assertFalse(request.getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true))
         input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun confirmingAfterResultsDoesNotCancelTheCompletedRecognizer() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        engine.triggerOnResults(Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("yes")) })
+        input.cancel()
+        input.cancel()
+        assertEquals(0, engine.cancels)
+        input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun stopAndCancelAreSentOnlyOncePerActiveSession() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        input.stop()
+        input.stop()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9))
+        assertEquals(1, engine.stops)
+        input.cancel()
+        input.cancel()
+        assertEquals(1, engine.cancels)
+        input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun naturalEndOfSpeechDoesNotSendAnotherStopAfterLatePartialResults() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        engine.triggerOnEndOfSpeech()
+        engine.triggerOnPartialResults(Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("yes")) })
+        input.stop()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9))
+        assertEquals(0, engine.stops)
+        input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun repeatedStartsBeginListeningOnlyOnce() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        input.start("en-US")
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertEquals(1, engine.starts)
+        input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun restartRightAfterCancelReusesTheRecognizerAfterAShortGap() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val listening = mutableListOf<Boolean>()
+        val input = SpeechInput(context, listening::add, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val first = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        input.cancel()
+        input.start("en-US")
+        input.start("en-US")
+        val engine = Shadow.extract<CountingSpeechRecognizer>(first)
+        assertEquals(1, engine.starts)
+        assertEquals(true, listening.last())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        assertSame(first, ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertEquals(2, engine.starts)
+        input.destroy()
+    }
+
+    @Implements(className = "android.speech.SpeechRecognizerProxy", isInAndroidSdk = false)
+    class CountingSpeechRecognizer : ShadowSpeechRecognizerProxy() {
+        var stops = 0
+        var cancels = 0
+        var starts = 0
+
+        @Implementation
+        override fun startListening(intent: Intent) {
+            starts++
+        }
+
+        @Implementation
+        fun stopListening() {
+            stops++
+        }
+
+        @Implementation
+        fun cancel() {
+            cancels++
+        }
     }
 
     @Test fun canceledRecognitionCannotRunALateCommand() {

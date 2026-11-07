@@ -98,6 +98,9 @@ class VoiceMicController internal constructor(
     private val main = Handler(Looper.getMainLooper())
     private var voiceReady = false
     private var asked: String? = null
+    private var answerStarted = false
+    private var promptSequence = 0L
+    private var utterance: String? = null
     private val voice: TextToSpeech =
         TextToSpeech(context) { status ->
             voiceReady = status == TextToSpeech.SUCCESS && setVoiceLanguage()
@@ -107,12 +110,12 @@ class VoiceMicController internal constructor(
                     override fun onStart(utteranceId: String?) = Unit
 
                     override fun onDone(utteranceId: String?) {
-                        main.post { if (utteranceId == asked) listenForAnswer() }
+                        main.post { if (utteranceId != null && utteranceId == utterance) listenForAnswer() }
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        main.post { if (utteranceId == asked) listenForAnswer() }
+                        main.post { if (utteranceId != null && utteranceId == utterance) listenForAnswer() }
                     }
                 },
             )
@@ -146,13 +149,18 @@ class VoiceMicController internal constructor(
     internal fun ask(prompt: String) {
         if (asked == prompt) return
         asked = prompt
+        answerStarted = false
+        val id = (++promptSequence).toString()
+        utterance = id
         heard = ""
-        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, null, prompt) == TextToSpeech.SUCCESS) return
+        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS) return
         listenForAnswer()
     }
 
     private fun listenForAnswer() {
-        if (asked == null || vm.state.value.confirm == null) return
+        if (asked == null || answerStarted || vm.state.value.confirm == null) return
+        answerStarted = true
+        utterance = null
         answering = true
         heard = ""
         listen()
@@ -163,11 +171,26 @@ class VoiceMicController internal constructor(
         answering = false
         // A new question that follows (a correction, a chained command) is asked aloud again.
         asked = null
+        utterance = null
         heard = text
         vm.answer(text)
     }
 
+    /** A button answer must end the microphone before the action opens another app. */
+    fun confirm() {
+        if (vm.state.value.confirm == null || vm.state.value.busy) return
+        asked = null
+        utterance = null
+        answering = false
+        voice.stop()
+        speech.cancel()
+        vm.confirm()
+    }
+
     internal fun shutdown() {
+        asked = null
+        utterance = null
+        main.removeCallbacksAndMessages(null)
         speech.destroy()
         voice.shutdown()
     }
@@ -176,11 +199,18 @@ class VoiceMicController internal constructor(
     fun toggle() = if (listening) speech.stop() else start()
 
     fun start() {
+        // Already listening for a command: restarting would only replay the start sound.
+        if (listening && !answering) {
+            visible = true
+            return
+        }
         error = null
         heard = ""
         asked = null
+        utterance = null
         answering = false
         voice.stop()
+        speech.cancel()
         vm.reset()
         visible = true
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -201,6 +231,7 @@ class VoiceMicController internal constructor(
     fun dismiss() {
         voice.stop()
         asked = null
+        utterance = null
         answering = false
         speech.cancel()
         vm.reset()
@@ -364,7 +395,7 @@ private fun VoiceMicFeedback(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
                         TextButton(onClick = controller::dismiss, enabled = !state.busy) { Text(stringResource(R.string.voice_no)) }
-                        Button(onClick = { controller.vm.confirm() }, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
+                        Button(onClick = controller::confirm, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
                     }
                 }
                 if (state.choices.isNotEmpty()) {
