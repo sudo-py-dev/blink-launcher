@@ -5,5 +5,16 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/nlu_diagnostics_title" />
+        <activity
+            android:name=".voice.SpokenVoiceDebugActivity"
+            android:exported="true"
+            android:excludeFromRecents="true" />
+        <receiver
+            android:name=".voice.SpeakReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.blink.launcher.SPEAK" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

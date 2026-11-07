@@ -3,11 +3,8 @@ package com.blink.launcher.feature.launcher.voice
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -21,11 +18,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.model.VoiceGender
 import com.blink.launcher.feature.launcher.R
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 /**
  * One tap, one command: listen, then act. Apps, settings and searches run at once; activities,
@@ -98,34 +96,11 @@ class VoiceMicController internal constructor(
         private set
 
     private val main = Handler(Looper.getMainLooper())
-    private var voiceReady = false
     private var asked: String? = null
     private var answerStarted = false
     private var promptSequence = 0L
     private var utterance: String? = null
-    private var gender = VoiceGender.Female
-
-    /** Spoken softer than media volume, so a question at night doesn't startle. */
-    private val speakParams = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, SPOKEN_VOLUME) }
-    private val voice: TextToSpeech =
-        TextToSpeech(context) { status ->
-            voiceReady = status == TextToSpeech.SUCCESS && setVoiceLanguage()
-        }.apply {
-            setOnUtteranceProgressListener(
-                object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
-
-                    override fun onDone(utteranceId: String?) {
-                        main.post { if (utteranceId != null && utteranceId == utterance) listenForAnswer() }
-                    }
-
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        main.post { if (utteranceId != null && utteranceId == utterance) listenForAnswer() }
-                    }
-                },
-            )
-        }
+    private val voice = SpokenVoice(context) { id -> if (id == utterance) listenForAnswer() }
 
     internal val speech =
         SpeechInput(
@@ -144,42 +119,7 @@ class VoiceMicController internal constructor(
             onLevel = { level = it },
         )
 
-    private fun hebrew() =
-        context.resources.configuration.locales[0]
-            .language in listOf("he", "iw")
-
-    private fun setVoiceLanguage(): Boolean {
-        val ok = voice.setLanguage(Locale.forLanguageTag(if (hebrew()) "he-IL" else "en-US")) >= TextToSpeech.LANG_AVAILABLE
-        if (ok) applyGender()
-        return ok
-    }
-
-    internal fun setGender(value: VoiceGender) {
-        if (gender == value) return
-        gender = value
-        if (voiceReady) applyGender()
-    }
-
-    /**
-     * Engines don't tag voices with a gender, so pick by name (Google's voice codes, or "male" /
-     * "female" in the name). Without a matching voice, shift the pitch so the choice still shows.
-     */
-    private fun applyGender() {
-        val language = voice.voice?.locale?.language ?: return
-        val candidates =
-            runCatching { voice.voices }
-                .getOrNull()
-                .orEmpty()
-                .filter { it.locale.language == language && !it.isNetworkConnectionRequired }
-        val match = candidates.firstOrNull { voiceGender(it.name) == gender }
-        if (match != null) {
-            voice.voice = match
-            voice.setPitch(1f)
-        } else {
-            voice.defaultVoice?.takeIf { it.locale.language == language }?.let { voice.voice = it }
-            voice.setPitch(if (gender == VoiceGender.Male) MALE_PITCH else FEMALE_PITCH)
-        }
-    }
+    internal fun setGender(value: VoiceGender) = voice.setGender(value)
 
     /** Says [prompt] aloud, then listens for the answer; without a voice, listens at once. */
     internal fun ask(prompt: String) {
@@ -189,13 +129,13 @@ class VoiceMicController internal constructor(
         val id = (++promptSequence).toString()
         utterance = id
         heard = ""
-        if (voiceReady && voice.speak(prompt, TextToSpeech.QUEUE_FLUSH, speakParams, id) == TextToSpeech.SUCCESS) return
+        if (voice.speak(prompt, id)) return
         listenForAnswer()
     }
 
     /** Says an answer aloud; it is not a question, so no listening follows. */
     internal fun say(text: String) {
-        if (voiceReady) voice.speak(text, TextToSpeech.QUEUE_FLUSH, speakParams, "answer-" + ++promptSequence)
+        voice.speak(text, "answer-" + ++promptSequence)
     }
 
     private fun listenForAnswer() {
@@ -279,26 +219,6 @@ class VoiceMicController internal constructor(
         heard = ""
         error = null
         visible = false
-    }
-}
-
-private const val SPOKEN_VOLUME = 0.55f
-private const val MALE_PITCH = 0.8f
-private const val FEMALE_PITCH = 1.1f
-
-/** Google TTS voice codes ("en-us-x-iom-local") by gender; others are matched by name. */
-private val MALE_CODES = setOf("iol", "iom", "tpd", "rjs")
-private val FEMALE_CODES = setOf("iob", "iog", "sfg", "tpc", "tpf", "fis")
-
-internal fun voiceGender(name: String): VoiceGender? {
-    val lower = name.lowercase(Locale.ROOT)
-    if ("female" in lower) return VoiceGender.Female
-    if ("male" in lower) return VoiceGender.Male
-    val code = lower.substringAfter("-x-", "").substringBefore("-")
-    return when (code) {
-        in MALE_CODES -> VoiceGender.Male
-        in FEMALE_CODES -> VoiceGender.Female
-        else -> null
     }
 }
 
@@ -437,46 +357,71 @@ private fun VoiceMicFeedback(
                 ),
         modifier = modifier,
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
-            shadowElevation = 6.dp,
-            modifier = Modifier.widthIn(max = 360.dp).padding(bottom = 8.dp),
-        ) {
-            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text ?: stringResource(note ?: R.string.voice_choose),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp),
-                    )
-                    IconButton(onClick = controller::dismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.voice_close))
-                    }
+        VoiceCard(
+            text = text ?: stringResource(note ?: R.string.voice_choose),
+            confirm = confirm != null,
+            choices = state.choices,
+            busy = state.busy,
+            onClose = controller::dismiss,
+            onYes = controller::confirm,
+            onChoose = controller.vm::choose,
+        )
+    }
+}
+
+/** The card itself, stateless: a line of text with a close button, then yes/no or the choices. */
+@Composable
+internal fun VoiceCard(
+    text: String,
+    confirm: Boolean,
+    choices: List<VoiceChoice>,
+    busy: Boolean,
+    onClose: () -> Unit,
+    onYes: () -> Unit,
+    onChoose: (VoiceChoice) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        modifier = Modifier.widthIn(max = 360.dp).padding(bottom = 8.dp),
+    ) {
+        // As wide as its widest row (choices fill the card), so the X always sits in the corner.
+        val width = if (choices.isEmpty()) Modifier.width(IntrinsicSize.Max) else Modifier
+        Column(width.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    // The first line is centred on the X; longer text wraps below it.
+                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 8.dp),
+                )
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.voice_close))
                 }
-                if (confirm != null) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    ) {
-                        TextButton(onClick = controller::dismiss, enabled = !state.busy) { Text(stringResource(R.string.voice_no)) }
-                        Button(onClick = controller::confirm, enabled = !state.busy) { Text(stringResource(R.string.voice_yes)) }
-                    }
+            }
+            if (confirm) {
+                Row(
+                    Modifier.fillMaxWidth().padding(end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    TextButton(onClick = onClose, enabled = !busy) { Text(stringResource(R.string.voice_no)) }
+                    Button(onClick = onYes, enabled = !busy) { Text(stringResource(R.string.voice_yes)) }
                 }
-                if (state.choices.isNotEmpty()) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 280.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(end = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        state.choices.forEach { choice -> ChoiceRow(choice, enabled = !state.busy) { controller.vm.choose(choice) } }
-                    }
+            }
+            if (choices.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    choices.forEach { choice -> ChoiceRow(choice, enabled = !busy) { onChoose(choice) } }
                 }
             }
         }

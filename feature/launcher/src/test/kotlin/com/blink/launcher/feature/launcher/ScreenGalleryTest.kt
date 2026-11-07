@@ -8,10 +8,12 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.blink.launcher.core.data.settings.BlinkSettings
@@ -74,6 +77,7 @@ import com.blink.launcher.feature.launcher.settings.SettingsContent
 import com.blink.launcher.feature.launcher.settings.SettingsStatus
 import com.blink.launcher.feature.launcher.settings.StatsContent
 import com.blink.launcher.feature.launcher.settings.sampleReports
+import com.blink.launcher.feature.launcher.voice.VoiceCard
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.collections.immutable.persistentListOf
@@ -271,6 +275,17 @@ class ScreenGalleryTest {
         showPredictionRow = row,
         onUsageReask = {},
     )
+
+    @Test fun voiceCards() {
+        val card: @Composable (String, Boolean) -> Unit = { text, confirm ->
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+                VoiceCard(text, confirm, emptyList(), busy = false, onClose = {}, onYes = {}, onChoose = {})
+            }
+        }
+        shot("06_voice_confirm", wallpaper = true) { card("להתקשר לדנה?", true) }
+        shot("06_voice_confirm_long", wallpaper = true) { card("Open the Wi-Fi settings and turn on the hotspot for the car?", true) }
+        shot("06_voice_note", wallpaper = true) { card("Listening…", false) }
+    }
 
     @Test fun homeScreens() {
         shot("01_home", wallpaper = true) { Home(homeState()) }
