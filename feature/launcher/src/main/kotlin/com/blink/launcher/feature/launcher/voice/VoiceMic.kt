@@ -307,6 +307,35 @@ fun VoiceMicButton(
     }
 }
 
+/** The line the voice UI shows now: the question, what is heard, the answer or a note; null when there is none. */
+@Composable
+internal fun voiceFeedbackText(
+    controller: VoiceMicController,
+    state: VoiceUiState,
+): String? {
+    val note = controller.error ?: state.message
+    return when {
+        state.confirm != null -> state.confirm.prompt
+
+        state.choices.isNotEmpty() -> null
+
+        // While listening, show what is heard; an old note must not cover it.
+        controller.listening && controller.heard.isNotBlank() -> controller.heard
+
+        controller.listening -> stringResource(R.string.voice_listening)
+
+        state.answer != null -> state.answer
+
+        note != null -> stringResource(note)
+
+        controller.heard.isNotBlank() -> controller.heard
+
+        state.busy -> stringResource(R.string.voice_working)
+
+        else -> null
+    }
+}
+
 /** What was heard, a short note, or the matches to tap. Shown above the button only when needed. */
 @Composable
 private fun VoiceMicFeedback(
@@ -316,27 +345,7 @@ private fun VoiceMicFeedback(
     val state by controller.vm.state.collectAsStateWithLifecycle()
     val note = controller.error ?: state.message
     val confirm = state.confirm
-    val text =
-        when {
-            confirm != null -> confirm.prompt
-
-            state.choices.isNotEmpty() -> null
-
-            // While listening, show what is heard; an old note must not cover it.
-            controller.listening && controller.heard.isNotBlank() -> controller.heard
-
-            controller.listening -> stringResource(R.string.voice_listening)
-
-            state.answer != null -> state.answer
-
-            note != null -> stringResource(note)
-
-            controller.heard.isNotBlank() -> controller.heard
-
-            state.busy -> stringResource(R.string.voice_working)
-
-            else -> null
-        }
+    val text = voiceFeedbackText(controller, state)
     val show = controller.visible && (text != null || state.choices.isNotEmpty())
     AnimatedVisibility(
         visible = show,

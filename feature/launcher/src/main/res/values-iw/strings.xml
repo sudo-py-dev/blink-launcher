@@ -175,6 +175,8 @@
     <string name="voice_working">מחפש התאמות…</string>
     <string name="voice_stop">עצור</string>
     <string name="voice_close">סגור</string>
+    <string name="voice_speak_again">לדבר שוב</string>
+    <string name="voice_tap_to_speak">הקש על הנקודות כדי לדבר שוב</string>
     <string name="voice_unknown">לא זוהתה פקודה. נסו „פתח מצלמה” או „התקשר לאמא”.</string>
     <string name="voice_no_match">לא נמצא יישום, הגדרה או איש קשר תואם. נסה שם מלא יותר.</string>
     <string name="voice_choose">בחר התאמה</string>

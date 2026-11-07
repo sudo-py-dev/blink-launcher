@@ -173,6 +173,8 @@
     <string name="voice_working">Finding matches…</string>
     <string name="voice_stop">Stop</string>
     <string name="voice_close">Close</string>
+    <string name="voice_speak_again">Speak again</string>
+    <string name="voice_tap_to_speak">Tap the dots to speak again</string>
     <string name="voice_unknown">Didn’t catch a command. Try “Open Camera” or “Call Mom”.</string>
     <string name="voice_no_match">No matching app, setting, or contact was found. Try a fuller name.</string>
     <string name="voice_choose">Choose a match</string>
