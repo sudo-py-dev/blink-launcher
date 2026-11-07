@@ -36,6 +36,17 @@ class CommandInterpreterTest {
         assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("open phone settings", generic, policy).command)
     }
 
+    @Test fun alarmKeepsTheWordsAfterTheMarkedTime() {
+        val text = "תכוון שעון מעורר ל12 בלילה"
+        val start = text.indexOf("12")
+        val night = analysis("set_alarm", spans = arrayOf(ModelSpan("time", start, start + 2, "12")))
+        assertEquals(VoiceCommand.Activity(VoiceActivity.Alarm(0, 0)), CommandInterpreter.decide(text, night, policy).command)
+        val english = "set an alarm for 11 at night"
+        val at = english.indexOf("11")
+        val eleven = analysis("set_alarm", spans = arrayOf(ModelSpan("time", at, at + 2, "11")))
+        assertEquals(VoiceCommand.Activity(VoiceActivity.Alarm(23, 0)), CommandInterpreter.decide(english, eleven, policy).command)
+    }
+
     @Test fun mediaMapsAndVolumeIntents() {
         fun decide(
             intent: String,

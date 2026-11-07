@@ -242,6 +242,9 @@ object VoiceActivities {
     private val hourWords = setOf("noon", "midnight", "צהריים", "בצהריים", "חצות").map(::k).toSet()
     private val pmWords = listOf("pm", "p m", "בערב", "אחהצ", "אחר הצהריים", "evening", "afternoon", "tonight").map(::k)
     private val nightWords = listOf("בלילה", "at night").map(::k)
+
+    /** With 12 these mean midnight: "12 בלילה", "twelve at night", "12 am", "12 tonight". */
+    private val midnightTwelveWords = listOf("בלילה", "at night", "am", "a m", "tonight").map(::k)
     private val relativeWords = listOf("from now", "מעכשיו", "בעוד", "in").map(::k)
 
     /** An alarm from what was said, or from the time words the model found ("בחמש בבוקר"). */
@@ -289,6 +292,7 @@ object VoiceActivities {
 
                     else -> 0
                 }
+            if (hour == 12 && midnightTwelveWords.any { containsPhrase(text, it) }) return 0 to minute
             // "11 בלילה" is 23:00 but "2 בלילה" stays 2:00; "2 בצהריים" is 14:00.
             val pm =
                 (hasAny(text, pmWords) && hour in 1..11) || (hasAny(text, nightWords) && hour in 6..11) ||

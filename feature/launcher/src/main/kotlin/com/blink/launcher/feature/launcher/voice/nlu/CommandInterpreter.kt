@@ -195,8 +195,14 @@ class CommandInterpreter
                     }
 
                     // Time/duration spans are optional: "set an alarm" alone opens the clock's alarm screen.
+                    // From the time words to the end: "12 בלילה" or "7 pm" keep their qualifier when
+                    // the model marked only "12" or "7".
                     "set_alarm" -> {
-                        VoiceCommand.Activity(name("time")?.let(VoiceActivities::alarm) ?: VoiceActivity.Alarm())
+                        val time =
+                            analysis.span("time")?.let { span ->
+                                text.takeIf { span.start in 0..it.length }?.substring(span.start)?.trim() ?: span.text
+                            }
+                        VoiceCommand.Activity(time?.takeIf(String::isNotBlank)?.let(VoiceActivities::alarm) ?: VoiceActivity.Alarm())
                     }
 
                     "set_timer" -> {
