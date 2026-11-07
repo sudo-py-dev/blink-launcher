@@ -44,8 +44,8 @@ fun BlinkApp(
     // Settings opened from the drawer: going back reopens the drawer.
     var drawerOnReturn by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(homeEvents) {
-        homeEvents.collect {
-            surface = Surface.Home
+        homeEvents.collect { event ->
+            surface = if (event == HomeEvent.OpenSettings) Surface.Settings else Surface.Home
             drawerOnReturn = false
         }
     }

@@ -117,6 +117,28 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Blink as the digital assistant (Settings → Default apps → Digital assistant app): the
+            assist gesture or a headset voice button opens the voice card over the current app.
+        -->
+        <activity
+            android:name=".AssistActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.blink.launcher.assist"
+            android:theme="@style/Theme.Blink.Assist">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- WorkManager is initialised by BlinkApplication with the Hilt worker factory. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

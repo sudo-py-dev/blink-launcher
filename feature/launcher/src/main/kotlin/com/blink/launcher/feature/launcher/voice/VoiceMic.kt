@@ -88,7 +88,8 @@ class VoiceMicController internal constructor(
     internal var error by mutableStateOf<Int?>(null)
 
     /** False once the user closes the card or the command is done. */
-    internal var visible by mutableStateOf(false)
+    var visible by mutableStateOf(false)
+        internal set
     internal var askMicrophone: () -> Unit = {}
 
     /** Listening for "yes"/"no" to a question, not for a new command. */

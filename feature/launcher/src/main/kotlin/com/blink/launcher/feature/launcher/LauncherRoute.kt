@@ -104,6 +104,9 @@ import kotlin.math.abs
 enum class HomeEvent {
     /** Home pressed while Blink was already in front: toggles the drawer (or leaves edit mode). */
     HomePressedOnHome,
+
+    /** The assistant was asked for Blink's own settings. */
+    OpenSettings,
 }
 
 /**
@@ -286,7 +289,8 @@ fun LauncherRoute(
         }
     }
     LaunchedEffect(homeEvents) {
-        homeEvents.collect {
+        homeEvents.collect { event ->
+            if (event != HomeEvent.HomePressedOnHome) return@collect
             when {
                 editMode -> {
                     editMode = false
