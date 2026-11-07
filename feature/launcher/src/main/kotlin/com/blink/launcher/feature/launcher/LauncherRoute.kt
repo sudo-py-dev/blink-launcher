@@ -117,6 +117,9 @@ fun LauncherRoute(
     onOpenSettings: () -> Unit,
     openEditMode: Boolean = false,
     onEditModeOpened: () -> Unit = {},
+    onOpenSettingsFromDrawer: () -> Unit = onOpenSettings,
+    reopenDrawer: Boolean = false,
+    onDrawerReopened: () -> Unit = {},
     homeViewModel: HomeViewModel = hiltViewModel(),
     drawerViewModel: DrawerViewModel = hiltViewModel(),
 ) {
@@ -304,6 +307,13 @@ fun LauncherRoute(
                     }
                 }
             }
+        }
+    }
+    // Back from Settings opened in the drawer: the drawer is still there, without the keyboard.
+    LaunchedEffect(reopenDrawer) {
+        if (reopenDrawer) {
+            progress.snapTo(1f)
+            onDrawerReopened()
         }
     }
     LaunchedEffect(openEditMode) {
@@ -513,7 +523,7 @@ fun LauncherRoute(
                 shortcutsFor = drawerViewModel::shortcutsFor,
                 onOpenSettings = {
                     close(animate = false)
-                    onOpenSettings()
+                    onOpenSettingsFromDrawer()
                 },
                 onVoice = {
                     close(animate = false)
