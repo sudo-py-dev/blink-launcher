@@ -381,7 +381,9 @@ class VoiceViewModel
         /** Just a name, no verb: open it only when an app or setting has exactly that name. */
         private fun bareName(raw: String) {
             val name = VoiceCommands.stripFillers(raw)
-            val app = VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
+            val app =
+                VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
+                    ?: soundsLike(name, apps.apps.value).singleOrNull()
             when {
                 app != null -> finish(launcher.launch(app.key, LaunchSource.Voice))
                 settingMatches(name).size == 1 -> setting(name)
@@ -394,16 +396,23 @@ class VoiceViewModel
             val links = settingMatches(name)
             val list = apps.apps.value
             val matches = VoiceCommands.matches(name, list) { it.label }
-            if (matches.isEmpty() && links.isNotEmpty()) {
+            // Said in Hebrew ("נטפליקס") or by a known alias ("הודעות" is the SMS app): one such app
+            // opens at once, and an app wins over a settings page that shares the word.
+            val sure = matches.ifEmpty { soundsLike(name, list) }
+            if (sure.size == 1) {
+                finish(launcher.launch(sure.single().key, LaunchSource.Voice))
+                return
+            }
+            if (sure.isNotEmpty()) {
+                choices(sure.map(::appChoice))
+                return
+            }
+            if (links.isNotEmpty()) {
                 setting(name)
                 return
             }
             // No app by that name: maybe a shortcut ("open new chat in WhatsApp").
             if (matches.isEmpty() && shortcut(pending)) return
-            if (matches.size == 1) {
-                finish(launcher.launch(matches.single().key, LaunchSource.Voice))
-                return
-            }
             // Nothing by name: the search matcher's phonetic and typo tiers catch speech such as
             // "וואטסאפ" for WhatsApp. Fuzzy hits are only offered, never opened by themselves.
             val candidates =
@@ -412,6 +421,16 @@ class VoiceViewModel
                 }
             choices(candidates.map(::appChoice))
         }
+
+        /** Apps whose whole name or alias is what was said, in another script or spelling. */
+        private fun soundsLike(
+            name: String,
+            list: List<App>,
+        ): List<App> =
+            list.filter { app ->
+                VoiceCommands.soundsLike(name, app.label) ||
+                    VoiceCommands.exact(name, AppVocabulary.aliases(app.key.packageName)) { it }.isNotEmpty()
+            }
 
         private fun appChoice(app: App) =
             VoiceChoice(app.label, kind = VoiceChoiceKind.App, appKey = app.key) { launcher.launch(app.key, LaunchSource.Voice) }

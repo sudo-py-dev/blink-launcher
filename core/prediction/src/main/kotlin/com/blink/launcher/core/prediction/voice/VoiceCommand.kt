@@ -1,6 +1,7 @@
 package com.blink.launcher.core.prediction.voice
 
 import com.blink.launcher.core.model.Messenger
+import com.blink.launcher.core.prediction.search.Phonetic
 import com.blink.launcher.core.prediction.search.TextNormalizer
 
 sealed interface VoiceCommand {
@@ -327,6 +328,22 @@ object VoiceCommands {
         if (text.startsWith("$hebrewSettings ")) return VoiceCommand.Setting(text.removePrefix("$hebrewSettings "))
         return VoiceCommand.Unknown
     }
+
+    /**
+     * A Hebrew rendering of a whole Latin name: "נטפליקס" is Netflix, "ספוטיפיי" is Spotify. The
+     * full sound skeleton must match (not just a prefix, as in typed search), so it is safe to act on.
+     */
+    fun soundsLike(
+        spoken: String,
+        label: String,
+    ): Boolean {
+        val heard = TextNormalizer.normalize(spoken)
+        if (!Phonetic.hasHebrew(heard)) return false
+        val skeleton = Phonetic.hebrewSkeleton(heard)
+        return skeleton.length >= MIN_SOUND_SKELETON && skeleton == Phonetic.latinSkeleton(TextNormalizer.normalize(label))
+    }
+
+    private const val MIN_SOUND_SKELETON = 3
 
     /** Spaces ignored and Hebrew spelling variants folded ("אישתי" = "אשתי"). */
     fun spellingKey(text: String): String = TextNormalizer.spellingKey(text).replace(" ", "")

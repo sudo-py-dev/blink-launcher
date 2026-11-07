@@ -81,4 +81,22 @@ class VoiceCommandsTest {
         assertEquals(listOf("WhatsApp"), VoiceCommands.exact("whats app", apps) { it })
         assertTrue(VoiceCommands.exact("map", apps) { it }.isEmpty())
     }
+
+    @Test fun hebrewNamesSoundLikeTheWholeLatinLabel() {
+        assertTrue(VoiceCommands.soundsLike("נטפליקס", "Netflix"))
+        assertTrue(VoiceCommands.soundsLike("ספוטיפיי", "Spotify"))
+        assertTrue(VoiceCommands.soundsLike("טיק טוק", "TikTok"))
+        // A prefix is not enough to open an app by itself, and Latin speech uses the label.
+        assertTrue(!VoiceCommands.soundsLike("נטפ", "Netflix"))
+        assertTrue(!VoiceCommands.soundsLike("נטפליקס", "Netflix Kids"))
+        assertTrue(!VoiceCommands.soundsLike("netflix", "Netflix"))
+    }
+
+    @Test fun messagesIsTheSmsAppNotNotificationSettings() {
+        assertEquals(VoiceCommand.Open("הודעות"), VoiceCommands.parse("פתח הודעות"))
+        val aliases =
+            com.blink.launcher.core.prediction.search.AppVocabulary
+                .aliases("com.google.android.apps.messaging")
+        assertTrue(VoiceCommands.exact("הודעות", aliases) { it }.isNotEmpty())
+    }
 }
