@@ -259,6 +259,15 @@
     <string name="voice_ask_message">Send a message to %1$s?</string>
     <string name="voice_yes">Yes</string>
     <string name="voice_no">No</string>
+    <string name="voice_answer_time">It’s %1$s</string>
+    <string name="voice_answer_date">Today is %1$s</string>
+    <string name="voice_answer_battery">Battery is at %1$d%%</string>
+    <string name="voice_answer_battery_charging">Battery is at %1$d%% and charging</string>
+    <string name="voice_answer_battery_unknown">The battery level is not available.</string>
+    <string name="voice_answer_no_alarm">No alarm is set.</string>
+    <string name="voice_answer_alarm_today">Your next alarm is today at %1$s</string>
+    <string name="voice_answer_alarm_tomorrow">Your next alarm is tomorrow at %1$s</string>
+    <string name="voice_answer_alarm_on">Your next alarm is on %1$s at %2$s</string>
     <string name="voice_flash_unavailable">This phone has no flashlight.</string>
     <string name="bug_reports_title">Bug reports</string>
     <string name="bug_report_title">Bug report</string>

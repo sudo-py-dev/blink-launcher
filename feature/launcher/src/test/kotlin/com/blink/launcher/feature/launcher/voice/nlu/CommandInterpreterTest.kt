@@ -3,6 +3,7 @@ package com.blink.launcher.feature.launcher.voice.nlu
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
+import com.blink.launcher.core.prediction.voice.VoiceQuestion
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,27 +19,65 @@ class CommandInterpreterTest {
 
     @Test fun plainSettingsOpenThePhoneSettings() {
         for (text in listOf("פתח הגדרות", "הגדרות הטלפון", "open settings", "היי בלינק תפתח הגדרות")) {
-            assertEquals(text, VoiceCommand.DeviceSettings, CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command)
+            assertEquals(
+                text,
+                VoiceCommand.DeviceSettings,
+                CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command,
+            )
         }
-        assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("phone settings", analysis("open_device_settings"), policy).command)
+        assertEquals(
+            VoiceCommand.DeviceSettings,
+            CommandInterpreter.decide("phone settings", analysis("open_device_settings"), policy).command,
+        )
         val generic = analysis("open_setting", spans = arrayOf(ModelSpan("setting", 5, 10, "phone")))
         assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("open phone settings", generic, policy).command)
     }
 
+    @Test fun questionIntentsAreAnswered() {
+        mapOf(
+            "ask_time" to VoiceQuestion.Time,
+            "ask_date" to VoiceQuestion.Date,
+            "ask_battery" to VoiceQuestion.Battery,
+            "ask_alarm" to VoiceQuestion.Alarm,
+        ).forEach { (intent, question) ->
+            assertEquals(intent, VoiceCommand.Question(question), CommandInterpreter.decide("anything", analysis(intent), policy).command)
+        }
+        // The model abstains: the parser still answers a plain question.
+        assertEquals(
+            VoiceCommand.Question(VoiceQuestion.Time),
+            CommandInterpreter.decide("מה השעה", analysis("unknown", accepted = false), policy).command,
+        )
+    }
+
     @Test fun blinkSettingsNeedBlinkInTheWords() {
         for (text in listOf("הגדרות בלינק", "Blink settings", "open launcher settings", "תפתח את ההגדרות של המשגר")) {
-            assertEquals(text, VoiceCommand.LauncherSettings, CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command)
+            assertEquals(
+                text,
+                VoiceCommand.LauncherSettings,
+                CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command,
+            )
         }
     }
 
     @Test fun parserOpensPhoneSettingsWhenTheModelAbstains() {
         for (text in listOf("הגדרות הטלפון", "תפתח את ההגדרות", "go to settings", "device settings")) {
-            assertEquals(text, VoiceCommand.DeviceSettings, CommandInterpreter.decide(text, analysis("unknown", accepted = false), policy).command)
+            assertEquals(
+                text,
+                VoiceCommand.DeviceSettings,
+                CommandInterpreter.decide(text, analysis("unknown", accepted = false), policy).command,
+            )
         }
     }
 
     @Test fun leadingNegationNeverActs() {
-        for (text in listOf("אל תתקשר לאמא", "היי בלינק אל תדליק פנס", "don't call mom", "please never open Waze", "не звони маме", "不要打电话给妈妈")) {
+        for (text in listOf(
+            "אל תתקשר לאמא",
+            "היי בלינק אל תדליק פנס",
+            "don't call mom",
+            "please never open Waze",
+            "не звони маме",
+            "不要打电话给妈妈",
+        )) {
             val result = CommandInterpreter.decide(text, analysis("call_contact", spans = arrayOf(ModelSpan("contact", 0, 1, "x"))), policy)
             assertEquals(text, CommandSource.Rejected, result.source)
             assertEquals(text, VoiceCommand.Unknown, result.command)

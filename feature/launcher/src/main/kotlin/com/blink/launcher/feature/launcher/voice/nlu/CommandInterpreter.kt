@@ -6,6 +6,7 @@ import com.blink.launcher.core.prediction.voice.VoiceActivities
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceCommands
+import com.blink.launcher.core.prediction.voice.VoiceQuestion
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -214,6 +215,22 @@ class CommandInterpreter
 
                     "help" -> {
                         VoiceCommand.Help
+                    }
+
+                    "ask_time" -> {
+                        VoiceCommand.Question(VoiceQuestion.Time)
+                    }
+
+                    "ask_date" -> {
+                        VoiceCommand.Question(VoiceQuestion.Date)
+                    }
+
+                    "ask_battery" -> {
+                        VoiceCommand.Question(VoiceQuestion.Battery)
+                    }
+
+                    "ask_alarm" -> {
+                        VoiceCommand.Question(VoiceQuestion.Alarm)
                     }
 
                     else -> {

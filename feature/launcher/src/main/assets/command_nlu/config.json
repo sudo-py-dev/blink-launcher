@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "max_length": 64,
   "max_input_utf16": 4096,
   "intents": [
@@ -19,6 +19,10 @@
     "flashlight_on",
     "flashlight_off",
     "open_device_settings",
+    "ask_time",
+    "ask_date",
+    "ask_battery",
+    "ask_alarm",
     "unknown"
   ],
   "entity_kinds": [
@@ -51,9 +55,9 @@
   "calibration_criteria_met": false,
   "deployment_approved": false,
   "beta_policy": {
-    "model": "command-v5.tflite",
+    "model": "command-v6.tflite",
     "temperature": 1.4,
-    "quality_threshold": 0.86,
+    "quality_threshold": 0.88,
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,

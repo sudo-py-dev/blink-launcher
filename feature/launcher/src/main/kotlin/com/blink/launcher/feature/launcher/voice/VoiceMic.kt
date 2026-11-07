@@ -157,6 +157,11 @@ class VoiceMicController internal constructor(
         listenForAnswer()
     }
 
+    /** Says an answer aloud; it is not a question, so no listening follows. */
+    internal fun say(text: String) {
+        if (voiceReady) voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "answer-" + ++promptSequence)
+    }
+
     private fun listenForAnswer() {
         if (asked == null || answerStarted || vm.state.value.confirm == null) return
         answerStarted = true
@@ -276,11 +281,14 @@ fun rememberVoiceMic(
     }
     // Something found and waiting for a yes: ask aloud.
     LaunchedEffect(state.confirm) { state.confirm?.let { controller.ask(it.prompt) } }
+    // "What time is it": the answer is shown and said.
+    LaunchedEffect(state.answer) { state.answer?.let(controller::say) }
     // A note with nothing to choose fades by itself; choices and questions wait for an answer.
     val note = controller.error ?: state.message
-    LaunchedEffect(note, state.choices, state.confirm, controller.listening, state.busy) {
-        if (note != null && state.choices.isEmpty() && state.confirm == null && !controller.listening && !state.busy) {
-            delay(NOTE_MS)
+    LaunchedEffect(note, state.answer, state.choices, state.confirm, controller.listening, state.busy) {
+        val shown = note != null || state.answer != null
+        if (shown && state.choices.isEmpty() && state.confirm == null && !controller.listening && !state.busy) {
+            delay(if (state.answer != null) ANSWER_MS else NOTE_MS)
             controller.dismiss()
         }
     }
@@ -339,6 +347,8 @@ private fun VoiceMicFeedback(
             controller.listening && controller.heard.isNotBlank() -> controller.heard
 
             controller.listening -> stringResource(R.string.voice_listening)
+
+            state.answer != null -> state.answer
 
             note != null -> stringResource(note)
 
@@ -426,3 +436,6 @@ fun VoiceMicPopup(controller: VoiceMicController) {
 }
 
 private const val NOTE_MS = 3_500L
+
+/** Long enough to hear the answer out before the card closes. */
+private const val ANSWER_MS = 6_000L

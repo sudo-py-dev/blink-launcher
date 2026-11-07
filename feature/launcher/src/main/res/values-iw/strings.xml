@@ -262,6 +262,15 @@
     <string name="voice_ask_message">לשלוח הודעה ל%1$s?</string>
     <string name="voice_yes">כן</string>
     <string name="voice_no">לא</string>
+    <string name="voice_answer_time">השעה %1$s</string>
+    <string name="voice_answer_date">היום %1$s</string>
+    <string name="voice_answer_battery">הסוללה ב־%1$d%%</string>
+    <string name="voice_answer_battery_charging">הסוללה ב־%1$d%% ובטעינה</string>
+    <string name="voice_answer_battery_unknown">מצב הסוללה לא זמין.</string>
+    <string name="voice_answer_no_alarm">אין שעון מעורר מכוון.</string>
+    <string name="voice_answer_alarm_today">השעון המעורר הבא היום ב־%1$s</string>
+    <string name="voice_answer_alarm_tomorrow">השעון המעורר הבא מחר ב־%1$s</string>
+    <string name="voice_answer_alarm_on">השעון המעורר הבא ב%1$s בשעה %2$s</string>
     <string name="voice_flash_unavailable">אין פנס בטלפון הזה.</string>
     <string name="bug_reports_title">דוחות תקלות</string>
     <string name="bug_report_title">דוח תקלה</string>

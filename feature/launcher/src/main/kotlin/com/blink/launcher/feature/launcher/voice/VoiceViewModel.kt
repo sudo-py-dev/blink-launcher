@@ -71,6 +71,8 @@ data class VoiceUiState(
     val choices: List<VoiceChoice> = emptyList(),
     val confirm: VoiceConfirm? = null,
     val message: Int? = null,
+    /** A spoken answer to a question ("It's 8:15 PM"), shown and said aloud. */
+    val answer: String? = null,
     val busy: Boolean = false,
     val needsContacts: Boolean = false,
     val finished: Boolean = false,
@@ -89,6 +91,7 @@ class VoiceViewModel
         private val activities: VoiceActivityRunner,
         private val settings: SettingsRepository,
         private val interpreter: CommandInterpreter,
+        private val questions: VoiceQuestionAnswers,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val _state = MutableStateFlow(VoiceUiState())
@@ -201,6 +204,10 @@ class VoiceViewModel
 
                 VoiceCommand.Help -> {
                     _state.value = VoiceUiState()
+                }
+
+                is VoiceCommand.Question -> {
+                    _state.value = VoiceUiState(answer = questions.answer(command.question))
                 }
 
                 VoiceCommand.Unknown -> {

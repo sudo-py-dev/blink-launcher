@@ -33,6 +33,11 @@ sealed interface VoiceCommand {
 
     data object Help : VoiceCommand
 
+    /** A question the phone answers itself: the time, the date, the battery, the next alarm. */
+    data class Question(
+        val question: VoiceQuestion,
+    ) : VoiceCommand
+
     /** Something to do rather than open: a selfie, a timer, the flashlight. */
     data class Activity(
         val activity: VoiceActivity,
@@ -181,6 +186,7 @@ object VoiceCommands {
         val text = key(raw)
         if (text in listOf("home", "go home", "cancel", "בית", "מסך הבית", "בטל", "ביטול")) return VoiceCommand.Home
         if (text in listOf("help", "commands", "עזרה", "פקודות")) return VoiceCommand.Help
+        VoiceQuestions.match(raw)?.let { return VoiceCommand.Question(it) }
         if (text in deviceSettingsPhrases) return VoiceCommand.DeviceSettings
         if (text in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
         val setting = { s: String -> VoiceCommand.Setting(s) }
