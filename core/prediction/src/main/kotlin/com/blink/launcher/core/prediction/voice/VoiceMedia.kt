@@ -93,6 +93,18 @@ object VoiceMediaCommands {
 
     private val weatherHere =
         listOf(
+            "will it rain today",
+            "is it going to rain",
+            "is it going to rain today",
+            "what's the temperature outside",
+            "is it cold outside",
+            "יירד גשם היום",
+            "יהיה גשם היום",
+            "ירד גשם היום",
+            "כמה מעלות בחוץ",
+            "כמה מעלות",
+            "קר בחוץ",
+            "חם בחוץ",
             "weather",
             "what's the weather",
             "what is the weather",
@@ -135,6 +147,10 @@ object VoiceMediaCommands {
 
     private val navigatePrefixes =
         listOf(
+            "how do i get to",
+            "איך מגיעים ל",
+            "איך מגיעים אל",
+            "תעשה לי ניווט ל",
             "navigate to",
             "navigate me to",
             "directions to",
@@ -162,13 +178,45 @@ object VoiceMediaCommands {
         ).map(VoiceCommands::key).toSet()
 
     private val playPrefixes =
-        listOf("play", "put on", "תשמיע לי", "תנגן לי", "תנגן", "תנגני", "נגן", "תשמיע", "תשמיעי")
+        listOf(
+            "play",
+            "put on",
+            "i want to listen to",
+            "listen to",
+            "let me hear",
+            "תשמיע לי",
+            "תנגן לי",
+            "תנגן",
+            "תנגני",
+            "נגן",
+            "תשמיע",
+            "תשמיעי",
+            "אני רוצה לשמוע",
+            "בא לי לשמוע",
+        )
+
+    /** "Take me to Tel Aviv" opens an app called that; only with a maps app named is it a drive. */
+    private val navigateWithAppPrefixes = listOf("take me to", "קח אותי ל", "תיקח אותי ל", "תקח אותי ל", "תביא אותי ל")
 
     /** App names that start with "play": said alone they open the app, not a song. */
     private val playApps = listOf("play store", "play games", "play books", "play market", "play movies").map(VoiceCommands::key)
 
     private val nearbySuffixes =
-        listOf("near me", "nearby", "around here", "close by", "קרוב אליי", "קרוב אלי", "בסביבה", "באזור", "הכי קרוב")
+        listOf(
+            "near me",
+            "nearby",
+            "around here",
+            "close by",
+            "קרוב אליי",
+            "קרוב אלי",
+            "בסביבה",
+            "באזור",
+            "הכי קרובה",
+            "הכי קרובים",
+            "הכי קרובות",
+            "הכי קרוב",
+            "קרוב לכאן",
+        )
     private val nearbyLeads =
         listOf(
             "find me a",
@@ -248,7 +296,11 @@ object VoiceMediaCommands {
         return text.trim() to null
     }
 
-    fun splitMediaApp(text: String) = splitApp(text, mediaApps)
+    /** Also drops Hebrew's object marker: "את אייל גולן ביוטיוב" → ("אייל גולן", YouTube). */
+    fun splitMediaApp(text: String): Pair<String, MediaApp?> {
+        val (query, app) = splitApp(text, mediaApps)
+        return query.removePrefix("את ").trim() to app
+    }
 
     fun splitNavigationApp(text: String) = splitApp(text, navigationApps)
 
@@ -258,12 +310,12 @@ object VoiceMediaCommands {
         prefix: String,
     ): String? {
         val words = Regex("[\\p{L}\\p{N}\\p{M}'’״\"-]+").findAll(raw).map { it.value }.toList()
-        val keys = words.map(VoiceCommands::key)
         val parts = VoiceCommands.key(prefix).split(' ')
         val glue = parts.last().takeIf { it == "ל" || it == "ב" }
-        val whole = if (glue != null) parts.dropLast(1) else parts
-        if (keys.size < whole.size || keys.subList(0, whole.size) != whole) return null
-        var rest = words.drop(whole.size)
+        val whole = (if (glue != null) parts.dropLast(1) else parts).joinToString(" ")
+        // Compared as normalized text: one spoken word can normalize to two ("what's" → "what s").
+        val taken = (1..words.size).firstOrNull { VoiceCommands.key(words.take(it).joinToString(" ")) == whole } ?: return null
+        var rest = words.drop(taken)
         if (glue != null) {
             val first = rest.firstOrNull() ?: return null
             rest =
@@ -290,6 +342,12 @@ object VoiceMediaCommands {
             after(raw, prefix)?.let {
                 val (destination, app) = splitNavigationApp(it)
                 if (destination.isNotEmpty()) return VoiceCommand.Navigate(destination, app)
+            }
+        }
+        for (prefix in navigateWithAppPrefixes) {
+            after(raw, prefix)?.let {
+                val (destination, app) = splitNavigationApp(it)
+                if (app != null && destination.isNotEmpty()) return VoiceCommand.Navigate(destination, app)
             }
         }
         nearby(raw, text)?.let { return VoiceCommand.Nearby(it) }

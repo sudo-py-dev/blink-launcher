@@ -42,4 +42,19 @@ class VoiceMediaCommandsTest {
         // Volume settings are still the settings page.
         assertEquals(VoiceCommand.Setting("volume"), parse("volume settings"))
     }
+
+    @Test fun moreEverydayPhrasings() {
+        assertEquals(VoiceCommand.Weather(null), parse("יירד גשם היום"))
+        assertEquals(VoiceCommand.Navigate("Tel Aviv", NavigationApp.Waze), parse("take me to Tel Aviv with Waze"))
+        // Without a maps app, "take me to" still opens an app by that name.
+        assertEquals(VoiceCommand.Open("maps"), parse("take me to Maps"))
+        assertEquals(VoiceCommand.Navigate("חיפה", null), parse("איך מגיעים לחיפה"))
+        assertEquals(VoiceCommand.Play("Coldplay", null), parse("I want to listen to Coldplay"))
+        assertEquals(VoiceCommand.Nearby("תחנת דלק"), parse("איפה תחנת דלק הכי קרובה"))
+    }
+
+    @Test fun phoneSuiteMisses() {
+        assertEquals(VoiceCommand.Play("אייל גולן", MediaApp.YouTube), parse("תנגן את אייל גולן ביוטיוב"))
+        assertEquals(VoiceCommand.Weather("London"), parse("what's the weather in London"))
+    }
 }

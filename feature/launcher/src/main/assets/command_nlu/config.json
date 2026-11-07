@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "max_length": 64,
   "max_input_utf16": 4096,
   "intents": [
@@ -23,6 +23,13 @@
     "ask_date",
     "ask_battery",
     "ask_alarm",
+    "play_media",
+    "weather",
+    "navigate",
+    "find_nearby",
+    "volume_up",
+    "volume_down",
+    "volume_mute",
     "unknown"
   ],
   "entity_kinds": [
@@ -55,9 +62,9 @@
   "calibration_criteria_met": false,
   "deployment_approved": false,
   "beta_policy": {
-    "model": "command-v6.tflite",
+    "model": "command-v7.tflite",
     "temperature": 1.4,
-    "quality_threshold": 0.88,
+    "quality_threshold": 0.84,
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,
