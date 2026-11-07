@@ -93,7 +93,6 @@ class VoiceViewModel
         private val settings: SettingsRepository,
         private val interpreter: CommandInterpreter,
         private val questions: VoiceQuestionAnswers,
-        private val media: VoiceMediaActions,
         @ApplicationContext private val context: Context,
     ) : ViewModel() {
         private val _state = MutableStateFlow(VoiceUiState())
@@ -210,34 +209,6 @@ class VoiceViewModel
 
                 VoiceCommand.Help -> {
                     _state.value = VoiceUiState()
-                }
-
-                is VoiceCommand.Play -> {
-                    finish(media.play(command.query, command.app))
-                }
-
-                is VoiceCommand.Weather -> {
-                    finish(media.weather(command.place))
-                }
-
-                // A misheard place must not start a drive: asked aloud first.
-                is VoiceCommand.Navigate -> {
-                    val app = media.navigationApp(command.app)
-                    ask(
-                        if (app != null) {
-                            context.getString(R.string.voice_confirm_navigate, command.destination, media.label(app))
-                        } else {
-                            context.getString(R.string.voice_confirm_navigate_plain, command.destination)
-                        },
-                    ) { media.navigate(command.destination, app) }
-                }
-
-                is VoiceCommand.Nearby -> {
-                    finish(media.nearby(command.place))
-                }
-
-                is VoiceCommand.Volume -> {
-                    finish(media.volume(command.change))
                 }
 
                 is VoiceCommand.Question -> {
