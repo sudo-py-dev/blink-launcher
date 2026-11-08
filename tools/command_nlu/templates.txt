@@ -1,0 +1,2804 @@
+# Every phrasing (template) any version trained or tested on, one per line. freshtest.py
+# refuses a new test phrasing whose wording (placeholders removed) matches one of these.
+Blink configuration page
+Blink options
+Blink preferences
+Blink settings
+Blink设置
+I can’t hear turn it up
+I feel like listening to {query}
+I have to call {contact} now
+I need a picture of this
+I need a timer for {duration}
+I need a {query} nearby
+I need an alarm at {time}
+I need an alarm for {time} tomorrow
+I need help
+I need help with commands
+I need information online about {query}
+I need some light turn on the flashlight
+I need some {query} right now
+I need the flashlight
+I need the launcher settings
+I need the phone settings
+I need the torch
+I need the {setting} settings page
+I need to dial {phone}
+I need to fix my {setting} settings
+I need to get to {query}
+I need to launch {app}
+I need to message {contact} through {messenger}
+I need to record a video
+I need to send a message to {phone}
+I need to wake up at {time}
+I need {app}
+I want a selfie
+I want a timer of {duration}
+I want help using voice commands
+I want it louder
+I want it quieter
+I want to call {contact}
+I want to change Blink’s settings
+I want to change {setting}
+I want to drive to {query}
+I want to film a video
+I want to go back to the home screen
+I want to go to the home screen
+I want to go to the settings
+I want to listen to {query}
+I want to open {app}
+I want to record a video
+I want to search for {query}
+I want to search {query}
+I want to see blink settings
+I want to see settings for {setting}
+I want to snap a photo
+I want to take a picture
+I want to take a selfie
+I want to text {contact}
+I want to tweak this launcher
+I want to use {app}
+I want to wake up at {time}
+I want {query} on {app}
+I’d like to speak with {contact}
+I’d like {app} open
+I’d love to hear {query}
+I’m looking for a {query} nearby
+a bit louder please
+a bit quieter please
+access {app}
+accueil
+achète un billet de train
+activate the flashlight
+active la caméra avant
+active la lampe de poche
+active la lampe torche
+active {setting}
+add an event to my calendar
+add {contact} to my contacts
+adjust my launcher
+adjust {setting}
+affiche le panneau {setting}
+affiche les préférences de Blink
+affiche les résultats web pour {query}
+affiche l’aide des commandes vocales
+affiche l’écran d’accueil
+aide
+aide moi
+alarm at {time}
+alarm clock for {time}
+alarm for {time}
+alarm {time}
+alarme pour {time}
+alarme à {time}
+allume la lampe
+allume la lampe torche
+allume la torche
+allume la torche s’il te plaît
+am I set to wake up
+android settings
+annule l’appel à {contact}
+annule mon réveil
+any rain expected
+any tips
+any {query} close by
+any {query} near here
+appelle le contact {contact} pour moi
+appelle vite {contact}
+appelle {contact}
+appelle {contact} puis écris à {contact}
+appelle {contact} s’il te plaît
+are there any {query} near me
+arrête la lampe
+arrête la lampe torche
+arrête la navigation
+augmente le volume
+back home
+back to home
+back to my home page please
+back to the home screen
+back to the launcher
+back to the start screen
+baisse le son
+baisse un peu
+battery left
+battery level
+battery percentage
+battery status
+begin a video capture
+begin a {duration} countdown
+begin recording video
+blast {query}
+block {contact}
+book a flight to Paris
+book a table at a restaurant
+boost the volume
+bring it down a bit
+bring me home
+bring me to {query}
+bring the volume down
+bring the {app} application up
+bring up settings
+bring up settings for the launcher
+bring up the home screen
+bring up the {setting} controls
+bring up {app}
+browse for {query}
+bump up the volume
+buy me a train ticket
+buzz {contact}
+call me a taxi
+call up {contact}
+call {contact}
+call {contact} for me
+call {contact} now
+call {contact} on speaker
+call {contact} please
+call {contact} then message {contact}
+call {phone}
+camcorder
+camera
+caméra frontale
+can I call {contact}
+can it be louder
+can it be quieter
+can you film this
+can you google {query} for me
+can you look up {query} online
+can you lower the volume
+can you make it louder
+can you mute it
+can you navigate to {query}
+can you open blink configuration
+can you open settings
+can you open settings for {setting}
+can you open the selfie camera
+can you open {app}
+can you open {setting} settings
+can you phone {contact}
+can you play {query} please
+can you record a video
+can you return to home
+can you send {contact} a message on {messenger}
+can you set an alarm at {time}
+can you show available voice commands
+can you take a picture
+can you take a quick photo
+can you take a selfie of me
+can you time {duration}
+can you turn off the flashlight
+can you turn on the flashlight
+can you turn on the torch
+can you wake me at {time}
+can you write {contact} on {messenger}
+cancel my alarm
+cancel the call to {contact}
+cancel the route
+capture a photo
+capture a selfie
+capture une photo
+capture video
+capture video now
+change launcher settings
+change the time zone
+change {setting} settings
+chanson suivante
+charge my phone faster
+chat with {contact} on {messenger}
+check my alarm
+check my battery
+check my {setting} settings
+check online {query}
+check the time
+check the weather
+cherche pour moi sur internet {query}
+cherche sur internet {query}
+cherche {query}
+cherche {query} sur le web s’il te plaît
+click a picture
+close the flashlight
+close this and go home
+closest {query} to me
+combien de batterie reste
+combien de jours avant mon anniversaire
+commande une pizza
+commands
+commence à filmer
+comment aller à {query}
+compose a message to {contact}
+compose le numéro de {contact}
+compose le {phone}
+compose {phone}
+compte à rebours de {duration}
+configure the launcher
+configure {setting}
+connect me to {contact}
+could you check the battery
+could you check the time for me
+could you check when my alarm rings
+could you find {query} nearby
+could you get {app} going
+could you play {query}
+could you put on some {query}
+could you tell me the time
+could you tell me what day it is
+count down from {duration}
+count down {duration}
+countdown {duration}
+coupe la lampe de poche
+coupe la torche
+coupe le son
+crank it up
+create an alarm at {time}
+create an alarm for {time}
+current date
+current time
+customize Blink
+cut the flashlight
+cut the sound
+c’est quel jour aujourd’hui
+c’est trop fort
+date
+deactivate the torch
+decrease the volume
+decrease volume
+delete all my photos
+delete my alarm
+delete my last photo
+delete my last video
+delete this app
+delete this song
+delete {contact} from my contacts
+desktop
+device settings
+dial {contact}
+dial {phone}
+did I set an alarm
+did {contact} call me
+diminue le volume
+directions to {query}
+dis moi l’heure
+dis moi quelles commandes utiliser
+disable flashlight
+disable the torch
+disable {setting}
+do I have an alarm set
+do I need an umbrella today
+do I need to charge my phone
+do a search for {query}
+do not call {contact} now
+do not open {app}
+do you know what time it is
+down the volume
+download this song
+drive me to {query} using {app}
+drive me to {query} with {app}
+drive to {query}
+drop a line to {contact}
+drop the volume
+drop {contact} a message
+drop {contact} a text
+démarre un minuteur de {duration}
+démarre {app}
+désactive la lampe torche
+désactive la torche
+désactive {setting}
+désinstalle {app}
+edit launcher settings
+emmène moi à {query}
+enable flashlight
+enable the torch
+enable {setting}
+enregistre une vidéo
+envoie un SMS au {phone}
+envoie un message au contact {contact} pour moi
+envoie un message à {contact}
+envoie un message à {contact} sur {messenger}
+envoie un texto à {contact}
+envoie un texto à {contact} via {messenger}
+exit to the home screen
+explain how to use you
+explain what I can ask you
+fais un selfie
+fais une photo
+fais une recherche internet sur {query}
+fais une vidéo
+film a clip
+film a video
+film this
+filme
+filme une vidéo
+find a {query} in my area
+find and play {query}
+find info on {query}
+find information about {query}
+find me a route to {query}
+find me a {query} close to me
+find me {query} on the internet
+find out online about {query}
+find the closest {query}
+find the nearest {query} please
+find the route to {query} on {app}
+find {query} near me
+find {query} online
+fire off a text to {contact}
+fire up {app}
+flash light on
+flashlight
+flashlight off
+flashlight off please
+flashlight on
+flashlight please
+flip to the front camera
+forecast for {query}
+front camera
+front facing camera please
+general settings
+get a shot of this
+get directions to {query}
+get me into {app}
+get me to the settings
+get me to {query}
+get me up at {time}
+get me {contact} on the phone
+get the camera ready for a photo
+get the camera ready to film
+get the front camera ready
+get the selfie camera
+get {app} open
+get {contact} on the line
+get {contact} on the phone for me
+give me directions to {query}
+give me help
+give me light with the flashlight
+give me some examples
+give me some {query}
+give me the flashlight
+give me the time
+give me today’s date
+give me {duration} on the timer
+give {contact} a call
+give {contact} a ring
+go back home
+go home
+go into the launcher’s settings menu
+go into {app}
+go mute
+go to home
+go to launcher preferences
+go to settings
+go to the home screen
+go to the phone’s settings app
+go to the settings for {setting}
+go to {app}
+go to {setting} settings
+google search {query}
+google {query}
+got the time
+grab a photo
+grab a quick photo
+grab a quick picture
+guide me to {query}
+guide moi jusqu’à {query}
+have I got an alarm
+have I set an alarm
+head home
+head over to {app}
+head to {query}
+hello there
+help
+help me
+hey Blink call {contact}
+hey Blink open {app}
+hey Blink search {query}
+hey Blink text {contact}
+hit up {contact} on the phone
+home
+home please
+home screen
+hop into {app}
+how charged is my phone
+how cold is it in {query}
+how do I get to {query}
+how do I set an alarm
+how do I use this
+how does this work
+how far away is it
+how fast does my phone charge
+how full is the battery
+how hot is it in {query}
+how late is it
+how long is the drive
+how long until noon
+how long will my battery last
+how many days until my birthday
+how many photos do I have
+how many steps did I walk today
+how much battery do I have
+how much battery is left
+how much charge is left
+how much is a dollar in shekels
+how much juice is left
+how much power do I have left
+how much storage does {app} use
+how much traffic is there
+how old is {contact}
+how warm is it today
+how’s it looking outside
+how’s my battery doing
+how’s the weather in {query} this weekend
+how’s the weather looking in {query}
+how’s the weather today
+il est quelle heure
+il me reste combien de batterie
+il va pleuvoir aujourd’hui
+il y a des bouchons
+il y a {query} dans le coin
+increase the volume
+increase volume
+instructions please
+is an alarm on
+is it cold outside
+is it going to be sunny in {query}
+is it going to rain
+is it late already what time is it
+is it raining in {query}
+is it sunny in {query}
+is my alarm set
+is my battery low
+is my battery running low
+is my phone charging
+is the alarm on for the morning
+is the beach open
+is the phone charged
+is there a {query} close by
+is there a {query} nearby
+is there an alarm for tomorrow
+is there any {query} around
+is there traffic on the way
+is today Monday
+is wifi on
+is {app} installed
+itinéraire vers {query}
+it’s dark turn on the flashlight
+it’s too loud turn it down
+je veux appeler {contact}
+je veux de l’aide pour les commandes
+je veux faire un selfie
+je veux les paramètres de {setting}
+je veux les paramètres du lanceur
+je veux ouvrir {app}
+je veux prendre une photo
+je veux rechercher {query}
+je veux revenir à l’accueil
+je veux tourner une vidéo
+je veux écouter {query}
+je veux écrire à {contact}
+je voudrais utiliser {app}
+je voudrais voir les réglages de {setting}
+je voudrais voir les réglages du lanceur
+joue {query}
+jump home
+jump to settings
+jump to {app}
+j’ai besoin de composer le {phone}
+j’ai besoin de la lampe torche
+j’ai besoin de la page des paramètres de Blink
+j’ai besoin de la page des paramètres de {setting}
+j’ai besoin de retourner à l’écran d’accueil
+j’ai besoin de {app}
+j’ai besoin d’aide avec les commandes vocales
+j’ai besoin d’envoyer un SMS au {phone}
+j’ai besoin d’informations en ligne sur {query}
+j’ai besoin d’un minuteur de {duration}
+j’ai besoin d’un réveil à {time}
+j’ai une alarme demain
+kick off {app}
+kill the flashlight
+kill the sound
+kill the torch
+kill the volume
+kitchen timer {duration}
+la date d’aujourd’hui
+la météo à {query}
+lampe torche
+lance l’enregistrement vidéo
+lance un appel à {contact}
+lance un minuteur de {duration}
+lance un minuteur {duration}
+lance {app}
+launch settings
+launch the camera
+launch the {app} application
+launch {app}
+launcher preferences
+launcher settings
+launcher setup
+lead me to {query}
+less sound
+less volume
+let me film something
+let me hear {query}
+let me take a photo
+let me take a selfie please
+let’s drive to {query}
+let’s go to {query} with {app}
+let’s open {app}
+let’s take a selfie
+light up the flashlight
+light up the torch
+like this video
+list commands
+list voice commands
+liste des commandes vocales
+listen to {query} on {app}
+load {app}
+locate the nearest {query}
+lock the screen
+look for {query} around me
+look for {query} on google
+look for {query} on the web
+look up {query}
+lookup {query}
+louder
+louder please
+lower the sound
+lower the sound please
+lower the volume
+lower volume a little
+l’heure s’il te plaît
+main screen
+make a call to {contact}
+make a video
+make an alarm for {time} please
+make it a little louder
+make it a little quieter
+make it louder
+make it quieter
+make me an alarm for {time}
+make the flashlight stop
+make the sound louder
+make the sound quieter
+manage {setting}
+map {query} near me
+max volume
+message {contact}
+message {contact} now
+message {contact} on {messenger}
+message {contact} via {messenger}
+mets de la musique
+mets en sourdine
+mets la lampe torche
+mets moi une alarme à {time}
+mets plus fort
+mets un minuteur de {duration}
+mets un réveil à {time}
+mets {query}
+mets {query} sur {app}
+minuteur de {duration}
+minuteur {duration}
+mode muet
+moins fort
+mon réveil est réglé
+monte le son
+montre les commandes
+montre les paramètres de {setting}
+montre les paramètres du lanceur
+montre les paramètres {setting}
+montre les réglages de Blink
+montre les réglages du système
+montre moi la liste des commandes prises en charge
+montre moi les options de {setting}
+montre moi les préférences du lanceur
+montre moi l’écran principal
+montre {query} autour de moi
+more sound
+more volume
+mute
+mute all sound
+mute everything
+mute it
+mute media
+mute please
+mute the audio
+mute the media
+mute the music
+mute the phone sound
+mute the sound
+mute the sound please
+mute the video
+mute the volume
+mute this
+my next alarm
+météo
+navigate me to {query} please
+navigate my way to {query}
+navigate to the {app} app
+navigate to work
+navigate to {query}
+navigate to {query} with {app}
+navigate us to {query}
+navigue vers {query} avec {app}
+ne lance jamais {app} s’il te plaît
+nearby {query} please
+nearest {query}
+never message {contact}
+never mind
+new alarm
+new message to {contact}
+new timer
+next alarm
+next song
+niveau de batterie
+no more flashlight
+no sound
+no volume
+n’appelle pas {contact} maintenant
+n’envoie pas de message à {contact}
+n’ouvre pas {app}
+on est quel jour
+open Blink settings
+open blink settings
+open camera
+open launcher settings
+open my phone’s settings
+open navigation to {query}
+open selfie camera
+open settings
+open settings for {setting}
+open the camera
+open the camera in selfie mode
+open the camera so I can take a picture
+open the camera to take a photo
+open the flashlight
+open the front camera
+open the launcher options
+open the phone settings
+open the settings app
+open the settings of Blink
+open the settings of my phone
+open the video camera
+open the {app} app
+open the {setting} settings
+open up my {setting} configuration
+open up {app}
+open {app}
+open {app} actually cancel it
+open {app} and call {contact}
+open {app} and navigate to {query}
+open {app} please
+open {setting} settings
+options du lanceur
+order a pizza
+ouvre la caméra frontale
+ouvre la caméra vidéo
+ouvre la configuration du lanceur Blink
+ouvre la page des réglages de {setting}
+ouvre les réglages
+ouvre les réglages de Blink
+ouvre les réglages de {setting}
+ouvre les réglages du lanceur
+ouvre les réglages {setting}
+ouvre l’appareil photo
+ouvre l’appareil photo pour une photo
+ouvre l’application {app} pour moi
+ouvre moi {app} s’il te plaît
+ouvre une discussion avec {contact} sur {messenger}
+ouvre {app}
+ouvre {app} et appelle {contact}
+ouvre {app} finalement annule
+où suis je
+où trouver {query} près d’ici
+paramètres de Blink
+paramètres du téléphone
+passe en mode selfie
+passe un appel à {contact}
+pause the music
+peux tu afficher les commandes disponibles
+peux tu appeler {contact}
+peux tu envoyer un message à {contact} via {messenger}
+peux tu lancer {app}
+peux tu ouvrir la configuration de Blink
+peux tu ouvrir les paramètres de {setting}
+peux tu rechercher {query} en ligne
+peux tu revenir à l’écran d’accueil
+phone call to {contact}
+phone settings
+phone up {contact}
+phone {contact}
+phone {contact} please
+photo
+photo of myself
+photo s’il te plaît
+photograph this
+picture please
+ping {contact} on {messenger}
+place a call to {contact}
+play a song by {query}
+play me the song {query}
+play me {query}
+play music
+play music by {query}
+play some music
+play some {query}
+play the latest song by {query}
+play the song {query}
+play {query}
+play {query} for me on {app}
+play {query} on {app}
+play {query} using {app}
+please bring up {app}
+please dial {phone}
+please go back home
+please message {contact} using {messenger}
+please never launch {app}
+please search for {query}
+please set an alarm
+please show blink configuration
+please show the {setting} panel
+please show voice command help
+plot a route to {query}
+plus de son
+plus fort
+point me to a {query} nearby
+pop open {app}
+pourcentage de batterie
+power off the flashlight
+prends moi en photo
+prends un cliché
+prends un selfie
+prends une photo
+prochain réveil
+programme un minuteur de {duration}
+programme une alarme pour {time}
+prévisions météo pour demain
+pull up search results for {query}
+pull up {app}
+pump up the volume
+put a call through to {contact}
+put a timer on for {duration}
+put a {duration} timer
+put an alarm for {time}
+put an alarm on for {time}
+put it on mute
+put on some songs by {query}
+put on {query}
+put out the flashlight
+put out the torch
+put some {query} on
+put the flashlight on
+put {app} on
+put {query} on {app}
+quand sonne mon réveil
+que puis je dire
+quel jour sommes nous
+quel temps fait il
+quelle est la date
+quelle heure est il
+quelle heure est il à Tokyo
+quelle température à {query}
+quelles commandes
+quelles commandes sont disponibles
+query google for {query}
+queue up {query}
+quiet please
+quieter
+quieter please
+qu’est ce que tu sais faire
+raise the sound
+raise the sound please
+raise the volume
+raise volume a little
+ramène moi à l’accueil s’il te plaît
+rate this restaurant
+rate {app} five stars
+reach {contact} by phone
+read me the news
+read my messages
+recherche {query}
+record a clip
+record a video
+record my voice
+record video
+reduce the volume
+reduce volume
+regarde sur internet {query}
+remind me to buy milk
+remind me to wake up at {time}
+remind me what day it is
+rentre à l’accueil
+repeat this song
+research {query} online
+retour à l’accueil
+retourne la caméra
+retourne à l’accueil
+retourne à l’accueil s’il te plaît
+return home
+return me to the home screen please
+return to home
+return to the main screen
+reviens à l’écran principal
+rewind the song
+ring up {contact}
+ring {contact}
+route me to {query}
+route to {query}
+run a search on {query}
+run a timer for {duration}
+run a timer of {duration}
+run a web search for {query}
+run {app}
+réactive le son
+réglages
+réglages de Blink
+réglages {setting}
+réveil à {time}
+réveille moi à {time}
+save this place
+save this song to my library
+say the date
+say the time
+schedule an alarm for {time}
+search for {query}
+search google for {query}
+search online about {query}
+search online for {query}
+search online {query}
+search the internet for {query}
+search the map for {query} near me
+search the web for {query}
+search up {query}
+search {query}
+selfie
+selfie cam
+selfie mode
+selfie please
+selfie time
+send a message to {contact}
+send a message to {contact} via {messenger}
+send a message to {phone}
+send a note to {contact} on {messenger}
+send a text to {contact}
+send a text to {phone}
+send money to {contact}
+send {contact} a message
+send {contact} a quick message on {messenger}
+send {contact} a text
+send {contact} a {messenger} message
+send {contact} an SMS
+set a timer
+set a timer for {duration}
+set alarm {time}
+set an alarm
+set an alarm for {time}
+set me an alarm at {time}
+set my alarm for {time}
+set my alarm to {time}
+set the countdown to {duration}
+set the date
+set the timer to {duration}
+set timer to {duration}
+set up a {duration} timer
+set up {setting}
+set {app} to {query}
+settings
+settings app
+settings for {setting}
+settings menu
+settings of this launcher
+settings please
+settings screen
+share my location with {contact}
+share this photo with {contact}
+shoot a photo
+shoot a picture now
+shoot a video
+shoot a {messenger} message to {contact}
+shoot {contact} a text
+show Blink’s own settings
+show commands
+show directions to {query} in {app}
+show help
+show home
+show launcher settings
+show me the device settings screen
+show me the launcher preferences page
+show me the list of supported commands
+show me the way to {query}
+show me the weather
+show me the {setting} page
+show me what you can do
+show me where the {setting} settings are
+show me {app}
+show me {query} nearby
+show my home page
+show my photos
+show nearby {query}
+show settings
+show settings for {setting}
+show the battery percentage
+show the home screen
+show web results for {query}
+show {app}
+show {query} on the map
+show {setting} settings
+shuffle my playlist
+shut off the flashlight
+shut the flashlight
+silence it
+silence the music
+silence the phone audio
+silence the video
+skip this song
+snap a photo
+snap a pic
+snap a picture
+snap a selfie
+snap a selfie of me
+snap one of me with the selfie camera
+softer
+son coupé
+sound down
+sound off
+sound off please
+sound up
+spin {query}
+start a call to {contact}
+start a call with {contact}
+start a chat with {contact} on {messenger}
+start a chat with {contact} via {messenger}
+start a countdown of {duration}
+start a route to {query} on {app}
+start a timer
+start a timer for {duration}
+start a video
+start a video recording
+start a {duration} timer
+start counting down {duration}
+start driving to {query}
+start filming
+start navigation to {query}
+start playing {query}
+start recording
+start recording video
+start the camera
+start the camera facing me
+start the flashlight
+start up {app}
+start {app}
+start {app} for me
+start {query} on {app}
+stop navigation
+stop the flashlight
+stop the timer
+stream {query}
+stream {query} on {app}
+subscribe to this channel
+supprime mon réveil
+supprime toutes mes photos
+switch off the flashlight
+switch off {setting}
+switch on the flashlight
+switch on {setting}
+switch the camera to video and record
+switch the torch off
+switch the torch on
+switch to the front camera
+switch to the selfie camera
+switch to {app}
+system settings
+take a photo
+take a photo of myself with the front camera
+take a pic
+take a picture
+take a picture of me
+take a screenshot
+take a selfie
+take a video
+take me home
+take me into the {setting} options
+take me into {app}
+take me to blink preferences
+take me to settings
+take me to the airport
+take me to {query} using {app}
+take me to {query} with {app}
+take me to {setting} settings
+take my picture
+teach me the commands
+tell me a fun fact
+tell me a joke
+tell me the battery level
+tell me the date
+tell me the date today
+tell me the forecast for {query}
+tell me the time
+tell me what time it is now
+tell me when my alarm is
+tell me which commands I can use
+temperature in {query}
+text {contact}
+text {contact} on {messenger}
+text {contact} please
+text {phone}
+thank you
+that’s enough light turn off the flashlight
+the date please
+the flashlight can go off now
+the main settings
+the time
+throw on {query} on {app}
+time check
+time me for {duration}
+time please
+time {duration}
+timer for {duration}
+timer {duration}
+today’s date
+toggle {setting}
+tone it down
+too loud
+torch
+torch off
+torch on
+tourne une vidéo
+translate this to English
+trouve {query} en ligne
+trouve {query} sur internet
+trouve {query} à proximité
+try calling {contact}
+tu as l’heure
+tu peux ouvrir {app}
+turn down the volume
+turn it down
+turn it up
+turn it up a bit
+turn off all the sound
+turn off my alarm
+turn off navigation voice
+turn off the flashlight
+turn off the sound
+turn off the torch
+turn off {setting}
+turn on the TV
+turn on the flashlight
+turn on the lights in the kitchen
+turn on the radio
+turn on the torch
+turn on {setting}
+turn sound off
+turn the audio off
+turn the camera around
+turn the flashlight off
+turn the flashlight on
+turn the light off on my phone
+turn the media volume down
+turn the media volume up
+turn the music down
+turn the music up
+turn the sound down
+turn the sound up
+turn the torch off
+turn the torch on
+turn the volume down
+turn the volume off
+turn the volume up
+turn up the volume
+tweak the launcher
+téléphone à {contact}
+uninstall {app}
+unmute
+unmute the phone
+up the volume
+update {app}
+use the front camera for a picture of me
+va aux réglages Blink
+va aux réglages de {setting}
+va dans les paramètres
+va dans {app}
+va sur {app}
+va à l’accueil
+video
+video mode
+voice call {contact}
+voice commands
+voice help
+volume down
+volume down please
+volume higher
+volume lower
+volume off
+volume up
+volume up please
+vérifie la batterie
+wake me at {time}
+wake me up at {time}
+wake me up tomorrow at {time} please
+weather
+weather for today
+weather for {query}
+weather forecast
+weather in {query}
+weather report for {query}
+weather tomorrow
+web search {query}
+what alarm do I have
+what are my options
+what are you able to do
+what can I say
+what can you do
+what commands are available
+what commands are there
+what commands do you know
+what date is it
+what day is it
+what day is it today
+what day of the month is it
+what does the clock say
+what does the internet say about {query}
+what hour is it
+what is the time now
+what is today’s date
+what is {contact}’s number
+what kind of things can you do
+what month is it
+what percent is my battery
+what should I say
+what song is playing
+what song is this
+what time am I waking up
+what time did {contact} call
+what time does the pharmacy close
+what time does {app} open
+what time have we got
+what time is it
+what time is it in Tokyo
+what time is it now
+what time is my alarm
+what time is sunset
+what time is the game tonight
+what time will I wake up tomorrow
+what time will my alarm go off
+what will the weather be today
+what {query} is open near me
+what’s it like outside
+what’s my address
+what’s my battery at
+what’s on TV tonight
+what’s on my calendar
+what’s the UV index
+what’s the air quality
+what’s the battery
+what’s the battery level right now
+what’s the current time
+what’s the date
+what’s the date of the election
+what’s the date today
+what’s the day today
+what’s the exact time
+what’s the forecast
+what’s the news today
+what’s the score of the game
+what’s the temperature in {query} right now
+what’s the temperature outside
+what’s the time
+what’s the time right now
+what’s the weather
+what’s the weather going to be like tomorrow
+what’s the weather in {query}
+what’s the weather like
+what’s the weather like in {query}
+what’s today
+what’s today’s date please
+what’s your name
+when do I wake up tomorrow
+when does my alarm go off
+when does my next alarm ring
+when does the sun rise
+when is Passover this year
+when is my alarm
+when is my next alarm
+when is my next meeting
+when is {contact}’s birthday
+when was my last alarm
+when will my alarm ring
+where am I
+where are the {setting} settings
+where can I find {query} near here
+where is my phone
+where is the nearest {query}
+where’s a {query} around here
+which app uses the most battery
+which commands can I use here
+which commands work
+which date is today
+which day are we today
+which day of the week is it
+which {query} is closest
+which {query} is nearby
+who called me
+who is {contact}
+who sang this
+who set this alarm
+who sings this song
+will it be hot in {query} tomorrow
+will it rain today
+would you call {contact} for me
+would you search the internet for {query}
+would you start the {app} app
+would you text {contact} for me
+write a message to {contact}
+write to {contact}
+zero volume
+{app} מותקן
+{contact} התקשר אליי
+{duration} timer
+{duration}倒计时
+{messenger} {contact}
+{query} around here
+{query} close to me
+{query} in the area
+{query} near me
+{query} nearest to me
+{query} près de moi
+{query} within walking distance
+{query} поблизости
+{query} рядом со мной
+{query} באזור שלי
+{query} במרחק הליכה
+{query} בסביבה
+{query} בקרבת מקום
+{query} בשכונה
+{query} הכי קרוב
+{query} ליד הבית
+{query} קרוב אליי
+{query} קרוב לכאן
+{query}天气
+{query}现在多少度
+{query}的天气怎么样
+{setting} options
+{setting} preferences please
+{setting} settings
+{setting}设置
+{time}叫我起床
+{time}叫醒我
+{time}的闹钟
+à quelle heure est mon réveil
+à quelle heure ferme la pharmacie
+écran d’accueil
+écris à {contact}
+écris à {contact} avec {messenger} s’il te plaît
+écris à {contact} sur {messenger}
+éteins la lampe
+éteins la lampe torche
+éteins la torche s’il te plaît
+без звука
+будет ли дождь
+будильник на {time}
+будильник стоит
+веди меня до {query}
+верни меня пожалуйста домой
+вернись домой
+видеосъёмка
+включи {app}
+включи {query}
+включи {query} на {app}
+включи {setting}
+включи звук
+включи камеру для селфи
+включи музыку
+включи пожалуйста фонарик
+включи таймер на {duration}
+включи фонарик
+включи фонарь
+включи фронтальную камеру
+во сколько закрывается аптека
+во сколько я встаю завтра
+вызови {contact}
+выключи {setting}
+выключи будильник
+выключи звук
+выключи пожалуйста фонарик
+выключи фонарик
+выключи фонарь
+где тут {query}
+где я
+главный экран
+громче
+домой
+есть ли рядом {query}
+заведи будильник на {time}
+загугли {query}
+зажги фонарик
+зайди в настройки
+закажи пиццу
+запиши видео
+запусти {app}
+запусти таймер на {duration}
+засеки {duration}
+звук на ноль
+как доехать до {query}
+какая погода
+какая сегодня дата
+какие есть команды
+какие команды доступны
+какие пробки
+какое сегодня число
+какой день недели сегодня
+какой сегодня день
+когда мой будильник
+когда следующий будильник
+который час
+который час в Токио
+купи билет на поезд
+мне нужен будильник на {time}
+мне нужен таймер на {duration}
+мне нужен фонарик
+мне нужна информация из интернета о {query}
+мне нужна помощь с голосовыми командами
+мне нужна справка по голосовым командам
+мне нужно вернуться на главный экран
+мне нужно набрать {phone}
+мне нужно открыть панель настроек {setting}
+мне нужно открыть параметры лаунчера
+мне нужно отправить СМС на {phone}
+мне нужно приложение {app}
+мне нужны настройки {setting}
+мне нужны настройки лаунчера
+можешь вернуться домой
+можешь запустить {app}
+можешь открыть {app}
+можешь открыть настройки лаунчера
+можешь открыть параметры {setting}
+можешь отправить сообщение {contact} в {messenger}
+можешь позвонить {contact}
+можешь поискать {query} онлайн
+можешь показать доступные команды
+на главный экран
+на сколько стоит будильник
+набери {contact}
+набери номер {phone}
+навигация до {query} в {app}
+найди {query}
+найди в интернете {query}
+найди информацию в сети о {query}
+найди страницу настроек {setting}
+напиши {contact}
+напиши {contact} в {messenger}
+напиши пожалуйста контакту {contact}
+настройки
+настройки Blink
+настройки {setting}
+настройки телефона
+настройки этого лаунчера
+начни запись видео
+начни звонок {contact}
+начни снимать
+не звони {contact} сейчас
+не открывай {app}
+не отправляй сообщение {contact}
+останови навигацию
+отключи звук
+отключи фонарик
+открой {app}
+открой {app} и позвони {contact}
+открой {app} нет отмена
+открой видеокамеру
+открой главный экран
+открой камеру
+открой камеру для фото
+открой настройки
+открой настройки Blink
+открой настройки {setting}
+открой настройки лаунчера
+открой параметры домашнего экрана Blink
+открой пожалуйста приложение {app}
+открой фронтальную камеру
+открой чат с {contact} через {messenger}
+отмени звонок {contact}
+отправь {contact} смс
+отправь СМС на {phone}
+отправь сообщение {contact}
+отправь сообщение {contact} через {messenger}
+отсчитай {duration}
+параметры Blink
+переверни камеру
+перейди в {app}
+перейди к настройкам Blink
+перейди к настройкам {setting}
+перейди на главный экран
+переключи на переднюю камеру
+погаси фонарик
+погода в {query}
+подскажи который час
+пожалуйста вернись на домашний экран
+пожалуйста найди {query} в сети
+пожалуйста напиши {contact} через {messenger}
+пожалуйста не запускай {app}
+пожалуйста открой {app}
+пожалуйста позвони {contact}
+пожалуйста покажи настройки Blink
+пожалуйста покажи панель {setting}
+пожалуйста покажи справку по командам
+позвони {contact}
+позвони {contact} затем напиши {contact}
+позвони на номер {phone}
+позвони пожалуйста контакту {contact}
+поиск {query}
+поищи {query}
+поищи пожалуйста в интернете {query}
+покажи домашний экран
+покажи команды
+покажи мне главный экран
+покажи мне пожалуйста список команд
+покажи на карте {query} рядом
+покажи настройки Blink
+покажи параметры {setting}
+покажи параметры лаунчера
+покажи приложение {app}
+покажи рабочий стол
+покажи результаты поиска {query}
+покажи системные настройки
+покажи страницу {setting} в настройках
+покажи страницу параметров Blink
+помоги мне
+помощь
+посвети фонариком
+посмотри в интернете {query}
+поставь будильник на {time}
+поставь мне будильник на {time}
+поставь песню {query}
+поставь подъём на {time}
+поставь таймер на {duration}
+построй маршрут до {query}
+прибавь звук
+проверь батарею
+прогноз погоды на завтра
+проложи маршрут до {query}
+разбуди меня в {time}
+расскажи какие команды можно использовать
+сделай звонок {contact}
+сделай погромче
+сделай поиск в интернете по запросу {query}
+сделай потише
+сделай селфи
+сделай снимок
+сделай фотку
+сделай фото
+селфи
+скажи время
+скажи дату
+сколько времени
+сколько градусов в {query}
+сколько дней до моего дня рождения
+сколько заряда осталось
+сколько осталось батареи
+сколько процентов батареи
+сколько сейчас времени
+следующая песня
+слишком громко
+сними видео
+сними меня
+сними фото
+сними фотографию
+список голосовых команд
+сфоткай
+сфотографируй
+таймер на {duration}
+тише
+убавь звук
+убери звук
+убери фонарик
+увеличь громкость
+удали {app}
+удали будильник
+удали все мои фотографии
+уменьши громкость
+уровень заряда
+фонарик
+хватит фонарика
+хочу послушать {query}
+черкни {contact} в {messenger}
+что можно сказать
+что на улице
+что ты умеешь
+я хочу использовать {app}
+я хочу на главный экран
+я хочу открыть {app}
+я хочу отправить сообщение {contact}
+я хочу позвонить {contact}
+я хочу поискать {query}
+я хочу посмотреть настройки Blink
+я хочу посмотреть настройки {setting}
+я хочу сделать селфи
+я хочу снять видео
+я хочу сфотографировать
+אחוז סוללה
+איזה {query} יש בסביבה
+איזה חודש עכשיו
+איזה יום אנחנו היום
+איזה יום בשבוע היום
+איזה יום היום
+איזה יום זה היום
+איזה שיר זה
+איזה שיר מתנגן
+איזו אפליקציה גומרת לי את הסוללה
+איזו שעה עכשיו
+איך בחוץ
+איך זה עובד
+איך יהיה מזג האוויר היום
+איך מגיעים ל{query}
+איך מזג האוויר ב{query}
+איך מזג האוויר היום
+איך מכוונים שעון מעורר
+איך משתמשים בזה
+איך נראה בחוץ
+איך נראה מזג האוויר ב{query}
+איך קוראים לך
+אילו דברים אתה יודע לעשות
+אילו פקודות זמינות
+אילו פקודות יש
+אילו פקודות עובדות
+אין קול
+איפה {query} הכי קרוב
+איפה אני
+איפה אפשר למצוא {query} פה
+איפה הטלפון שלי
+איפה יש {query} באזור
+איפה יש {query} פה
+איפה יש {query} קרוב אליי
+איפה יש {query} קרוב לפה
+אל תפתח את {app}
+אל תשלח הודעה ל{contact}
+אל תתקשר ל{contact} עכשיו
+אני לא שומע תגביר
+אני מחפש {query} בסביבה
+אני צריך {query} פה בסביבה
+אני צריך אור מהפנס
+אני צריך אור תדליק פנס
+אני צריך את {app}
+אני צריך את ההגדרות של הטלפון
+אני צריך טיימר ל{duration}
+אני צריך טיימר של {duration}
+אני צריך לדבר עם {contact}
+אני צריך להגיע ל{query}
+אני צריך להטעין
+אני צריך לכתוב ל{contact} ב{messenger}
+אני צריך לקום ב{time}
+אני צריך לראות את הגדרות {setting}
+אני צריך לראות הגדרות בלינק
+אני צריך לתקן את ה{setting}
+אני צריך מעורר ל{time} מחר
+אני צריך עזרה עם פקודות
+אני צריך פנס
+אני צריך שעון מעורר ל{time}
+אני צריך שתמצא באינטרנט {query}
+אני צריך שתפתח את {app}
+אני צריך שתפתח את מסך הבית
+אני צריך שתשלח הודעה ל{contact}
+אני צריך שתתקשר ל{contact}
+אני צריכה {query} קרוב
+אני רוצה את {query} ב{app}
+אני רוצה את הגדרות {setting}
+אני רוצה טיימר של {duration}
+אני רוצה לדבר עם {contact} בטלפון
+אני רוצה להגדיר את {setting}
+אני רוצה להיכנס ל{app}
+אני רוצה להיכנס להגדרות
+אני רוצה להתקשר ל{contact}
+אני רוצה לחזור הביתה
+אני רוצה לחזור למסך הבית
+אני רוצה לחייג ל{contact}
+אני רוצה לחפש {query}
+אני רוצה למצוא באינטרנט {query}
+אני רוצה לנסוע ל{query}
+אני רוצה לפתוח את {app}
+אני רוצה לצלם
+אני רוצה לצלם וידאו
+אני רוצה לצלם סלפי
+אני רוצה לצלם סרטון
+אני רוצה לצלם תמונה
+אני רוצה לקום ב{time}
+אני רוצה לשלוח הודעה ל{contact}
+אני רוצה לשמוע {query}
+אני רוצה לשמוע את {query} ב{app}
+אני רוצה לשנות {setting}
+אני רוצה לשנות את ההגדרות של בלינק
+אני רוצה לשנות הגדרות של המשגר
+אני רוצה לשנות משהו בהגדרות של הלאנצר
+אני רוצה סלפי
+אני רוצה עזרה בשימוש בפקודות
+אפליקציית ההגדרות
+אפס ווליום
+אפשר את {app}
+אפשר את השיר {query}
+אפשר יותר בשקט
+אפשר יותר חזק
+אפשר לדעת כמה סוללה יש
+אפשר לדעת מה השעה
+אפשר לדעת מה התאריך
+אפשר לדעת מתי המעורר
+אפשר להדליק את הפנס
+אפשר להציג פקודות קוליות זמינות
+אפשר להשתיק
+אפשר להתקשר אל {contact}
+אפשר לחזור למסך הבית
+אפשר לחפש באינטרנט {query}
+אפשר לכבות את הפנס
+אפשר לפתוח את {app}
+אפשר לפתוח את הגדרות המשגר
+אפשר לפתוח את מצלמת הסלפי
+אפשר לפתוח הגדרות של {setting}
+אפשר לצלם אותי
+אפשר לצלם וידאו
+אפשר לצלם משהו
+אפשר לצלם סרטון
+אפשר לצלם תמונה
+אפשר לשלוח ל{contact} הודעה דרך {messenger}
+אפשר לשמוע {query}
+אפשר ניווט ל{query}
+אפשרויות {setting}
+אפשרויות בלינק
+את יודעת מה השעה
+אתה יודע איזה יום היום
+אתה יודע מה השעה
+בא לי לצלם תמונה
+בא לי לשמוע {query}
+באיזה תאריך אנחנו
+באיזו שעה אני קם מחר
+באיזו שעה המעורר מצלצל
+באיזו שעה המשחק הערב
+בבקשה אל תפעיל את {app}
+בבקשה חזור לבית
+בבקשה חפש מידע על {query}
+בבקשה פתח את העדפות בלינק
+בבקשה פתח את לוח {setting}
+בבקשה פתח לי {app}
+בבקשה צלצל ל{contact}
+בבקשה שלח הודעה ל{contact} באמצעות {messenger}
+בבקשה תראה עזרה לפקודות קוליות
+בוא ניסע ל{query}
+בוא נעשה סלפי
+בוא נפתח את {app}
+בוא נצא ל{query} עם {app}
+בוא נצלם
+בוא נצלם וידאו
+בוא נצלם סלפי
+בוא נצלם סרטון
+בוא נצלם תמונה
+בוא נשמע {query}
+בוא נתקשר ל{contact}
+בטל השתקה
+בטל שיחה אל {contact}
+בית
+בית בבקשה
+בלי סאונד
+בלי קול
+בן כמה {contact}
+גגל {query}
+גוגל {query}
+גש להגדרות משגר בלינק
+גש לעמוד ההגדרות של {setting}
+די עם הפנס
+דיווח מזג אוויר ל{query}
+הביתה
+הגדרות
+הגדרות {setting}
+הגדרות אנדרואיד
+הגדרות בלינק
+הגדרות הטלפון
+הגדרות הלאנצר
+הגדרות המכשיר
+הגדרות המשגר
+הגדרות מערכת
+הגדרות של {setting}
+הגדרות של הטלפון
+הגדרות של הלאנצר
+הדלק פנס
+ההגדרות של המשגר
+ההגדרות של הפלאפון
+הודעה ל{contact}
+הוייפיי דולק
+הוראות בבקשה
+הוראות הגעה ל{query}
+החוף פתוח
+הטלפון בטעינה
+הטלפון טעון
+היום יום שני
+היי בלינק תחפש {query}
+היי בלינק תפתח {app}
+היי בלינק תשלח הודעה ל{contact}
+היי בלינק תתקשר ל{contact}
+המסך הראשי
+המעורר הבא
+הסוללה חלשה
+הסוללה שלי עומדת להיגמר
+העדפות בלינק
+הפעל {setting}
+הפעל את {app}
+הפעלת פנס
+הצג עזרה
+הקלטת וידאו
+השיר הבא
+השכמה ב{time}
+השעה
+השעה בבקשה
+השעון המעורר דלוק
+השעון המעורר מכוון
+השתק
+השתק בבקשה
+השתקה
+התאמה אישית של בלינק
+התאריך של היום
+התקשר ל{contact}
+התקשר ל{contact} ואז שלח הודעה ל{contact}
+התקשרי ל{contact}
+ווליום אפס
+ווליום גבוה יותר
+ווליום למטה
+ווליום למעלה
+ווליום מקסימום
+ווליום נמוך יותר
+וידאו
+זה חזק מדי
+זה רועש מדי תנמיך
+זמן לסלפי
+חזור הביתה
+חזק מדי
+חזרה הביתה
+חזרה לבית
+חזרה למסך הבית
+חיוג ל{contact}
+חייג אל {contact}
+חייג ל{contact}
+חייג למספר {phone}
+חיפוש {query}
+חיפוש בגוגל {query}
+חם היום בחוץ
+חפש {query}
+חפש באינטרנט {query}
+חפש בגוגל {query}
+חפש ברשת {query}
+חפשי ברשת {query}
+טיימר
+טיימר {duration}
+טיימר חדש
+טיימר חדש ל{duration}
+טיימר ל{duration}
+טיימר של {duration}
+טיימר של {duration} בבקשה
+יאללה הביתה
+יהיה גשם ב{query}
+יהיה חם ב{query} מחר
+יהיה שמש ב{query}
+יורד גשם ב{query}
+יותר ווליום
+יותר חזק
+יותר חלש
+יירד גשם היום
+יש {query} באזור
+יש {query} פתוח בסביבה
+יש {query} קרוב אליי
+יש {query} קרוב לפה
+יש לי השכמה מחר
+יש לי מעורר מחר
+יש לי שעון מעורר
+יש לך טיפים
+יש מעורר לבוקר
+יש פה {query} קרוב
+יש פקקים בדרך
+כבה {setting}
+כבה פנס
+כבי את הפנס
+כבי פנס
+כבר מאוחר מה השעה
+כוון את השעון המעורר ל{time}
+כיבוי פנס
+כיוונתי שעון מעורר
+כמה אחוז נשאר לי
+כמה אחוז סוללה
+כמה אחוזים יש לי
+כמה בחודש היום
+כמה בטריה יש
+כמה בטריה נשארה
+כמה השעה
+כמה השעה עכשיו
+כמה זה עכשיו
+כמה זמן הנסיעה
+כמה זמן עד הצהריים
+כמה זמן תחזיק הסוללה
+כמה חם ב{query}
+כמה חם היום
+כמה טעון הטלפון
+כמה ימים עד יום ההולדת שלי
+כמה מהר הטלפון נטען
+כמה מעלות בחוץ
+כמה מעלות יש עכשיו ב{query}
+כמה מקום {app} תופס
+כמה נשאר בסוללה
+כמה סוללה
+כמה סוללה יש לי
+כמה סוללה יש עכשיו
+כמה סוללה נשארה
+כמה עולה דולר
+כמה פקקים יש
+כמה צעדים הלכתי היום
+כמה קר ב{query}
+כמה רחוק זה
+כמה תמונות יש לי
+כנס ל{app}
+כתוב הודעה ל{contact}
+לא משנה
+לא שומעים תגביר
+לאיזו שעה המעורר
+לאיזו שעה מכוון השעון המעורר
+לבית
+להתקשר ל{contact}
+לחפש {query}
+לכבות את הפנס
+לכבות פנס
+למסך הבית
+לפתוח {app}
+מה איכות האוויר
+מה אני אמור להגיד
+מה אני יכול לבקש ממך
+מה אני יכול להגיד
+מה אפשר להגיד
+מה את יודעת לעשות
+מה אתה יודע לעשות
+מה אתה מסוגל לעשות
+מה האפשרויות שלי
+מה החדשות היום
+מה הטמפרטורה ב{query}
+מה היום
+מה הכתובת שלי
+מה המספר של {contact}
+מה השעה
+מה השעה אצלנו
+מה השעה בדיוק
+מה השעה בטוקיו
+מה השעה כרגע
+מה השעה עכשיו
+מה השעה עכשיו בדיוק
+מה התאריך
+מה התאריך היום
+מה התאריך העברי
+מה התאריך עכשיו
+מה התאריך של היום בבקשה
+מה התוצאה של המשחק
+מה התחזית
+מה התחזית לסוף השבוע ב{query}
+מה יש בטלוויזיה הערב
+מה יש לי ביומן
+מה כתוב בגוגל על {query}
+מה מדד הקרינה
+מה מזג האוויר
+מה מזג האוויר ב{query}
+מה מזג האוויר מחר
+מה מצב הסוללה שלי
+מזג אוויר ל{query}
+מזג האוויר
+מזג האוויר ב{query}
+מזג האוויר להיום
+מזג האוויר מחר
+מחק את כל התמונות שלי
+מי התקשר אליי
+מי זה {contact}
+מי כיוון את המעורר הזה
+מי שר את השיר הזה
+מי שר את זה
+מיוט
+מסך הבית
+מסך ההגדרות
+מסלול ל{query}
+מסלול נסיעה ל{query}
+מספיק אור תכבה את הפנס
+מספיק פנס
+מעורר ל{time}
+מצא ברשת {query}
+מצב הסוללה
+מצב וידאו
+מצב סלפי
+מצלמה
+מצלמה קדמית
+מצלמה קדמית בבקשה
+מצלמת סלפי
+מתי {app} נפתח
+מתי {contact} התקשר
+מתי אני צריך לקום
+מתי אני קם מחר
+מתי הבחירות
+מתי הזריחה
+מתי היה המעורר האחרון
+מתי המעורר הבא
+מתי הפגישה הבאה שלי
+מתי השעון המעורר
+מתי השקיעה היום
+מתי יום ההולדת של {contact}
+מתי יצלצל המעורר
+מתי יצלצל המעורר הבא
+מתי נסגר בית המרקחת
+מתי פסח השנה
+נגן {query}
+נווט ל{query}
+נווט ל{query} ב{app}
+נווט לעבודה
+נוסעים ל{query}
+ניווט ל{query}
+סאונד כבוי
+סגור את הפנס
+סלפי
+סמס ל{contact}
+ספירה לאחור {duration}
+ספירה לאחור של {duration}
+ספר לי בדיחה
+ספר לי עובדה מעניינת
+סרטון
+עבור ל{app}
+עזרה
+עזרה קולית
+על מה מכוון המעורר
+פחות ווליום
+פנס
+פנס בבקשה
+פנס דולק
+פנס כבוי
+פנס לכבות
+פנס על
+פקודות
+פתח {app}
+פתח {app} בעצם תבטל
+פתח {app} וגם התקשר ל{contact}
+פתח את {app}
+פתח הגדרות
+פתח הגדרות {setting}
+פתח הגדרות בלינק
+פתח לי בבקשה את {app}
+פתח מצלמה במצב סלפי
+פתח שיחה עם {contact} ב{messenger}
+פתחי את {app}
+פתיחת הגדרות
+צילום
+צילום וידאו
+צלם
+צלם אותי
+צלם וידאו
+צלם משהו
+צלם סלפי
+צלם סרטון
+צלם תמונה
+צלמי לי תמונה
+צלמי סרטון
+צלצל ל{contact}
+צפוי גשם
+צריך מטריה היום
+קול חזק יותר
+קול חלש יותר
+קול כבוי
+קח אותי אל {app}
+קח אותי הביתה
+קח אותי ל{query} עם {app}
+קח אותי להגדרות {setting}
+קח אותי להגדרות של בלינק
+קח אותי למסך הבית
+קח אותי לשדה התעופה
+קנה לי כרטיס לרכבת
+קפוץ ל{app}
+קפוץ להגדרות
+קצת יותר חזק בבקשה
+קצת יותר חלש בבקשה
+קר בחוץ
+רמת הסוללה
+רשימת פקודות
+רשימת פקודות קוליות
+שיחה ל{contact}
+שיחה קולית ל{contact}
+שים {query} ב{app}
+שים לי את {query}
+שלום לך
+שלח הודעה ל{contact}
+שלח ל{contact} הודעה
+שלח מסרון למספר {phone}
+שלחי הודעה אל {contact} דרך {messenger}
+שלחי ל{contact} הודעה ב{messenger}
+שמתי מעורר למחר
+שעון מעורר
+שעון מעורר חדש
+שעון מעורר חדש ל{time}
+שעון מעורר ל{time}
+תאיר לי עם הפנס
+תאריך
+תאריך של היום בבקשה
+תבדוק את הסוללה
+תבדוק את השעון המעורר
+תבדוק את מזג האוויר
+תבדוק באינטרנט {query}
+תבדוק בגוגל {query}
+תבדוק לי ברשת מה זה {query}
+תבדוק מה השעה
+תבדקי את הסוללה
+תבדקי באינטרנט {query}
+תבדקי מה השעה
+תבדקי מתי המעורר שלי
+תבטל את ההשתקה
+תבטל את המסלול
+תבטל את השעון המעורר
+תביא אותי ל{query}
+תביא לי את {app}
+תביא לי את ההגדרות
+תברר באינטרנט {query}
+תגביר
+תגביר את הווליום
+תגביר את המדיה
+תגביר את המוזיקה
+תגביר את העוצמה
+תגביר את הצליל
+תגביר את הקול
+תגביר את זה
+תגביר בבקשה
+תגביר לי
+תגביר עוד
+תגביר קצת
+תגביר קצת את הווליום
+תגביר קצת יותר
+תגבירי
+תגבירי את הקול
+תגגל {query}
+תגגלי {query}
+תגדיר {setting}
+תגדיר את בלינק
+תגדיר התראה ל{time}
+תגדיר שעון מעורר ל{time}
+תגדירי טיימר של {duration}
+תגיד את התאריך
+תגיד לי את השעה
+תגיד לי את התאריך היום
+תגיד לי באילו פקודות אפשר להשתמש
+תגיד לי כמה השעה
+תגיד לי כמה סוללה יש
+תגיד לי מה השעה
+תגיד לי מה התאריך
+תגיד לי מה מזג האוויר ב{query}
+תגיד לי מתי המעורר
+תגיד מה השעה
+תגידי לי איזה יום היום
+תגידי לי מה השעה
+תדאג שאקום ב{time}
+תדלג על השיר
+תדליק {setting}
+תדליק את האור במטבח
+תדליק את הטלוויזיה
+תדליק את המצלמה
+תדליק את המצלמה הקדמית
+תדליק את הפלאש
+תדליק את הפנס
+תדליק את הפנס של הטלפון
+תדליק את הרדיו
+תדליק לי את הפנס
+תדליק לי את הפנס בבקשה
+תדליק לי פנס
+תדליק מוזיקה
+תדליק פנס
+תדליקי {setting}
+תדליקי את הפנס
+תדרג את {app}
+תדרג את המסעדה
+תהפוך את המצלמה
+תוביל אותי ל{query}
+תוביל אותי ל{query} עם {app}
+תוביל אותנו ל{query}
+תודה רבה
+תוכל לבדוק אם יש לי מעורר
+תוכל לבדוק כמה סוללה נשארה
+תוכל לבדוק לי מה השעה
+תוכל להגיד לי מה השעה
+תוכל להדליק את הפנס
+תוכל להעיר אותי ב{time}
+תוכל להפעיל את {app}
+תוכל להפעיל טיימר ל{duration}
+תוכל להתקשר ל{contact}
+תוכל לחפש {query}
+תוכל לכבות את הפנס
+תוכל למצוא {query} בסביבה
+תוכל לפתוח את {app}
+תוכל לפתוח הגדרות
+תוכל לפתוח הגדרות {setting}
+תוכל לשלוח הודעה ל{contact}
+תוכלי להגיד לי איזה יום היום
+תוכלי למצוא {query} קרוב
+תוסיף אירוע ליומן
+תוסיף את {contact} לאנשי הקשר
+תוסיף התראה ב{time}
+תוציא מצלמה
+תוציא שיחה ל{contact}
+תוריד את הווליום
+תוריד את הסאונד לאפס
+תוריד את העוצמה
+תוריד את הפנס
+תוריד את הצליל
+תוריד את הקול בבקשה
+תוריד את הקול לגמרי
+תוריד את הקול קצת
+תוריד את השיר הזה
+תוריד ווליום
+תוריד עוד
+תוריד קצת
+תוריד קצת את הקול
+תורידי את הקול
+תזכיר לי איזה יום היום
+תזכיר לי לקנות חלב
+תזמין לי טיסה לפריז
+תזמין לי מונית
+תזמין פיצה
+תזמין שולחן במסעדה
+תחבר {setting}
+תחזור הביתה
+תחזור למסך הבית
+תחזור על השיר
+תחזיר אותי הביתה
+תחזיר אותי לדף הבית
+תחזיר אותי למסך הבית בבקשה
+תחזיר אותי למסך הראשי
+תחזית ל{query}
+תחזית מזג אוויר
+תחזרי הביתה
+תחזרי למסך הבית
+תחייג {phone}
+תחייג בבקשה ל{contact}
+תחייג ל{contact}
+תחייגי ל{contact}
+תחליש
+תחליש את העוצמה
+תחליש את הצליל
+תחסום את {contact}
+תחפש {query}
+תחפש באינטרנט {query}
+תחפש בגוגל {query}
+תחפש ברשת על {query}
+תחפש לי {query}
+תחפש לי באינטרנט על {query}
+תחפש לי מידע על {query}
+תחפשי {query}
+תחפשי ברשת {query}
+תטעין את הטלפון מהר יותר
+תיכנס לאפליקציית ההגדרות
+תיכנס לאפשרויות של {setting}
+תיכנסי ל{app}
+תיכנסי להגדרות
+תיקח אותי ל{query} ב{app}
+תיקח אותי ל{query} עם {app}
+תירשם לערוץ
+תכבה {setting}
+תכבה את האור של הפנס
+תכבה את הווליום
+תכבה את הסאונד
+תכבה את הפלאש
+תכבה את הפנס
+תכבה את הפנס בטלפון
+תכבה את הקול
+תכבה את הקול של הניווט
+תכבה את השעון המעורר
+תכבה את כל הסאונד
+תכבה כבר את הפנס
+תכבה לי את הפנס
+תכבה לי את הפנס בבקשה
+תכבה פנס
+תכבה פנס בבקשה
+תכבי {setting}
+תכבי את הפנס
+תכבי את הקול
+תכבי לי את הפנס
+תכוון אותי ל{query}
+תכוון את {setting}
+תכוון טיימר ל{duration}
+תכוון לי שעון מעורר על {time}
+תכוון שעון מעורר
+תכוון שעון מעורר ל{time}
+תכווני מעורר ל{time}
+תכווני שעון מעורר
+תכין את המצלמה הקדמית
+תכין את המצלמה לצילום וידאו
+תכין את המצלמה לתמונה
+תכניס אותי ל{app}
+תכנס ל{app}
+תכנס להגדרות
+תכנס להגדרות {setting}
+תכנס להגדרות בלינק
+תכתבי ל{contact}
+תכתבי ל{contact} ב{messenger}
+תכתוב הודעה ל{contact}
+תכתוב הודעה ל{contact} ב{messenger}
+תכתוב ל{contact}
+תכתוב ל{contact} ב{messenger}
+תכתוב משהו ל{contact}
+תלמד אותי את הפקודות
+תמדוד {duration}
+תמדוד לי {duration}
+תמונה
+תמונה שלי
+תמחק את {contact} מאנשי הקשר
+תמחק את האפליקציה
+תמחק את הסרטון האחרון
+תמחק את השיר הזה
+תמחק את השעון המעורר
+תמחק את התמונה האחרונה
+תמצא {query} באזור שלי
+תמצא {query} קרוב אליי
+תמצא לי {query}
+תמצא לי {query} באזור
+תמצא לי {query} בסביבה שלי
+תמצא לי באינטרנט {query}
+תמצא לי דרך ל{query}
+תמצאי {query} באזור
+תמצאי {query} קרוב
+תמצאי לי {query} ליד
+תמצאי לי מידע ברשת על {query}
+תמצאי מידע על {query}
+תן לי דוגמאות
+תן לי הוראות הגעה ל{query}
+תן לי עזרה
+תנגן {query}
+תנגן את {query} ב{app}
+תנגן את הלהיט של {query}
+תנגן בבקשה {query}
+תנגן לי {query}
+תנגן לי את השיר {query}
+תנגן מוזיקה
+תנגן משהו של {query} ב{app}
+תנגן שיר של {query}
+תנגני {query}
+תנווט אותי ל{query} בבקשה
+תנווט אותנו ל{query}
+תנווט ל{query}
+תנווט ל{query} עם {app}
+תנווט לי ל{query}
+תנווטי ל{query}
+תנמיך
+תנמיך את הווליום
+תנמיך את המדיה
+תנמיך את המוזיקה
+תנמיך את העוצמה
+תנמיך את הקול
+תנמיך את זה
+תנמיך בבקשה
+תנמיך לי
+תנמיך עוד
+תנמיך קצת את הווליום
+תנמיך קצת יותר
+תנמיכי
+תנמיכי את הקול
+תנסה להתקשר ל{contact}
+תנעל את המסך
+תנתק {setting}
+תסביר לי איך להשתמש בך
+תסביר לי מה אפשר להגיד לך
+תסגור את הפנס
+תסגור הכל ותחזור הביתה
+תסגור פנס
+תסגרי את הפנס
+תסדר את {setting}
+תסיר את {app}
+תסמס ל{contact}
+תספור {duration}
+תספור לאחור {duration}
+תספור לי {duration}
+תסריט את זה
+תעבור ל{app}
+תעבור להגדרות
+תעבור להגדרות {setting}
+תעבור להגדרות של בלינק
+תעבור לווידאו ותקליט
+תעבור למסך הבית
+תעבור למצלמה הקדמית
+תעבור למצלמת סלפי
+תעביר אותי להגדרות של {setting}
+תעביר הודעה ל{contact}
+תעביר כסף ל{contact}
+תעדכן את {app}
+תעזור לי
+תעזרי לי
+תעיר אותי ב{time}
+תעיר אותי בשעה {time}
+תעיר אותי מחר ב{time}
+תעיר אותי מחר ב{time} בבקשה
+תעירי אותי ב{time}
+תעלה את {app}
+תעלה את הווליום
+תעלה את העוצמה
+תעלה את הצליל
+תעלה את הקול בבקשה
+תעלה ווליום
+תעלה קצת
+תעלה קצת את הקול
+תעלי את הקול
+תעלי לי את {app}
+תעצור את הטיימר
+תעצור את המוזיקה
+תערבב את הפלייליסט
+תעשה גוגל על {query}
+תעשה חיפוש {query}
+תעשה חיפוש ברשת על {query}
+תעשה חיפוש על {query}
+תעשה לי חיפוש על {query}
+תעשה לי ניווט ל{query} ב{app}
+תעשה לי סלפי
+תעשה לי שעון מעורר ל{time}
+תעשה לי תמונת סלפי
+תעשה לייק לסרטון
+תעשה מיוט
+תעשה מיוט לטלפון
+תעשה סרטון
+תעשה צילום
+תעשה שיחה ל{contact}
+תעשה תמונה
+תעשי סלפי
+תפסיק את הניווט
+תפסיק את הפנס
+תפסיק את הקול
+תפעיל {app}
+תפעיל {setting}
+תפעיל את {app}
+תפעיל את {query} ב{app}
+תפעיל את האפליקציה {app}
+תפעיל את המצלמה שמצלמת אותי
+תפעיל את הפנס
+תפעיל את הפנס בטלפון
+תפעיל טיימר
+תפעיל טיימר ל{duration}
+תפעיל לי את {app}
+תפעיל לי את הפנס
+תפעיל לי טיימר של {duration}
+תפעיל מוזיקה של {query}
+תפעיל פנס
+תפעיל שירים של {query}
+תפעילי את {app}
+תפעילי את הפנס
+תפעילי טיימר
+תפעילי טיימר ל{duration}
+תפעילי לי את {query}
+תפעילי פנס
+תפריט הגדרות
+תפתח {app}
+תפתח {app} ותנווט ל{query}
+תפתח את {app}
+תפתח את אפליקציית הגדרות
+תפתח את האפליקציה {app}
+תפתח את ההגדרות
+תפתח את ההגדרות של {setting}
+תפתח את ההגדרות של בלינק
+תפתח את ההגדרות של הטלפון שלי
+תפתח את המצלמה
+תפתח את המצלמה הקדמית
+תפתח את המצלמה כדי שאצלם
+תפתח את המצלמה לצילום תמונה
+תפתח את הפנס
+תפתח את מצלמת הווידאו
+תפתח הגדרות
+תפתח הגדרות {setting}
+תפתח הגדרות לאנצר
+תפתח לי את {app}
+תפתח לי את הגדרות בלינק
+תפתח לי את ההגדרות של {setting}
+תפתח מצלמה
+תפתח מצלמה קדמית
+תפתח מצלמת וידאו
+תפתח ניווט ל{query}
+תפתח פנס
+תפתח שיחה עם {contact} ב{messenger}
+תפתחי {app}
+תפתחי את הגדרות ה{setting}
+תפתחי את היישום {app}
+תפתחי את המצלמה הקדמית
+תפתחי הגדרות
+תפתחי הגדרות {setting}
+תפתחי הגדרות בלינק
+תפתחי לי את העמוד של הגדרות {setting}
+תפתחי לי את עמוד ההגדרות של המשגר
+תפתחי מצלמה
+תצא למסך הבית
+תציג את הבית
+תציג את ההגדרות של {setting}
+תציג את מסך הבית
+תציג הגדרות משגר
+תציג לי את האפליקציה {app}
+תציג פקודות
+תציג תוצאות חיפוש על {query}
+תצלם
+תצלם אותי
+תצלם את זה
+תצלם וידאו
+תצלם לי סרטון
+תצלם לי תמונה
+תצלם מסך
+תצלם סלפי
+תצלם סרטון
+תצלם תמונה
+תצלם תמונה מהירה
+תצלם תמונה שלי במצלמה הקדמית
+תצלמי אותי סלפי
+תצלמי את זה
+תצלמי סלפי
+תצלמי סרטון
+תצלמי תמונה
+תצלצל ל{contact}
+תצלצלי ל{contact}
+תקבע שעון מעורר ל{time}
+תקבע שעון מעורר ל{time} בבקשה
+תקחי אותי למסך הבית
+תקליט אותי
+תקליט וידאו
+תקליטי וידאו
+תקפיץ {query} ב{app}
+תקפיץ את {app}
+תקריא לי את ההודעות
+תקריא לי את החדשות
+תראה את ההגדרות של בלינק
+תראה במפה {query} באזור
+תראה במפה {query} קרוב
+תראה לי {query} בסביבה
+תראה לי {query} קרובים
+תראה לי איך מגיעים ל{query} ב{app}
+תראה לי את {app}
+תראה לי את אפשרויות {setting}
+תראה לי את האפליקציה {app}
+תראה לי את הדרך ל{query}
+תראה לי את ההגדרות של המשגר
+תראה לי את התמונות שלי
+תראה לי את מזג האוויר
+תראה לי את מסך ההגדרות של המכשיר
+תראה לי הגדרות
+תראה לי הגדרות {setting}
+תראה לי פקודות
+תראי את ההעדפות של בלינק
+תראי לי את מסך הבית
+תראי לי רשימה של הפקודות הנתמכות
+תרים את הווליום
+תרים טלפון ל{contact}
+תרים ל{contact} טלפון
+תריץ {app}
+תריץ אחורה את השיר
+תריץ את {app}
+תשאיר הודעה ל{contact}
+תשיג לי את {contact} בטלפון
+תשים {query}
+תשים טיימר ל{duration}
+תשים טיימר על {duration}
+תשים לי {query} ב{app}
+תשים לי טיימר על {duration}
+תשים לי מעורר ב{time}
+תשים לי שעון של {duration}
+תשים שירים של {query}
+תשים שעון מעורר ל{time}
+תשים שעון מעורר על {time}
+תשלח הודעה ל{contact}
+תשלח הודעה ל{contact} ב{messenger}
+תשלח הודעה למספר {phone}
+תשלח הודעת {messenger} ל{contact}
+תשלח ל{contact} ב{messenger}
+תשלח ל{contact} הודעה
+תשלח ל{contact} הודעה ב{messenger}
+תשלח ל{contact} הודעה קצרה ב{messenger}
+תשלח ל{contact} סמס
+תשלחי הודעה ל{contact}
+תשלחי ל{contact} ב{messenger}
+תשלחי מסרון אל {phone}
+תשמור את המקום הזה
+תשמור את השיר הזה
+תשמיע {query}
+תשמיע את השיר {query}
+תשמיע לי את {query} ב{app}
+תשמיע לי מוזיקה
+תשמיע לי משהו של {query}
+תשמיע שירים של {query}
+תשמיעי {query}
+תשמיעי לי את {query}
+תשנה את אזור הזמן
+תשנה את התאריך
+תשנה הגדרות {setting}
+תשנה הגדרות של בלינק
+תשתיק
+תשתיק את האודיו
+תשתיק את האודיו בטלפון
+תשתיק את הווליום
+תשתיק את המוזיקה
+תשתיק את הסאונד
+תשתיק את הסרטון
+תשתיק את הקול
+תשתיק את הקול בבקשה
+תשתיק את זה
+תשתיק בבקשה
+תשתיק הכל
+תשתיק לי
+תשתיקי
+תשתיקי את הסרטון
+תשתף את המיקום שלי עם {contact}
+תשתף את התמונה עם {contact}
+תתחיל הקלטת וידאו
+תתחיל טיימר
+תתחיל טיימר של {duration}
+תתחיל להקליט
+תתחיל לנסוע ל{query}
+תתחיל לצלם
+תתחיל לצלם וידאו
+תתחיל מסלול ל{query} ב{app}
+תתחיל ניווט ל{query}
+תתחיל שיחה עם {contact}
+תתחילי הקלטת וידאו
+תתחילי לצלם סרטון
+תתחילי ספירה לאחור של {duration}
+תתכתב עם {contact}
+תתקשר אל {contact}
+תתקשר ל{contact}
+תתקשר ל{contact} עכשיו
+תתקשר ל{phone}
+תתקשר עכשיו ל{contact}
+תתקשרי ל{contact}
+תתקשרי למספר {phone}
+תתרגם את זה לאנגלית
+上网搜{query}
+上网搜索{query}
+下一个闹钟是几点
+下一首歌
+不要打开{app}
+不要给{contact}发消息
+东京现在几点
+主屏幕
+买一张火车票
+今天会下雨吗
+今天几号
+今天星期几
+今天是什么日期
+今天是几月几号
+你能做什么
+停止导航
+关手电
+关手电筒
+关掉声音
+关掉手电
+关掉手电筒
+关闭{setting}
+关闭手电筒
+几点了
+切换到自拍模式
+切换前置
+列出语音命令
+删除我的所有照片
+删除闹钟
+卸载{app}
+去{query}怎么走
+发短信给{contact}
+取消给{contact}的电话
+取消闹钟
+取消静音
+启动{app}
+启动器设置
+告诉我可以使用哪些命令
+告诉我日期
+告诉我时间
+呼叫{contact}
+回到主屏幕
+回到桌面
+回桌面
+在{app}上播放{query}
+在{messenger}上给{contact}留言
+在网上查找{query}
+堵车吗
+声音关掉
+声音大一点
+声音小一点
+大声点
+天气怎么样
+太吵了
+定{time}的闹钟
+定一个{time}的闹钟
+定时{duration}
+导航到{query}
+小声点
+带我去{query}
+帮助
+帮帮我
+帮我启动{app}
+帮我定{time}的闹钟
+帮我打开{app}
+帮我打给{contact}
+帮我找到Blink启动器的设置
+帮我找到{setting}的设置
+帮我找附近的{query}
+帮我拍一张照片
+帮我拍照
+帮我拨通{contact}
+帮我搜{query}
+帮我搜索关于{query}的信息
+帮我计时{duration}
+帮我返回首页桌面
+开{app}
+开始{duration}倒计时
+开始呼叫{contact}
+开始录像
+开始摄像
+开手电
+开手电筒
+开灯
+开车去{query}
+录一段视频
+录像
+录视频
+我可以说什么
+我在哪里
+我想听{query}
+我想录视频
+我想拍照
+我想自拍
+我想返回手机桌面
+我想进入Blink的设置
+我想进入{app}
+我想进入{setting}的设置
+我的闹钟几点
+我要使用{app}
+我要打电话给{contact}
+我要查看{setting}设置
+我要查看启动器设置
+我要查看命令说明
+我要查询{query}
+我要给{contact}发消息
+我需要Blink设置页面
+我需要{setting}设置页面
+我需要一个{duration}的计时器
+我需要一个{time}的闹钟
+我需要启动{app}
+我需要回到桌面
+我需要手电筒
+我需要拨打{phone}
+我需要有关{query}的网络信息
+我需要给{phone}发短信
+我需要语音命令的帮助
+手机设置
+手机还有多少电
+手电筒
+手电筒关掉
+手电筒打开
+打开Blink设置
+打开{app}
+打开{app}然后给{contact}打电话
+打开{app}算了取消
+打开{setting}
+打开{setting}设置
+打开与{contact}的{messenger}聊天
+打开主屏幕
+打开前置摄像头
+打开启动器设置
+打开手电筒
+打开摄像模式
+打开相机
+打开相机拍照
+打开系统设置
+打开设置
+打电话给{contact}
+找一下附近的{query}
+把声音关了
+把手电关了
+把手电筒关掉
+把手电筒打开
+拍一张
+拍个视频
+拍张照片
+拍照
+拍视频
+拨打{contact}的电话
+拨打{phone}
+拨打号码{phone}
+搜索{query}
+播放{query}
+放一首{query}
+放点音乐
+明天天气预报
+明天有闹钟吗
+显示{query}的网页结果
+显示{setting}选项
+显示主屏幕
+显示启动器设置
+显示命令
+显示语音命令帮助
+最近的{query}在哪里
+有哪些可用命令
+有哪些命令
+来张自拍
+查一下{query}
+查一下电量
+桌面设置
+照张相
+现在不要呼叫{contact}
+现在什么时间
+现在几点
+用{app}导航到{query}
+用{messenger}给{contact}发消息
+用{messenger}给{contact}发短信
+用前置相机
+电池还有多少
+电量多少
+百度{query}
+离我生日还有几天
+给{contact}发个信息
+给{contact}发消息
+给{contact}打电话
+给{contact}打电话然后发消息
+给号码{phone}发短信
+给我拍一张
+能在线查找{query}吗
+能打开{app}吗
+能打开{setting}选项吗
+能打开启动器选项吗
+能显示可用的语音命令吗
+能用{messenger}给{contact}发消息吗
+能给{contact}打电话吗
+能返回主屏幕吗
+自拍
+自拍一张
+药店几点关门
+计时{duration}
+订一份披萨
+设个{duration}的计时器
+设个{time}的闹钟
+设为静音
+设置
+设置{duration}的计时器
+设置{time}的闹钟
+请不要启动{app}
+请关闭手电筒
+请呼叫{contact}
+请回到桌面
+请在网络上搜索{query}
+请帮我列出支持的命令
+请帮我呼叫联系人{contact}
+请帮我在网上查询{query}
+请帮我打开{app}这个应用
+请帮我显示主屏幕
+请帮我给联系人{contact}发消息
+请打开Blink配置
+请打开{app}
+请打开{setting}面板
+请打开手电筒
+请显示{setting}的设置选项
+请显示启动器的设置选项
+请通过{messenger}联系{contact}
+请问现在几点钟
+调低音量
+调高音量
+返回主屏幕
+返回主页
+还剩多少电
+进入Blink偏好设置
+进入{app}
+进入{app}应用
+进入{setting}设置
+进入{setting}设置页面
+进入设置
+通过{messenger}给{contact}发消息
+闹钟什么时候响
+闹钟设在{time}
+闹钟设好了吗
+附近有{query}吗
+附近的{query}
+静音
+音量调大
+音量调小

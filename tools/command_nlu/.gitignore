@@ -1,8 +1,1 @@
 __pycache__/
-experiment/ParserBaseline.class
-experiment/ParserBaseline.java
-experiment/fasttext-training.txt
-v2/__pycache__/
-v2/run*/ParserBaseline.class
-v2/run*/ParserBaseline.java
-v2/run*/fasttext-train.txt

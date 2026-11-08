@@ -35,7 +35,7 @@ data class ModelAnalysis(
     fun span(vararg kinds: String): ModelSpan? = spans.firstOrNull { it.kind in kinds }
 }
 
-/** The thresholds the app acts on; see tools/command_nlu/v3/README-beta.md. */
+/** The thresholds the app acts on (bundle config.json); see tools/command_nlu/calibrate.py. */
 data class CommandPolicy(
     val temperature: Double,
     val qualityThreshold: Double,

@@ -93,7 +93,7 @@ class CommandTokenizerParityTest {
     }
 
     @Test fun gramsMatchPythonTraining() {
-        // Expected values printed by tools/command_nlu/v4/common.py grams().
+        // Expected values printed by tools/command_nlu/common.py grams().
         val expected =
             mapOf(
                 "ישתי" to listOf(2871, 2161, 2124, 974, 2054),

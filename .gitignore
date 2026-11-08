@@ -26,16 +26,10 @@ __pycache__/
 .eggs/
 
 # Local AI training: downloaded models/datasets and generated experiments
-/tools/command_nlu/**/work/
-/tools/command_nlu/**/data/
-/tools/command_nlu/experiment/
-/tools/command_nlu/v2/run*/
-/tools/command_nlu/v3/student-*/
-/tools/command_nlu/v3/teacher-heads/
-/tools/command_nlu/v3/vocabulary.json
-/tools/command_nlu/review/manifest.json
-/tools/command_nlu/review/candidates.jsonl
-/tools/command_nlu/review/review.html
+/tools/command_nlu/data/
+/tools/command_nlu/runs/
+/tools/command_nlu/bundle/
+/tools/command_nlu/teacher/
 *.npz
 *.npy
 *.safetensors
@@ -54,36 +48,8 @@ checkpoint.index
 *.keystore
 *.apk
 *.aab
-/tools/command_nlu/v3/runtime-apk-overhead.json
 /tools/command_nlu/**/.cache/
 /tools/command_nlu/**/wandb/
 /tools/command_nlu/**/mlruns/
-/tools/command_nlu/v3/bundle/
 # The shipped voice-command model is app source, not a training artifact.
 !/feature/launcher/src/main/assets/command_nlu/*.tflite
-/tools/command_nlu/v4/student-*/
-/tools/command_nlu/v4/bundle/
-/tools/command_nlu/v4/vocabulary.json
-/tools/command_nlu/v4/v3-student-a-named.npz
-/tools/command_nlu/v5/student-*/
-/tools/command_nlu/v5/bundle/
-/tools/command_nlu/v5/vocabulary.json
-/tools/command_nlu/v6/student-*/
-/tools/command_nlu/v6/bundle/
-/tools/command_nlu/v6/vocabulary.json
-/tools/command_nlu/v7/student-*/
-/tools/command_nlu/v7/bundle/
-/tools/command_nlu/v7/vocabulary.json
-/tools/command_nlu/v8/student-*/
-/tools/command_nlu/v8/bundle/
-/tools/command_nlu/v8/vocabulary.json
-/tools/command_nlu/v9/student-*/
-/tools/command_nlu/v9/bundle/
-/tools/command_nlu/v9/vocabulary.json
-/tools/command_nlu/v10/student-*/
-/tools/command_nlu/v10/bundle/
-/tools/command_nlu/v10/vocabulary.json
-/tools/command_nlu/v11/student-*/
-/tools/command_nlu/v11/bundle/
-/tools/command_nlu/v11/vocabulary.json
-/tools/command_nlu/v11/teacher/*.npy
