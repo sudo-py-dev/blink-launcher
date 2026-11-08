@@ -42,9 +42,8 @@ data class CommandPolicy(
     val riskLimit: Double,
     val supportMin: Double,
     val riskVeto: Boolean,
-    /** Only these risks block the parser; "ambiguous"/"unsupported" misfire on short commands. */
+    /** Risks that veto a command prediction. */
     val vetoRisks: Set<String> = setOf("negation", "cancellation", "multi_action"),
-    val parserFallback: Boolean,
 )
 
 /**
@@ -82,7 +81,6 @@ class CommandModel(
                 vetoRisks =
                     beta.optJSONArray("veto_risks")?.let { a -> List(a.length()) { a.getString(it) }.toSet() }
                         ?: setOf("negation", "cancellation", "multi_action"),
-                parserFallback = beta.optBoolean("parser_fallback", true),
             )
         val filename = beta.getString("model")
         require(filename.matches(Regex("[A-Za-z0-9_.-]+")) && ".." !in filename)

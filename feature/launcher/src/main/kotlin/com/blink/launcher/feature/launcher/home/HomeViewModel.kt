@@ -25,13 +25,13 @@ import com.blink.launcher.core.data.system.SystemShade
 import com.blink.launcher.core.data.usage.UsageImporter
 import com.blink.launcher.core.data.widgets.WidgetHostRepository
 import com.blink.launcher.core.data.workspace.WorkspaceRepository
-import com.blink.launcher.core.model.ThemeMode
 import com.blink.launcher.core.model.App
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
 import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.LaunchSource
 import com.blink.launcher.core.model.SlotTarget
+import com.blink.launcher.core.model.ThemeMode
 import com.blink.launcher.core.model.WidgetProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList

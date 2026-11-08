@@ -2802,3 +2802,948 @@ zero volume
 静音
 音量调大
 音量调小
+hello
+hi
+hey
+hi there
+good morning
+good evening
+good afternoon
+morning
+hey Blink how’s it going
+hi Blink
+hello Blink
+yo
+greetings
+hey you
+good night
+hiya
+howdy
+evening
+nice to meet you
+hello again
+hey there Blink
+thanks
+thanks a lot
+thank you so much
+many thanks
+thanks Blink
+thank you Blink
+cheers
+much appreciated
+thanks for the help
+thank you very much
+great thanks
+appreciate it
+thanks a bunch
+thank you for helping
+that’s great thank you
+perfect thanks
+thanks again
+awesome thank you
+nice one thanks
+thank you kindly
+I appreciate your help
+who are you
+what are you
+what is your name
+tell me your name
+what should I call you
+do you have a name
+who am I talking to
+introduce yourself
+what are you called
+who is this
+what’s your name again
+are you Blink
+what kind of assistant are you
+who made you
+what do I call you
+who’s speaking
+tell me who you are
+what are you exactly
+say your name
+who am I speaking with
+what’s this assistant called
+how are you
+how are you doing
+how’s it going
+how do you do
+are you okay
+how have you been
+what’s up
+how are things
+how’s your day
+you doing okay
+how are you today
+how’s life
+how do you feel
+are you doing well
+all good with you
+how’ve you been doing
+how is everything
+what’s new with you
+feeling good today
+how are you holding up
+you alright
+how’s your day going
+שלום
+היי
+הי
+בוקר טוב
+ערב טוב
+צהריים טובים
+לילה טוב
+אהלן
+אהלן בלינק
+היי בלינק
+שלום בלינק
+מה הולך
+יאללה היי
+בוקר אור
+אהלן וסהלן
+שלום שלום
+היי שם
+ברוך הבא
+נעים מאוד
+שלום שוב
+בוקר טוב בלינק
+תודה
+תודה לך
+תודה בלינק
+תודה רבה לך
+מערכה
+תודה על העזרה
+אחלה תודה
+מעולה תודה
+תודה ענקית
+תודה תודה
+יופי תודה
+תודה אחי
+תודה מותק
+מושלם תודה
+תודה שוב
+תודה על הכל
+אני מעריך את זה
+כל הכבוד תודה
+סבבה תודה
+תודה רבה באמת
+תודה שעזרת לי
+מי אתה
+מה אתה
+מה השם שלך
+מה שמך
+תגיד לי איך קוראים לך
+איך לקרוא לך
+יש לך שם
+עם מי אני מדבר
+תציג את עצמך
+מי זה
+את בלינק
+אתה בלינק
+איזה עוזר אתה
+מי יצר אותך
+מי את
+איך אומרים את השם שלך
+מי מדבר
+תגיד מי אתה
+מה אתה בדיוק
+תגיד את השם שלך
+איך קוראים לעוזר הזה
+מה שלומך
+מה נשמע
+מה קורה
+מה המצב
+איך אתה
+איך את
+הכל טוב
+מה העניינים
+איך הולך
+מה איתך
+איך היה היום שלך
+אתה בסדר
+מה שלומך היום
+איך אתה מרגיש
+מה חדש
+הכל בסדר איתך
+מה קורה איתך
+איך עובר היום
+שלומך טוב
+מה שלומך בלינק
+איך הולך לך
+את בסדר
+привет
+здравствуй
+доброе утро
+добрый вечер
+приветствую
+спасибо
+большое спасибо
+благодарю
+спасибо за помощь
+спасибо тебе
+как тебя зовут
+кто ты
+как твоё имя
+представься
+с кем я говорю
+как дела
+как ты
+как поживаешь
+как настроение
+всё хорошо
+bonjour
+salut
+bonsoir
+coucou
+bonne journée
+merci
+merci beaucoup
+je te remercie
+merci pour ton aide
+merci bien
+comment tu t’appelles
+qui es tu
+quel est ton nom
+présente toi
+à qui je parle
+comment ça va
+ça va
+comment vas tu
+tu vas bien
+quoi de neuf
+你好
+早上好
+晚上好
+嗨
+您好
+谢谢
+非常感谢
+谢谢你
+多谢
+感谢你的帮助
+你叫什么名字
+你是谁
+你的名字是什么
+介绍一下你自己
+我在和谁说话
+你好吗
+最近怎么样
+你还好吗
+过得怎么样
+今天好吗
+say hello to everyone
+how old are you
+what’s the meaning of life
+are you a robot
+do you love me
+sing me a song
+what’s your favorite color
+can you dance
+where do you live
+tell me a story
+are you smarter than me
+תגיד שלום לכולם
+בן כמה אתה
+מה הטעם של החיים
+אתה רובוט
+אתה אוהב אותי
+תשיר לי שיר
+מה הצבע האהוב עליך
+אתה יודע לרקוד
+איפה אתה גר
+ספר לי סיפור
+אתה יותר חכם ממני
+could you bring {app} up for me
+go ahead and open {app}
+I’m after the {app} app
+where do I change my {setting}
+take me to my {setting} page
+I need the {setting} controls
+show me how Blink is set up
+go to this launcher’s preferences page
+Blink’s settings screen please
+can you dial {contact} for me
+place a phone call to {contact} now
+I’d like to ring {contact}
+write {contact} something on {messenger}
+text {contact} over {messenger}
+send off a message to {contact}
+look online for {query}
+do a quick search on {query}
+I want results for {query}
+go back to the main home
+show home again
+leave this and go home
+what are you able to help with
+tell me the things you can do
+how can you help me
+I want a picture of my face
+front camera selfie please
+let me snap myself
+open the camera for a picture
+I’m going to shoot a picture
+time to take a photo
+let’s record some video
+start filming please
+I want the camera in video mode
+get an alarm ready for {time}
+I want to be woken at {time}
+alarm me at {time}
+start counting {duration}
+give me a {duration} countdown
+I need {duration} on a timer
+light the flashlight
+flashlight on now please
+I need the torch on
+kill the flashlight now
+the torch can go off
+switch my flashlight off
+open the phone’s settings app please
+I want the system settings page
+go into my phone settings
+what time do you have
+what’s the clock say right now
+tell me the time please
+what is the date right now
+which date is it today
+what day of the month is today
+how much charge does my phone have
+how full is my battery now
+what’s my battery percentage
+what time is my next alarm set for
+when’s my alarm going off
+is there an alarm for the morning
+play some songs from {query}
+I’d like to hear {query} on {app}
+could you put {query} on
+what’s the forecast like today
+is it raining in {query} today
+how warm is it in {query}
+map out a route to {query}
+navigate me over to {query} with {app}
+I want to drive over to {query}
+find {query} nearby please
+is there a {query} close to here
+show me a {query} around me
+turn it up some more
+more volume please
+crank the sound up
+turn it down some more
+less sound please
+bring the sound down
+mute everything please
+turn the sound off completely
+make it silent
+hey hello
+good morning to you
+hi hi
+thanks so much
+that helped thank you
+really appreciate it
+what do people call you
+what is your name exactly
+who is this assistant
+how are you feeling
+how’s everything with you
+how is your day going so far
+תוכל להעלות לי את {app}
+תפתח בבקשה את {app}
+אני מחפש את האפליקציה {app}
+איפה משנים את ה{setting}
+תעביר אותי לעמוד של {setting}
+אני צריך את השליטה על {setting}
+תראה לי איך בלינק מוגדר
+תעבור להעדפות של הלאנצר הזה
+מסך ההגדרות של בלינק בבקשה
+תוכל לחייג ל{contact} בשבילי
+תעשה שיחת טלפון ל{contact} עכשיו
+אני רוצה לצלצל ל{contact}
+תכתוב ל{contact} משהו ב{messenger}
+תסמס ל{contact} דרך {messenger}
+תשלח הודעה קטנה ל{contact}
+תבדוק ברשת מה יש על {query}
+תעשה חיפוש מהיר על {query}
+אני רוצה תוצאות על {query}
+תחזור לבית הראשי
+תציג שוב את הבית
+תעזוב את זה ותחזור הביתה
+במה אתה יכול לעזור
+תגיד לי מה אתה יודע לעשות
+איך אתה יכול לעזור לי
+אני רוצה תמונה של הפנים שלי
+סלפי במצלמה הקדמית בבקשה
+תן לי לצלם את עצמי
+תפתח את המצלמה לתמונה
+אני הולך לצלם תמונה
+הגיע הזמן לצלם
+בוא נקליט קצת וידאו
+תתחיל לצלם בבקשה
+אני רוצה את המצלמה במצב וידאו
+תשים מעורר ל{time}
+אני רוצה שיעירו אותי ב{time}
+מעורר לי ב{time}
+תתחיל לספור {duration}
+תן לי ספירה לאחור של {duration}
+אני צריך {duration} בטיימר
+תאיר עם הפנס
+פנס עכשיו בבקשה
+אני צריך את הפנס דולק
+תכבה עכשיו את הפנס
+הפנס יכול להיכבות
+תכבה לי את הפנס של הטלפון
+תפתח את אפליקציית ההגדרות של הטלפון בבקשה
+אני רוצה את עמוד הגדרות המערכת
+תיכנס להגדרות הטלפון שלי
+מה השעה אצלך
+מה השעון אומר עכשיו
+תגיד לי את השעה בבקשה
+מה התאריך כרגע
+איזה תאריך היום
+כמה בחודש היום אנחנו
+כמה טעינה יש לטלפון שלי
+כמה מלאה הסוללה עכשיו
+מה אחוז הסוללה שלי
+לאיזו שעה מכוון המעורר הבא שלי
+מתי המעורר שלי מצלצל
+מכוון לי מעורר לבוקר
+תנגן שירים של {query}
+בא לי את {query} ב{app}
+תוכל לשים את {query}
+מה התחזית להיום
+יורד גשם ב{query} היום
+כמה חמים ב{query}
+תתכנן מסלול ל{query}
+תנווט אותי ל{query} עם {app}
+אני רוצה לנסוע עד {query}
+תמצא {query} בסביבה בבקשה
+יש {query} קרוב לכאן
+תראה לי {query} סביבי
+תגביר עוד קצת
+יותר ווליום בבקשה
+תרים את הקול
+תנמיך עוד קצת
+פחות קול בבקשה
+תוריד את הקול למטה
+תשתיק הכל בבקשה
+תכבה את הקול לגמרי
+תעשה שקט מוחלט
+היי שלום
+בוקר טוב לך
+הי הי
+תודה ענקית לך
+זה עזר תודה
+ממש מעריך את זה
+איך קוראים לך בעצם
+מה השם שלך בדיוק
+מי העוזר הזה
+איך ההרגשה שלך
+איך הכל אצלך
+איך עובר עליך היום
+send hello to grandma on Facebook
+what jokes do you know
+when is your birthday
+are you alive
+what’s the weather on Mars
+who won the election
+tell me something funny
+teach me Spanish
+what’s two plus two
+are you listening to me
+what music do you like
+do you have feelings
+תשלח שלום לסבתא בפייסבוק
+איזה בדיחות אתה מכיר
+מתי יום ההולדת שלך
+אתה חי
+מה מזג האוויר על מאדים
+מי ניצח בבחירות
+תגיד לי משהו מצחיק
+תלמד אותי ספרדית
+כמה זה שתיים ועוד שתיים
+אתה מקשיב לי
+איזו מוזיקה אתה אוהב
+יש לך רגשות
+delete every alarm
+erase my contact list
+buy a train ticket
+transfer money to my brother
+send an email to my boss
+uninstall the calculator
+restart the phone immediately
+unlock my bank account
+change my password for me
+read the last text aloud
+tell my neighbour good morning
+say thank you to my teacher
+who is the person calling me
+how are my investments doing
+translate this sentence into Japanese
+record my phone conversation
+turn the television off
+pay the electricity bill
+cancel my hotel reservation
+order a new phone
+remove my next alarm
+clear all the messages
+send my location to everyone
+switch off the entire phone
+tell my sister you are welcome
+how is the stock market doing
+what is the name of that singer
+who wrote this book
+tell a bedtime story
+disable every application
+delete the alarm I set yesterday
+purchase a cinema ticket for tonight
+read my private emails
+greet everyone in my contacts
+tell the caller good evening
+who owns this telephone number
+book me a flight for tomorrow
+wipe this phone completely
+send my bank details to a friend
+thank every person who called me
+how are the football teams doing
+what is my neighbour called
+תמחק את כל השעונים המעוררים
+תמחק את רשימת אנשי הקשר
+תקנה לי כרטיס לרכבת
+תעביר כסף לאח שלי
+תשלח אימייל לבוס שלי
+תסיר את המחשבון מהטלפון
+תפעיל מחדש את הטלפון מיד
+תפתח את חשבון הבנק הנעול שלי
+תשנה בשבילי את הסיסמה
+תקרא בקול את ההודעה האחרונה
+תגיד לשכן שלי בוקר טוב
+תגיד תודה למורה שלי
+מי האדם שמתקשר אליי
+מה שלום ההשקעות שלי
+תתרגם את המשפט הזה ליפנית
+תקליט את שיחת הטלפון שלי
+תכבה את הטלוויזיה
+תשלם את חשבון החשמל
+תבטל את ההזמנה למלון
+תזמין טלפון חדש
+תסיר את השעון המעורר הבא
+תמחק את כל ההודעות
+תשלח לכולם את המיקום שלי
+תכבה את הטלפון לגמרי
+תגיד לאחותי על לא דבר
+מה מצב הבורסה
+מה השם של הזמר הזה
+מי כתב את הספר הזה
+תספר סיפור לפני השינה
+תשבית את כל האפליקציות
+תמחק את המעורר שהגדרתי אתמול
+תקנה כרטיס לסרט הערב
+תקרא את האימיילים הפרטיים שלי
+תגיד שלום לכל אנשי הקשר שלי
+תגיד למתקשר ערב טוב
+למי שייך מספר הטלפון הזה
+תזמין לי טיסה למחר
+תאפס את הטלפון לחלוטין
+תשלח לחבר את פרטי הבנק שלי
+תגיד תודה לכל מי שהתקשר אליי
+מה שלום קבוצות הכדורגל
+איך קוראים לשכן שלי
+hello Blink, {command}, thank you
+hi there, {command}, thanks a lot
+שלום בלינק, {command}, תודה רבה
+היי לך, {command}, תודה על העזרה
+greetings Blink, {command}, much appreciated
+אהלן לך בלינק, {command}, תודה מכל הלב
+good day Blink, {command}, many thanks to you
+יום טוב בלינק, {command}, תודה על הסיוע
+do not carry out this request: {command}
+{command}, stop, cancel the whole request
+I was talking about {command}, not asking you to do it
+{command} and afterwards {other}
+אל תבצע את הבקשה הזאת: {command}
+{command}, עצור, תבטל את כל הבקשה
+דיברתי על {command}, לא ביקשתי לבצע
+{command} ולאחר מכן {other}
+never execute the request {command}
+{command}, wait, I withdraw that request
+this is only a discussion of {command}
+{command} followed immediately by {other}
+בשום מקרה לא לבצע את הבקשה {command}
+{command}, חכה, אני חוזר בי מהבקשה
+זה רק דיון על {command}
+{command} ומיד בהמשך {other}
+you must not perform the instruction {command}
+{command}, actually discard that entire request
+I am quoting an example: {command}
+{command} plus another request: {other}
+אסור לך לבצע את ההוראה {command}
+{command}, בעצם תתעלם מכל הבקשה הזאת
+אני מצטט דוגמה: {command}
+{command} ובקשה נוספת: {other}
+hello assistant, bring the {app} application onto my screen, thank you for that
+launch the application named {app} for me
+bring up the controls for {setting}
+show the configuration page for {setting}
+bring up the preferences belonging to Blink
+let me configure this Blink launcher
+hello assistant, make a voice call to {contact}, thanks for helping
+dial the contact named {contact}
+open a conversation with {contact} using {messenger}
+get a text message ready for {contact}
+search the internet regarding {query}
+bring up web results concerning {query}
+return me to the launcher home screen
+close this panel and return home
+give me examples of requests you understand
+explain which phone commands are supported
+get the front facing camera ready for a selfie
+open selfie mode for my own picture
+get the camera ready to take a photograph
+bring up still photo capture mode
+get the camera ready to record a movie
+open video recording mode for me
+schedule a wake up alarm for {time}
+create my alarm to ring at {time}
+begin a countdown lasting {duration}
+create a countdown timer lasting {duration}
+enable the phone flashlight now
+make the torch shine for me
+disable the phone flashlight now
+make the torch stop shining
+bring up Android system preferences
+show the general settings for this device
+read out the current local clock time
+tell me what time it currently is here
+read out today’s calendar date
+tell me the current day and date
+read out the remaining battery percentage
+tell me how much battery power remains
+read out the next scheduled alarm time
+tell me when the earliest upcoming alarm rings
+start playing the track {query}
+play the artist {query} using {app}
+show the weather forecast for {query}
+tell me the temperature forecast in {query}
+start route guidance toward {query}
+plan driving directions toward {query} using {app}
+locate a nearby {query} for me
+look around this area for a {query}
+increase the loudness a little for me
+raise the audio level another step
+decrease the loudness a little for me
+lower the audio level another step
+silence the media audio entirely
+reduce media sound to zero
+a very good morning Blink
+hello to you assistant
+you have been helpful thank you
+thank you for your assistance Blink
+please identify yourself to me
+which assistant am I speaking to now
+how has your day been so far Blink
+how are things going for you today
+שלום עוזר, תעלה למסך את היישום {app}, תודה לך על זה
+תפעיל בשבילי את היישום ששמו {app}
+תציג את הבקרה של {setting}
+תראה את עמוד התצורה של {setting}
+תציג את ההעדפות ששייכות לבלינק
+תאפשר לי להגדיר את הלאנצר בלינק
+שלום עוזר, תבצע שיחה קולית אל {contact}, תודה על הסיוע שלך
+תחייג לאיש הקשר בשם {contact}
+תפתח שיחה עם {contact} באמצעות {messenger}
+תכין הודעת טקסט עבור {contact}
+תחפש באינטרנט בנוגע ל{query}
+תציג תוצאות מהרשת בנושא {query}
+תחזיר אותי למסך הבית של הלאנצר
+תסגור את החלונית ותחזור לבית
+תן דוגמאות לבקשות שאתה מבין
+תסביר אילו פקודות לטלפון נתמכות
+תכין את המצלמה הקדמית לצילום סלפי
+תפתח מצב סלפי בשביל תמונה שלי
+תכין את המצלמה לצילום תמונה רגילה
+תציג את מצב צילום התמונות
+תכין את המצלמה להקלטת סרטון
+תפתח בשבילי מצב הקלטת וידאו
+תקבע צלצול השכמה לשעה {time}
+תיצור שעון מעורר שיצלצל ב{time}
+תפעיל ספירה לאחור באורך {duration}
+תיצור טיימר שיימשך {duration}
+תפעיל עכשיו את תאורת הפנס
+תגרום לפנס של הטלפון להאיר
+תפסיק עכשיו את תאורת הפנס
+תגרום לפנס של הטלפון להפסיק להאיר
+תציג את העדפות מערכת אנדרואיד
+תראה את ההגדרות הכלליות של המכשיר
+תקריא את השעה המקומית הנוכחית
+תגיד מה השעה כרגע כאן אצלנו
+תקריא את התאריך בלוח השנה היום
+תגיד מה היום והתאריך הנוכחיים
+תקריא את אחוז הסוללה שנותר
+תגיד כמה כוח נשאר בסוללה
+תקריא את שעת המעורר הקרוב
+תגיד מתי יצלצל המעורר הקרוב ביותר
+תתחיל לנגן את השיר {query}
+תנגן את האמן {query} באמצעות {app}
+תציג תחזית מזג אוויר עבור {query}
+תגיד מה תחזית הטמפרטורה ב{query}
+תתחיל הכוונה ליעד {query}
+תתכנן הוראות נסיעה לעבר {query} באמצעות {app}
+תאתר בשבילי {query} בקרבת המקום
+תחפש באזור הזה {query}
+תגדיל בשבילי קצת את עוצמת השמע
+תעלה את רמת השמע בעוד שלב
+תקטין בשבילי קצת את עוצמת השמע
+תוריד את רמת השמע בעוד שלב
+תשתיק לגמרי את שמע המדיה
+תוריד את צלילי המדיה לאפס
+שיהיה בוקר נעים בלינק
+שלום לך עוזר יקר
+עזרת לי מאוד תודה לך
+תודה על הסיוע שלך בלינק
+בבקשה תזדהה בפניי
+עם איזה עוזר אני משוחח כרגע
+איך עבר עליך היום עד עכשיו בלינק
+איך מתנהלים אצלך העניינים היום
+remove tomorrow’s wake up alarm permanently
+purchase two tickets for the theatre
+wire my savings to another account
+read the message I received yesterday
+tell the delivery driver hello for me
+send my teacher a big thank you
+how is the weather satellite doing
+who is the author of this message
+tell me whether I should change my password
+I wonder why people call their mothers
+explain how timers work without starting one
+the flashlight was switched off yesterday
+I am writing a story about calling a friend
+is saying good morning considered polite
+would my uncle like a new phone
+please repair the alarm clock in my kitchen
+I like the song called Hello
+the screen says thank you after payment
+the app name is How Are You
+what are the words of that greeting song
+תסיר לצמיתות את המעורר של מחר
+תרכוש שני כרטיסים לתיאטרון
+תעביר את החסכונות שלי לחשבון אחר
+תקרא את ההודעה שקיבלתי אתמול
+תגיד לשליח שלום בשמי
+תשלח למורה שלי תודה גדולה
+מה שלום לוויין מזג האוויר
+מי המחבר של ההודעה הזאת
+תגיד אם כדאי לי לשנות את הסיסמה
+מעניין למה אנשים מתקשרים לאמא שלהם
+תסביר איך טיימר עובד בלי להפעיל אותו
+אתמול כיבו את הפנס
+אני כותב סיפור על שיחה לחבר
+האם מנומס לומר בוקר טוב
+האם דוד שלי ישמח לטלפון חדש
+בבקשה תתקן את השעון המעורר במטבח
+אני אוהב את השיר שנקרא שלום
+על המסך כתוב תודה אחרי התשלום
+שם האפליקציה הוא מה שלומך
+מה המילים של שיר הברכה הזה
+hey there assistant
+hello my assistant
+a very good morning
+good evening assistant
+hiya Blink
+hello nice to see you
+hey nice to meet you
+morning there Blink
+hello there my friend
+hi again assistant
+hey good afternoon
+a big hello to you
+hello and good morning
+good to see you Blink
+hi good evening
+hello assistant Blink
+I really appreciate the help
+that helped me thank you
+you have been helpful thanks
+thanks for doing that
+thank you for your assistance
+I am grateful for your help
+that was useful thank you
+thanks so much for helping me
+thank you that worked
+cheers for the help
+many thanks for that
+I appreciate what you did
+thanks you helped a lot
+you were very helpful thank you
+thank you I appreciate it
+thanks for your time
+what name do you go by
+could you introduce yourself to me
+can you tell me who you are
+remind me what you are called
+how should I address you
+may I ask your name
+which assistant am I speaking to
+tell me a little about yourself
+are you the Blink assistant
+I would like to know your name
+what is the assistant called
+can I know your name
+please introduce yourself Blink
+who is speaking to me right now
+what should I call this assistant
+how has your day been
+how are you getting on
+is everything going well with you
+how are you feeling this morning
+are you having a good day
+how are things going for you
+hope you are doing well how are you
+how have things been with you
+are you feeling alright today
+how is your morning going
+how are you this evening
+everything alright with you Blink
+how are you getting along today
+how has today been for you
+are you well this morning
+how is it going with you today
+היי עוזר שלי
+שלום עוזר אישי
+בוקר נפלא בלינק
+ערב נעים בלינק
+היי טוב לראות אותך
+שלום נעים להכיר
+אהלן חבר שלי
+שלום שוב בלינק
+צהריים נעימים בלינק
+היי לך עוזר
+שלום ובוקר טוב
+אהלן טוב לראות אותך
+היי ערב נעים
+שלום לך בלינק
+בוקר טוב עוזר שלי
+היי שלום לך
+ממש תודה על הסיוע
+תודה זה ממש עזר לי
+אני מודה לך על העזרה
+תודה שהצלחת לעזור
+תודה לך על הסבלנות
+עזרת לי מאוד תודה
+תודה רבה על הסיוע שלך
+תודה זה בדיוק מה שרציתי
+אני מעריך מאוד את העזרה
+המון תודה על הכל
+תודה שהקדשת לי זמן
+תודה רבה לך בלינק
+זה היה מועיל תודה
+תודה מכל הלב בלינק
+איזה יופי תודה לך
+תודה רבה עזרת מאוד
+באיזה שם לקרוא לך
+אפשר לדעת איך קוראים לך
+תזכיר לי מה השם שלך
+איך לפנות אליך
+אפשר שתציג את עצמך
+איזה עוזר מדבר איתי
+איך קוראים לעוזר שאני מדבר איתו
+מה השם של העוזר הזה
+תגידי לי מי את
+האם קוראים לך בלינק
+מי העוזר שעונה לי
+אני רוצה לדעת איך קוראים לך
+ספר לי מי אתה
+תוכל לומר לי מה שמך
+איך אני אמור לקרוא לך
+איך לפנות לעוזר הזה
+איך היום שלך עובר
+איך אתה מרגיש הבוקר
+מה שלומך הערב
+האם הכל בסדר אצלך
+איך העניינים אצלך היום
+איך את מרגישה היום
+מה המצב איתך הבוקר
+איך עובר עליך הערב
+הכל הולך טוב אצלך
+איך הולך היום בלינק
+מה איתך היום עוזר
+אתה מרגיש טוב היום
+איך הבוקר שלך עובר
+מה נשמע אצלך בלינק
+איך עבר עליך היום
+מה שלומך הבוקר בלינק
+привет мой помощник
+добрый день Блинк
+рад тебя видеть
+привет снова Блинк
+спасибо за твою помощь
+ты мне очень помог спасибо
+благодарю за помощь
+большое спасибо тебе
+скажи как тебя зовут
+можно узнать твоё имя
+как мне к тебе обращаться
+ты помощник Блинк
+как проходит твой день
+как ты сегодня поживаешь
+у тебя всё хорошо
+как твоё настроение сегодня
+bonjour mon assistant
+salut à toi Blink
+content de te voir
+bonjour encore Blink
+merci pour toute ton aide
+je te remercie beaucoup
+tu m’as bien aidé merci
+un grand merci à toi
+peux tu me dire ton nom
+comment dois je t’appeler
+quel assistant me parle
+tu es l’assistant Blink
+comment se passe ta journée
+comment vas tu aujourd’hui
+tout va bien pour toi
+comment te sens tu ce matin
+你好我的助手
+很高兴见到你
+嗨又见面了
+助手早上好
+谢谢你的帮忙
+真的非常感谢你
+你帮了我大忙谢谢
+多谢你的帮助
+我应该怎么称呼你
+可以告诉我你的名字吗
+请说说你是谁
+你是哪个助手
+你今天过得好吗
+今天心情怎么样
+你最近还好吧
+你今天感觉怎么样
+tell my colleague good morning
+send everyone a greeting card
+thank the driver for me
+what is my doctor called
+how is my sister feeling today
+how was the football match
+change your name to Alex
+teach me how to greet people in Spanish
+write a thank you letter to my teacher
+introduce me to your friends
+תגיד לעמית שלי בוקר טוב
+תשלח לכולם כרטיס ברכה
+תגיד לנהג תודה בשמי
+איך קוראים לרופא שלי
+איך אחותי מרגישה היום
+איך היה משחק הכדורגל
+תשנה את השם שלך לאלכס
+תלמד אותי לברך אנשים בספרדית
+תכתוב מכתב תודה למורה שלי
+תכיר לי את החברים שלך
+hey assistant, {command}, thanks for helping
+good morning Blink, {command}, thank you for that
+hello my assistant, {command}
+{command}, thanks I appreciate it
+היי עוזר שלי, {command}, תודה על הסיוע
+בוקר נפלא בלינק, {command}, תודה לך על העזרה
+שלום עוזר אישי, {command}
+{command}, תודה אני מעריך את זה

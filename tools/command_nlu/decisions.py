@@ -95,7 +95,17 @@ def measure(rows, results, threshold=0., risk_limit=1., support_min=0.):
     known = gold != UNKNOWN
     unknown = ~known
     present = [r['f1'] for r in per.values() if r['support'] > 0]
+    replies = {'greeting', 'thanks', 'ask_name', 'how_are_you', 'help', 'home',
+               'ask_time', 'ask_date', 'ask_battery', 'ask_alarm'}
+    action_ids = [i for i, name in enumerate(INTENTS) if name not in replies | {'unknown'}]
+    action = accepted & np.isin(pred, action_ids)
+    chat_gold = np.isin(gold, [INTENTS.index(n) for n in ['greeting', 'thanks', 'ask_name', 'how_are_you']])
     return {
+        'accepted_action_precision': float(exact[action].mean()) if action.any() else None,
+        'accepted_action_count': int(action.sum()),
+        'wrong_action_count': int((action & ~exact.astype(bool)).sum()),
+        'actions_on_unknown': int((action & unknown).sum()),
+        'small_talk_recall': float((pred[chat_gold] == gold[chat_gold]).mean()) if chat_gold.any() else None,
         'count': len(rows), 'accuracy': float((pred == gold).mean()), 'macro_f1': float(np.mean(present)), 'per_intent': per,
         'whole_command_exact_match': float(exact.mean()), 'accepted_count': int(accepted.sum()),
         'accepted_command_precision': float(exact[accepted].mean()) if accepted.any() else None,

@@ -39,6 +39,11 @@ sealed interface VoiceCommand {
         val question: VoiceQuestion,
     ) : VoiceCommand
 
+    /** A greeting, a thank-you, "who are you", "how are you": answered aloud. */
+    data class Chat(
+        val kind: SmallTalk,
+    ) : VoiceCommand
+
     /** A song, artist or video; [query] null plays anything ("play some music"). */
     data class Play(
         val query: String?,
@@ -72,65 +77,16 @@ sealed interface VoiceCommand {
     data object Unknown : VoiceCommand
 }
 
-/** Fixed grammar. Unrecognized text never turns into a call, a web search, or another action. */
+/** Normalization and entity matching for commands recognized by the on-device model. */
 object VoiceCommands {
     fun key(text: String): String = TextNormalizer.words(text).joinToString(" ")
-
-    private val launcherSettingsPhrases =
-        listOf(
-            "launcher settings",
-            "open launcher settings",
-            "blink settings",
-            "open blink settings",
-            "הגדרות המשגר",
-            "הגדרות בלינק",
-            "פתח הגדרות בלינק",
-        ).map(::key)
-
-    /** The phone's own settings screen; "settings" alone never means Blink's settings. */
-    private val deviceSettingsPhrases =
-        listOf(
-            "settings",
-            "open settings",
-            "open the settings",
-            "go to settings",
-            "phone settings",
-            "open phone settings",
-            "open the phone settings",
-            "device settings",
-            "system settings",
-            "settings app",
-            "הגדרות",
-            "פתח הגדרות",
-            "תפתח הגדרות",
-            "תפתחי הגדרות",
-            "פתח את ההגדרות",
-            "תפתח את ההגדרות",
-            "פתיחת הגדרות",
-            "הגדרות הטלפון",
-            "הגדרות טלפון",
-            "הגדרות של הטלפון",
-            "הגדרות המכשיר",
-            "הגדרות מערכת",
-            "תכנס להגדרות",
-            "תעבור להגדרות",
-        ).map(::key)
-
-    /** Words that name Blink itself ("הגדרות בלינק", "launcher settings"); without one, settings are the phone's. */
-    private val launcherWords =
-        listOf("blink", "launcher", "בלינק", "משגר", "לאנצר", "מסך הבית", "home screen", "лаунчер", "lanceur", "启动器", "桌面")
-
-    /** A leading wake word ("היי בלינק, פתח הגדרות") does not count; "Blink settings" alone does. */
-    fun mentionsLauncher(text: String): Boolean {
-        if (key(text) in launcherSettingsPhrases) return true
-        val lower = stripFillers(text).lowercase()
-        return launcherWords.any { it in lower }
-    }
 
     /** Spoken padding around a command: "hey Blink, please open Maps now" → "open Maps". */
     private val leadingFillers =
         listOf(
             "hey blink",
+            "hi blink",
+            "hello blink",
             "ok blink",
             "okay blink",
             "blink",
@@ -191,143 +147,6 @@ object VoiceCommands {
     fun messenger(name: String): Messenger? =
         // Spaces ignored: "WhatsApp Business" normalizes to "whats app business".
         key(name).replace(" ", "").let { wanted -> messengers.entries.firstOrNull { key(it.key).replace(" ", "") == wanted }?.value }
-
-    private fun resolveMessage(name: String): VoiceCommand.Message {
-        for ((alias, messenger) in messengers) {
-            for (separator in listOf(" on ", " via ", " using ", " ב", " דרך ")) {
-                val suffix = separator + key(alias)
-                if (key(name).endsWith(suffix)) {
-                    val person = key(name).removeSuffix(suffix).trim()
-                    if (person.isNotEmpty()) return VoiceCommand.Message(person, messenger)
-                }
-            }
-        }
-        return VoiceCommand.Message(name)
-    }
-
-    fun parse(input: String): VoiceCommand {
-        // "Blink settings" names Blink itself; check it before "blink" is stripped as a wake word.
-        if (key(input) in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
-        val raw = stripFillers(input)
-        val text = key(raw)
-        if (text in listOf("home", "go home", "cancel", "בית", "מסך הבית", "בטל", "ביטול")) return VoiceCommand.Home
-        if (text in listOf("help", "commands", "עזרה", "פקודות")) return VoiceCommand.Help
-        VoiceQuestions.match(raw)?.let { return VoiceCommand.Question(it) }
-        VoiceMediaCommands.match(raw)?.let { return it }
-        if (text in deviceSettingsPhrases) return VoiceCommand.DeviceSettings
-        if (text in launcherSettingsPhrases) return VoiceCommand.LauncherSettings
-        val setting = { s: String -> VoiceCommand.Setting(s) }
-        val call = { s: String -> VoiceCommand.Call(s) }
-        val message = { s: String -> VoiceCommand.Message(s) }
-        val open = { s: String -> VoiceCommand.Open(s) }
-        val prefixes =
-            listOf(
-                "open settings for" to setting,
-                "settings for" to setting,
-                "הגדרות של" to setting,
-                // Blink cannot flip system toggles; these open the setting's own page or panel.
-                "turn on" to setting,
-                "turn off" to setting,
-                "switch on" to setting,
-                "switch off" to setting,
-                "enable" to setting,
-                "disable" to setting,
-                "הפעל את" to setting,
-                "הפעל" to setting,
-                "תפעיל" to setting,
-                "הדלק" to setting,
-                "תדליק" to setting,
-                "כבה" to setting,
-                "תכבה" to setting,
-                // Spoken Hebrew mostly uses the future form ("תתקשר"), often feminine ("תתקשרי").
-                "תתקשר אל" to call,
-                "תתקשרי אל" to call,
-                "תתקשר ל" to call,
-                "תתקשרי ל" to call,
-                "התקשרי ל" to call,
-                "תתקשר" to call,
-                "תתקשרי" to call,
-                "התקשרי" to call,
-                "תחייג ל" to call,
-                "תחייג" to call,
-                "חייגי" to call,
-                "תשלח הודעה ל" to message,
-                "תשלחי הודעה ל" to message,
-                "שלחי הודעה ל" to message,
-                "תשלח הודעה" to message,
-                "שלחי הודעה" to message,
-                "תחפש" to { s: String -> VoiceCommand.Search(s) },
-                "חפשי" to { s: String -> VoiceCommand.Search(s) },
-                "תפתח את" to open,
-                "תפתחי את" to open,
-                "פתחי את" to open,
-                "תפתח" to open,
-                "תפתחי" to open,
-                "פתחי" to open,
-                "start" to open,
-                "go to" to open,
-                "call" to { s: String -> VoiceCommand.Call(s) },
-                "dial" to { s: String -> VoiceCommand.Call(s) },
-                "התקשר אל" to { s: String -> VoiceCommand.Call(s) },
-                "התקשר ל" to { s: String -> VoiceCommand.Call(s) },
-                "התקשר" to { s: String -> VoiceCommand.Call(s) },
-                "חייג" to { s: String -> VoiceCommand.Call(s) },
-                "send a message to" to message,
-                "send a text to" to message,
-                "send text to" to message,
-                "text message to" to message,
-                "message to" to message,
-                "look up" to { s: String -> VoiceCommand.Search(s) },
-                "find" to { s: String -> VoiceCommand.Search(s) },
-                "take me to" to open,
-                "bring up" to open,
-                "send message to" to { s: String -> VoiceCommand.Message(s) },
-                "message" to { s: String -> VoiceCommand.Message(s) },
-                "text" to { s: String -> VoiceCommand.Message(s) },
-                "שלח הודעה ל" to { s: String -> VoiceCommand.Message(s) },
-                "שלח הודעה" to { s: String -> VoiceCommand.Message(s) },
-                "search for" to { s: String -> VoiceCommand.Search(s) },
-                "search" to { s: String -> VoiceCommand.Search(s) },
-                "חפש" to { s: String -> VoiceCommand.Search(s) },
-                "launch" to { s: String -> VoiceCommand.Open(s) },
-                "open" to { s: String -> VoiceCommand.Open(s) },
-                "פתח את" to { s: String -> VoiceCommand.Open(s) },
-                "פתח" to { s: String -> VoiceCommand.Open(s) },
-                "פתיחת" to { s: String -> VoiceCommand.Open(s) },
-            )
-        for ((prefix, make) in prefixes) {
-            val normalizedPrefix = key(prefix)
-            val attachedHebrew = normalizedPrefix.endsWith(" ל") && text.startsWith(normalizedPrefix)
-            if (!text.startsWith("$normalizedPrefix ") && !attachedHebrew) continue
-            val glued = attachedHebrew && !text.startsWith("$normalizedPrefix ")
-            val wordsToSkip = normalizedPrefix.split(' ').size - if (glued) 1 else 0
-            var name =
-                Regex("[\\p{L}\\p{N}\\p{M}]+")
-                    .findAll(raw)
-                    .drop(wordsToSkip)
-                    .joinToString(" ") { it.value.lowercase() }
-            if (glued) name = name.removePrefix("ל")
-            if (name.isEmpty()) return VoiceCommand.Unknown
-            if (make(name) is VoiceCommand.Open && name.endsWith(" settings")) {
-                return VoiceCommand.Setting(name.removeSuffix(" settings"))
-            }
-            if (make(name) is VoiceCommand.Open && name.startsWith(key("הגדרות") + " ")) {
-                return VoiceCommand.Setting(name.removePrefix(key("הגדרות") + " "))
-            }
-            val command = make(name)
-            if ('+' in raw && name.any(Char::isDigit) && name.all { it.isDigit() || it == ' ' }) {
-                if (command is VoiceCommand.Call) return VoiceCommand.Call("+" + name.replace(" ", ""))
-                if (command is VoiceCommand.Message) return VoiceCommand.Message("+" + name.replace(" ", ""))
-            }
-            return if (command is VoiceCommand.Message) resolveMessage(command.name) else command
-        }
-        // "Wi-Fi settings" / "הגדרות בלוטוס" without a verb.
-        val settingsWord = key("settings")
-        if (text.endsWith(" $settingsWord")) return VoiceCommand.Setting(text.removeSuffix(" $settingsWord"))
-        val hebrewSettings = key("הגדרות")
-        if (text.startsWith("$hebrewSettings ")) return VoiceCommand.Setting(text.removePrefix("$hebrewSettings "))
-        return VoiceCommand.Unknown
-    }
 
     /**
      * A Hebrew rendering of a whole Latin name: "נטפליקס" is Netflix, "יוטיוב" is YouTube,

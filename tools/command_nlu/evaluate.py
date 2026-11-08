@@ -7,13 +7,15 @@ test set is marked used; the next version needs a fresh one (freshtest.py).
 """
 import argparse
 import json
+import hashlib
 
 from common import APP_ASSETS, BUNDLE, DATA, RUNS, read, encode, manifest
 from decisions import proposals, measure
 from calibrate import lite
 
 KEYS = ['accepted_command_precision', 'correct_supported_coverage', 'unknown_rejection', 'macro_f1', 'accepted_count',
-        'false_action_proposal_count', 'accepted_wrong_command_count']
+        'false_action_proposal_count', 'accepted_wrong_command_count', 'accepted_action_precision',
+        'wrong_action_count', 'actions_on_unknown', 'small_talk_recall']
 
 
 def run(bundle, rows):
@@ -21,7 +23,7 @@ def run(bundle, rows):
     policy = config['beta_policy']
     vocab = json.loads((bundle / 'vocabulary.json').read_text())
     x, g, *_ = encode(rows, vocab)
-    decisions = proposals(rows, lite(bundle / policy['model'], x, g), policy['temperature'])
+    decisions = proposals(rows, lite(bundle / policy['model'], x, g, config['intents']), policy['temperature'])
     gate = (policy['quality_threshold'], policy['risk_limit'], policy['support_min'])
     languages = {}
     for lang in sorted({r['language'] for r in rows}):
@@ -39,6 +41,19 @@ if __name__ == '__main__':
     info = manifest()
     if not a.check and (info.get('test_used') or not a.run):
         raise SystemExit('Give the run name; the test set must be fresh (freshtest.py). --check recomputes without using it.')
+    if info['version'] >= 13:
+        candidate = json.loads((BUNDLE / 'config.json').read_text())
+        if candidate['version'] != info['version']:
+            raise SystemExit('Bundle version does not match the fresh test version; calibrate successfully first.')
+        if a.check and not info.get('test_used'):
+            raise SystemExit('The first evaluation must use the run name and mark the test used; --check is for later audit only.')
+        if not a.check:
+            calibration = json.loads((RUNS / a.run / 'calibration.json').read_text())
+            if calibration['run'] != a.run or calibration['version'] != info['version']:
+                raise SystemExit('Calibration report does not match this run/version.')
+            model = BUNDLE / candidate['beta_policy']['model']
+            if hashlib.sha256(model.read_bytes()).digest() != hashlib.sha256((RUNS / a.run / 'model.tflite').read_bytes()).digest():
+                raise SystemExit('Bundle weights do not match the selected run.')
     rows = read('test')
     result = {'test_rows': len(rows), 'shipped': run(APP_ASSETS, rows), 'new': run(BUNDLE, rows), 'synthetic': True}
     for name in ['shipped', 'new']:

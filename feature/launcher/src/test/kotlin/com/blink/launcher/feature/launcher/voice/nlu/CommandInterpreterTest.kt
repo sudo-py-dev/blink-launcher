@@ -3,6 +3,7 @@ package com.blink.launcher.feature.launcher.voice.nlu
 import com.blink.launcher.core.model.Messenger
 import com.blink.launcher.core.prediction.voice.MediaApp
 import com.blink.launcher.core.prediction.voice.NavigationApp
+import com.blink.launcher.core.prediction.voice.SmallTalk
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
 import com.blink.launcher.core.prediction.voice.VoiceQuestion
@@ -11,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CommandInterpreterTest {
-    private val policy = CommandPolicy(1.5, .6, .5, .5, riskVeto = true, parserFallback = true)
+    private val policy = CommandPolicy(1.5, .6, .5, .5, riskVeto = true)
 
     private fun analysis(
         intent: String,
@@ -20,20 +21,20 @@ class CommandInterpreterTest {
         vararg spans: ModelSpan,
     ) = ModelAnalysis(intent, accepted, if (accepted) .9 else .1, .9, .9, mapOf("negation" to risk), spans.toList())
 
-    @Test fun plainSettingsOpenThePhoneSettings() {
-        for (text in listOf("פתח הגדרות", "הגדרות הטלפון", "open settings", "היי בלינק תפתח הגדרות")) {
-            assertEquals(
-                text,
-                VoiceCommand.DeviceSettings,
-                CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command,
+    @Test fun smallTalkUsesAcceptedModelIntents() {
+        val phrases =
+            listOf(
+                Triple("greeting", "hello", SmallTalk.Greeting),
+                Triple("thanks", "thank you", SmallTalk.Thanks),
+                Triple("ask_name", "who are you", SmallTalk.Name),
+                Triple("how_are_you", "how are you", SmallTalk.HowAreYou),
             )
+        for ((intent, text, kind) in phrases) {
+            assertEquals(VoiceCommand.Chat(kind), CommandInterpreter.decide(text, analysis(intent), policy).command)
+            assertEquals(CommandSource.Model, CommandInterpreter.decide(text, analysis(intent), policy).source)
+            assertEquals(VoiceCommand.Unknown, CommandInterpreter.decide(text, analysis("unknown", false, .99), policy).command)
         }
-        assertEquals(
-            VoiceCommand.DeviceSettings,
-            CommandInterpreter.decide("phone settings", analysis("open_device_settings"), policy).command,
-        )
-        val generic = analysis("open_setting", spans = arrayOf(ModelSpan("setting", 5, 10, "phone")))
-        assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("open phone settings", generic, policy).command)
+        assertEquals(CommandSource.Rejected, CommandInterpreter.decide("don't say hello", analysis("greeting"), policy).source)
     }
 
     @Test fun alarmKeepsTheWordsAfterTheMarkedTime() {
@@ -81,9 +82,9 @@ class CommandInterpreterTest {
         ).forEach { (intent, question) ->
             assertEquals(intent, VoiceCommand.Question(question), CommandInterpreter.decide("anything", analysis(intent), policy).command)
         }
-        // The model abstains: the parser still answers a plain question.
+        // An unaccepted question never falls back to phrase matching.
         assertEquals(
-            VoiceCommand.Question(VoiceQuestion.Time),
+            VoiceCommand.Unknown,
             CommandInterpreter.decide("מה השעה", analysis("unknown", accepted = false), policy).command,
         )
     }
@@ -94,16 +95,6 @@ class CommandInterpreterTest {
                 text,
                 VoiceCommand.LauncherSettings,
                 CommandInterpreter.decide(text, analysis("open_launcher_settings"), policy).command,
-            )
-        }
-    }
-
-    @Test fun parserOpensPhoneSettingsWhenTheModelAbstains() {
-        for (text in listOf("הגדרות הטלפון", "תפתח את ההגדרות", "go to settings", "device settings")) {
-            assertEquals(
-                text,
-                VoiceCommand.DeviceSettings,
-                CommandInterpreter.decide(text, analysis("unknown", accepted = false), policy).command,
             )
         }
     }
@@ -145,6 +136,34 @@ class CommandInterpreterTest {
         assertEquals(false, CommandInterpreter.leadsWithNegation("search do not disturb mode"))
     }
 
+    @Test fun unacceptedOrMissingModelNeverFallsBackToPhrases() {
+        for (text in listOf("hello", "help", "cancel", "open settings", "call Mom", "תצלם סלפי", "מה השעה", "turn up the volume")) {
+            for (model in listOf(null, analysis("unknown", accepted = false))) {
+                val result = CommandInterpreter.decide(text, model, policy)
+                assertEquals(text, CommandSource.Rejected, result.source)
+                assertEquals(text, VoiceCommand.Unknown, result.command)
+            }
+        }
+        // An accepted intent with a missing required entity is also rejected.
+        assertEquals(VoiceCommand.Unknown, CommandInterpreter.decide("open camera", analysis("open_app"), policy).command)
+    }
+
+    @Test fun riskVetoRejectsEvenAnAcceptedPrediction() {
+        val result = CommandInterpreter.decide("anything", analysis("help", risk = .9), policy)
+        assertEquals(CommandSource.Rejected, result.source)
+        assertEquals(VoiceCommand.Unknown, result.command)
+    }
+
+    @Test fun settingsUseTheModelIntentAndEntity() {
+        assertEquals(VoiceCommand.DeviceSettings, CommandInterpreter.decide("anything", analysis("open_device_settings"), policy).command)
+        assertEquals(
+            VoiceCommand.LauncherSettings,
+            CommandInterpreter.decide("anything", analysis("open_launcher_settings"), policy).command,
+        )
+        val setting = analysis("open_setting", spans = arrayOf(ModelSpan("setting", 0, 9, "Bluetooth")))
+        assertEquals(VoiceCommand.Setting("Bluetooth"), CommandInterpreter.decide("anything", setting, policy).command)
+    }
+
     @Test fun acceptedModelDecides() {
         val text = "could I make a phone call to Tali Hillcrest"
         val result =
@@ -170,37 +189,6 @@ class CommandInterpreterTest {
         assertEquals(VoiceCommand.Message("Dana", Messenger.WhatsApp), result.command)
     }
 
-    @Test fun rejectedModelFallsBackToParser() {
-        val result = CommandInterpreter.decide("open camera", analysis("open_app", accepted = false), policy)
-        assertEquals(CommandSource.Parser, result.source)
-        assertEquals(VoiceCommand.Open("camera"), result.command)
-    }
-
-    @Test fun riskVetoBlocksParserActions() {
-        val result = CommandInterpreter.decide("call her instead", analysis("call_contact", accepted = false, risk = .9), policy)
-        assertEquals(CommandSource.Rejected, result.source)
-        assertEquals(VoiceCommand.Unknown, result.command)
-    }
-
-    @Test fun ambiguousRiskDoesNotBlockParser() {
-        // On the phone, "Call Mom" scored ambiguous=0.99; it must still reach the parser.
-        val analysis = ModelAnalysis("unknown", false, 0.0, .9, 0.0, mapOf("ambiguous" to .99, "unsupported" to .9), emptyList())
-        val result = CommandInterpreter.decide("Call Mom", analysis, policy)
-        assertEquals(CommandSource.Parser, result.source)
-        assertEquals(VoiceCommand.Call("mom"), result.command)
-    }
-
-    @Test fun riskVetoStillAllowsCancel() {
-        val result = CommandInterpreter.decide("cancel", analysis("home", accepted = false, risk = .9), policy)
-        assertEquals(VoiceCommand.Home, result.command)
-    }
-
-    @Test fun missingModelUsesParser() {
-        val result = CommandInterpreter.decide("call Mom", null, null)
-        assertEquals(CommandSource.Parser, result.source)
-        assertEquals(VoiceCommand.Call("mom"), result.command)
-    }
-
     @Test fun modelAlarmUsesItsTimeSpan() {
         val text = "תעיר אותי בשבע וחצי"
         val result =
@@ -212,11 +200,6 @@ class CommandInterpreterTest {
     @Test fun modelTimerWithoutLengthOpensTimer() {
         val result = CommandInterpreter.decide("טיימר חדש", analysis("set_timer"), policy)
         assertEquals(VoiceCommand.Activity(VoiceActivity.Timer(null)), result.command)
-    }
-
-    @Test fun activityWordsBackUpTheModel() {
-        val result = CommandInterpreter.decide("תצלם סלפי", analysis("unknown", accepted = false), policy)
-        assertEquals(VoiceCommand.Activity(VoiceActivity.Selfie), result.command)
     }
 
     @Test fun messengerInsideNameIsSplitOff() {

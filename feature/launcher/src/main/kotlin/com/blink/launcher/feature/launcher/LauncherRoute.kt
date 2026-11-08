@@ -390,7 +390,8 @@ fun LauncherRoute(
                             val grid = homeState.settings.gridPreset
                             // The cell the drop preview showed, so the app lands where the outline was.
                             val previewed = drag.plan?.takeIf { it.folderTarget == null && it.cell.page == pager.currentPage }?.cell
-                            val cell = previewed ?: m.bounds(grid).cellAt(
+                            val cell =
+                                previewed ?: m.bounds(grid).cellAt(
                                     point,
                                     grid.columns,
                                     grid.rows,

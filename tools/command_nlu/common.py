@@ -19,7 +19,8 @@ INTENTS = [
     'open_app', 'open_setting', 'open_launcher_settings', 'call_contact', 'message_contact', 'search_web',
     'home', 'help', 'take_selfie', 'take_photo', 'record_video', 'set_alarm', 'set_timer',
     'flashlight_on', 'flashlight_off', 'open_device_settings', 'ask_time', 'ask_date', 'ask_battery', 'ask_alarm',
-    'play_media', 'weather', 'navigate', 'find_nearby', 'volume_up', 'volume_down', 'volume_mute', 'unknown',
+    'play_media', 'weather', 'navigate', 'find_nearby', 'volume_up', 'volume_down', 'volume_mute',
+    'greeting', 'thanks', 'ask_name', 'how_are_you', 'unknown',
 ]
 UNKNOWN = INTENTS.index('unknown')
 KINDS = ['app', 'contact', 'setting', 'messenger', 'phone', 'query', 'time', 'duration']

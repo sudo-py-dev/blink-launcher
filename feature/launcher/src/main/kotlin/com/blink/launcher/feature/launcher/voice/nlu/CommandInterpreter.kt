@@ -2,6 +2,7 @@ package com.blink.launcher.feature.launcher.voice.nlu
 
 import android.content.Context
 import android.util.Log
+import com.blink.launcher.core.prediction.voice.SmallTalk
 import com.blink.launcher.core.prediction.voice.VoiceActivities
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceCommand
@@ -18,7 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Who decided a command. [Rejected]: the model flagged negation, cancellation or similar. */
-enum class CommandSource { Model, Parser, Rejected }
+enum class CommandSource { Model, Rejected }
 
 data class Interpretation(
     val command: VoiceCommand,
@@ -27,8 +28,8 @@ data class Interpretation(
 )
 
 /**
- * Beta: the on-device model decides first; the fixed-grammar parser covers what the model
- * does not accept. Downstream, people are still chosen by a tap, never called directly.
+ * The on-device model recognizes commands. Unaccepted or unavailable predictions do nothing.
+ * Downstream, people are still chosen by a tap, never called directly.
  */
 @Singleton
 class CommandInterpreter
@@ -61,7 +62,7 @@ class CommandInterpreter
                     runCatching { CommandModel(context.assets) }
                         .onFailure {
                             loadFailed = true
-                            Log.w(TAG, "Command model unavailable; using the parser", it)
+                            Log.w(TAG, "Command model unavailable; rejecting voice commands", it)
                         }.getOrNull()
             }
             return model
@@ -81,25 +82,15 @@ class CommandInterpreter
                 if (leadsWithNegation(text) || cancelsItself(text)) {
                     return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
                 }
+                if (analysis != null && policy != null && policy.riskVeto &&
+                    analysis.risks.any { (risk, value) -> risk in policy.vetoRisks && value >= policy.riskLimit }
+                ) {
+                    return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
+                }
                 if (analysis != null && analysis.accepted) {
                     toCommand(analysis, text)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
-                // Not accepted by the model: fixed activity words ("סלפי", "טיימר 5 דקות"), then the grammar.
-                val parsed = VoiceActivities.match(text)?.let(VoiceCommand::Activity) ?: VoiceCommands.parse(text)
-                val vetoes =
-                    analysis != null && policy != null && policy.riskVeto &&
-                        analysis.risks
-                            .filterKeys { it in policy.vetoRisks }
-                            .values
-                            .any { it >= policy.riskLimit }
-                // Closing the dialog or showing help is harmless, so only actions are vetoed.
-                if (vetoes && parsed !is VoiceCommand.Home && parsed !is VoiceCommand.Help) {
-                    return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
-                }
-                if (policy != null && !policy.parserFallback && analysis != null) {
-                    return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
-                }
-                return Interpretation(parsed, CommandSource.Parser, analysis)
+                return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
             }
 
             private val negations =
@@ -204,10 +195,6 @@ class CommandInterpreter
                     .map(VoiceCommands::key)
                     .toSet()
 
-            /** A setting span that only names the phone ("phone settings") is the settings home screen. */
-            private val genericSettingNames =
-                setOf("settings", "setting", "phone", "device", "system", "הגדרות", "טלפון", "הטלפון", "מכשיר", "המכשיר", "מערכת")
-
             fun toCommand(
                 analysis: ModelAnalysis,
                 text: String,
@@ -224,14 +211,11 @@ class CommandInterpreter
                     }
 
                     "open_setting" -> {
-                        name("setting")?.let {
-                            if (VoiceCommands.key(it) in genericSettingNames) VoiceCommand.DeviceSettings else VoiceCommand.Setting(it)
-                        }
+                        name("setting")?.let(VoiceCommand::Setting)
                     }
 
-                    // Blink's own settings only when the words name Blink; "פתח הגדרות" is the phone's.
                     "open_launcher_settings" -> {
-                        if (VoiceCommands.mentionsLauncher(text)) VoiceCommand.LauncherSettings else VoiceCommand.DeviceSettings
+                        VoiceCommand.LauncherSettings
                     }
 
                     "open_device_settings" -> {
@@ -332,6 +316,22 @@ class CommandInterpreter
 
                     "volume_mute" -> {
                         VoiceCommand.Volume(VolumeChange.Mute)
+                    }
+
+                    "greeting" -> {
+                        VoiceCommand.Chat(SmallTalk.Greeting)
+                    }
+
+                    "thanks" -> {
+                        VoiceCommand.Chat(SmallTalk.Thanks)
+                    }
+
+                    "ask_name" -> {
+                        VoiceCommand.Chat(SmallTalk.Name)
+                    }
+
+                    "how_are_you" -> {
+                        VoiceCommand.Chat(SmallTalk.HowAreYou)
                     }
 
                     "ask_time" -> {

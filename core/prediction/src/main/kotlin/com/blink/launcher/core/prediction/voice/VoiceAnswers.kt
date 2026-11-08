@@ -203,7 +203,7 @@ object VoiceAnswers {
 
     /**
      * A short follow-up that changes only what was asked: "לא, בשמונה" for an alarm, "no, ten
-     * minutes" for a timer, "לא, לאבא" for a call. A full command of its own is not a correction.
+     * minutes" for a timer, "לא, לאבא" for a call. The caller must interpret full commands with the model before trying a correction.
      */
     fun correction(
         topic: VoiceTopic,
@@ -211,7 +211,6 @@ object VoiceAnswers {
     ): VoiceCommand? {
         val words = Regex("\\S+").findAll(rest).map { it.value }.toList()
         if (words.isEmpty() || words.size > MAX_CORRECTION_WORDS) return null
-        if (VoiceActivities.match(rest) != null || VoiceCommands.parse(rest) != VoiceCommand.Unknown) return null
         return when (topic) {
             VoiceTopic.Alarm -> {
                 VoiceActivities.alarm(rest).takeIf { it.hour != null || it.inSeconds != null }?.let(VoiceCommand::Activity)

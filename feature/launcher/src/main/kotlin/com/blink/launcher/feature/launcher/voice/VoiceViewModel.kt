@@ -26,6 +26,7 @@ import com.blink.launcher.core.prediction.search.SearchLearning
 import com.blink.launcher.core.prediction.search.SearchMatcher
 import com.blink.launcher.core.prediction.search.TextNormalizer
 import com.blink.launcher.core.prediction.search.TinyTextModel
+import com.blink.launcher.core.prediction.voice.SmallTalk
 import com.blink.launcher.core.prediction.voice.VoiceActivity
 import com.blink.launcher.core.prediction.voice.VoiceAnswer
 import com.blink.launcher.core.prediction.voice.VoiceAnswers
@@ -76,6 +77,8 @@ data class VoiceUiState(
     val message: Int? = null,
     /** A spoken answer to a question ("It's 8:15 PM"), shown and said aloud. */
     val answer: String? = null,
+    /** After saying [answer], listen for a request ("Hi! What can I do for you?"). */
+    val listenAfter: Boolean = false,
     val busy: Boolean = false,
     val needsContacts: Boolean = false,
     val finished: Boolean = false,
@@ -161,15 +164,12 @@ class VoiceViewModel
                         _state.value = VoiceUiState(message = R.string.voice_unknown)
                         return@launch
                     }
-                    dispatch(interpretation.command, raw)
+                    dispatch(interpretation.command)
                 }
         }
 
         /** Carries out one understood command (also used for spoken corrections). */
-        private suspend fun dispatch(
-            command: VoiceCommand,
-            raw: String,
-        ) {
+        private suspend fun dispatch(command: VoiceCommand) {
             when (command) {
                 is VoiceCommand.Open -> {
                     open(command.name)
@@ -212,7 +212,11 @@ class VoiceViewModel
                 }
 
                 VoiceCommand.Help -> {
-                    _state.value = VoiceUiState()
+                    _state.value = VoiceUiState(answer = context.getString(R.string.voice_reply_help), listenAfter = true)
+                }
+
+                is VoiceCommand.Chat -> {
+                    _state.value = chat(command.kind)
                 }
 
                 is VoiceCommand.Play -> {
@@ -248,7 +252,38 @@ class VoiceViewModel
                 }
 
                 VoiceCommand.Unknown -> {
-                    if (!shortcut(raw)) bareName(raw)
+                    _state.value = VoiceUiState(message = R.string.voice_unknown)
+                }
+            }
+        }
+
+        /** Small talk: a short reply; a greeting or "how are you" then listens for a request. */
+        private fun chat(kind: SmallTalk): VoiceUiState {
+            val hour =
+                java.time.LocalTime
+                    .now()
+                    .hour
+            return when (kind) {
+                SmallTalk.Greeting -> {
+                    val reply =
+                        when (hour) {
+                            in MORNING -> R.string.voice_reply_greeting_morning
+                            in EVENING -> R.string.voice_reply_greeting_evening
+                            else -> R.string.voice_reply_greeting
+                        }
+                    VoiceUiState(answer = context.getString(reply), listenAfter = true)
+                }
+
+                SmallTalk.HowAreYou -> {
+                    VoiceUiState(answer = context.getString(R.string.voice_reply_how_are_you), listenAfter = true)
+                }
+
+                SmallTalk.Thanks -> {
+                    VoiceUiState(answer = context.getString(R.string.voice_reply_thanks))
+                }
+
+                SmallTalk.Name -> {
+                    VoiceUiState(answer = context.getString(R.string.voice_reply_name))
                 }
             }
         }
@@ -284,17 +319,34 @@ class VoiceViewModel
                 if (answer == VoiceAnswer.No) _state.value = VoiceUiState(finished = true)
                 return
             }
-            val correction = VoiceAnswers.correction(topic, rest)
-            // One unclear word that is not a correction is more likely a misheard "yes"/"no".
-            if (answer == VoiceAnswer.Unclear && correction == null && rest.split(' ').size < 2) return
-            if (correction == null) {
-                run(rest)
-                return
-            }
             job?.cancel()
+            val currentTopic = topic
+            val previous = _state.value
             pending = rest
             _state.value = VoiceUiState(busy = true)
-            job = viewModelScope.launch { dispatch(correction, rest) }
+            job =
+                viewModelScope.launch {
+                    val interpretation = interpreter.interpret(rest)
+                    if (interpretation.source == CommandSource.Model) {
+                        dispatch(interpretation.command)
+                        return@launch
+                    }
+                    if (interpretation.analysis == null || interpretation.analysis.intent != "unknown" ||
+                        CommandInterpreter.leadsWithNegation(rest) || CommandInterpreter.cancelsItself(rest) ||
+                        interpretation.analysis.risks.any { (risk, value) ->
+                            risk in setOf("negation", "cancellation", "multi_action") && value >= .5
+                        }
+                    ) {
+                        _state.value = VoiceUiState(message = R.string.voice_unknown)
+                        return@launch
+                    }
+                    val correction = VoiceAnswers.correction(currentTopic, rest)
+                    if (answer == VoiceAnswer.Unclear && correction == null && rest.split(' ').size < 2) {
+                        _state.value = previous
+                    } else {
+                        dispatch(correction ?: VoiceCommand.Unknown)
+                    }
+                }
         }
 
         /** "Yes" to the question asked aloud; [next] is a command said after the yes. */
@@ -379,20 +431,6 @@ class VoiceViewModel
                     settings.update { it.copy(contactsInSearch = true) }
                     run(pending)
                 }
-        }
-
-        /** Just a name, no verb: open it only when an app or setting has exactly that name. */
-        private suspend fun bareName(raw: String) {
-            val name = VoiceCommands.stripFillers(raw)
-            val app =
-                learned(name, apps.apps.value)
-                    ?: VoiceCommands.exact(name, apps.apps.value) { it.label }.singleOrNull()
-                    ?: soundsLike(name, apps.apps.value).singleOrNull()
-            when {
-                app != null -> finish(launcher.launch(app.key, LaunchSource.Voice))
-                settingMatches(name).size == 1 -> setting(name)
-                else -> _state.value = VoiceUiState(message = R.string.voice_unknown)
-            }
         }
 
         private suspend fun open(name: String) {
@@ -572,6 +610,8 @@ class VoiceViewModel
         }
 
         private companion object {
+            val MORNING = 5..11
+            val EVENING = 17..23
             const val MAX_FUZZY = 4
             const val MIN_SHORTCUT_LABEL = 3
             const val APP_NAMED_BONUS = 100

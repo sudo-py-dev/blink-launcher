@@ -68,10 +68,10 @@
     <string name="shape_squircle">Squircle</string>
     <string name="shape_rounded">Rounded</string>
     <string name="settings_dots">Notification dots</string>
-    <string name="settings_dots_hint">A dot on apps with notifications; needs notification access</string>
+    <string name="settings_dots_hint">Optional notification access uses app identifiers and notification times for dots and suggestions, including while Blink AI is in the background. Notification text is not used; data stays on this device.</string>
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="settings_unhide">Unhide</string>
-    <string name="settings_about_body">Blink AI learns only on this device and has no internet access. Nothing it learns leaves your phone.</string>
+    <string name="settings_about_body">Blink AI learns on this device and has no Internet permission. Optional phone speech services and actions in other apps follow their providers’ privacy policies.</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_home_title">Make Blink AI your home</string>
     <string name="onboarding_home_body">Blink AI opens apps in one touch from the home screen, so it needs to be your default home app.</string>
@@ -288,7 +288,7 @@
     <string name="bug_report_title">Bug report</string>
     <string name="bug_reports_empty_title">No bug reports</string>
     <string name="bug_reports_empty_body">If Blink AI crashes or recovers from an error, the details show up here so you can send them.</string>
-    <string name="bug_reports_privacy">Reports stay on this phone until you share them. They include the phone model and the Android and Blink AI versions, never your name, contacts, messages or apps.</string>
+    <string name="bug_reports_privacy">Reports stay on this phone until you share them. They include device details, app versions and error traces. Error messages may contain contextual information; review reports before sharing.</string>
     <string name="bug_report_kind">Type</string>
     <string name="bug_report_kind_crash">Crash</string>
     <string name="bug_report_kind_handled">Recovered error</string>
@@ -330,4 +330,18 @@
     </plurals>
     <string name="drag_drop_here">Drop here</string>
     <string name="menu_uninstall">Uninstall</string>
+    <string name="voice_reply_greeting">Hi! What can I do for you?</string>
+    <string name="voice_reply_greeting_morning">Good morning! What can I do for you?</string>
+    <string name="voice_reply_greeting_evening">Good evening! What can I do for you?</string>
+    <string name="voice_reply_how_are_you">I’m ready to help. What can I do for you?</string>
+    <string name="voice_reply_thanks">You’re welcome!</string>
+    <string name="voice_reply_name">I’m Blink AI, your phone’s launcher assistant.</string>
+    <string name="voice_reply_help">You can ask me to open an app, call someone, set a timer, check the time, or play music. What would you like to do?</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_hint">Data use, permissions, retention and deletion</string>
+    <string name="settings_app_license">App license</string>
+    <string name="settings_app_license_hint">Proprietary · All rights reserved</string>
+    <string name="settings_third_party">Third-party notices</string>
+    <string name="settings_third_party_hint">Library licenses and v12 model dataset attribution</string>
+    <string name="settings_support_contact">Blink AI support and privacy: sudopydev@gmail.com</string>
 </resources>

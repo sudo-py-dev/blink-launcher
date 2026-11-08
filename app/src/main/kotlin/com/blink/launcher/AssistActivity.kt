@@ -88,11 +88,13 @@ class AssistActivity : ComponentActivity() {
 
     /** "Blink settings" said to the assistant: Blink's own settings screen, not the phone's. */
     private fun openBlinkSettings() {
-        startActivity(
-            Intent(this, HomeActivity::class.java)
-                .putExtra(HomeActivity.EXTRA_OPEN_SETTINGS, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        runCatching {
+            startActivity(
+                Intent(this, HomeActivity::class.java)
+                    .putExtra(HomeActivity.EXTRA_OPEN_SETTINGS, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
         finish()
     }
 }

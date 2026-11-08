@@ -68,10 +68,10 @@
     <string name="shape_squircle">ריבוע מעוגל</string>
     <string name="shape_rounded">פינות מעוגלות</string>
     <string name="settings_dots">נקודות התראה</string>
-    <string name="settings_dots_hint">נקודה על אפליקציות עם התראות; נדרשת גישה להתראות</string>
+    <string name="settings_dots_hint">גישה אופציונלית להתראות משתמשת במזהי אפליקציות ובזמני התראות לנקודות ולהצעות, גם ברקע. אין שימוש בטקסט ההתראות; הנתונים נשארים במכשיר.</string>
     <string name="settings_hidden_apps">אפליקציות מוסתרות</string>
     <string name="settings_unhide">ביטול הסתרה</string>
-    <string name="settings_about_body">‏Blink AI לומד רק במכשיר הזה ואין לו גישה לאינטרנט. שום דבר שהוא לומד לא יוצא מהטלפון.</string>
+    <string name="settings_about_body">Blink AI לומד במכשיר הזה ואין לו הרשאת אינטרנט. שירותי דיבור אופציונליים ופעולות באפליקציות אחרות כפופים למדיניות הפרטיות של הספקים שלהם.</string>
     <string name="onboarding_step">שלב %1$d מתוך %2$d</string>
     <string name="onboarding_home_title">הגדרת Blink AI כמסך הבית</string>
     <string name="onboarding_home_body">‏Blink AI פותח אפליקציות בנגיעה אחת ממסך הבית, ולכן הוא צריך להיות אפליקציית הבית שלך.</string>
@@ -291,7 +291,7 @@
     <string name="bug_report_title">דוח תקלה</string>
     <string name="bug_reports_empty_title">אין דוחות תקלות</string>
     <string name="bug_reports_empty_body">אם Blink AI קורס או מתאושש משגיאה, הפרטים יופיעו כאן כדי שתוכלו לשלוח אותם.</string>
-    <string name="bug_reports_privacy">הדוחות נשמרים בטלפון הזה עד שתשתפו אותם. הם כוללים את דגם הטלפון ואת גרסאות Android ו-Blink AI, אף פעם לא את השם, אנשי הקשר, ההודעות או האפליקציות שלכם.</string>
+    <string name="bug_reports_privacy">הדוחות נשארים בטלפון עד לשיתוף. הם כוללים פרטי מכשיר, גרסאות ועקבות שגיאה. הודעות שגיאה עלולות לכלול מידע הקשרי; יש לעיין בדוחות לפני שיתוף.</string>
     <string name="bug_report_kind">סוג</string>
     <string name="bug_report_kind_crash">קריסה</string>
     <string name="bug_report_kind_handled">שגיאה שטופלה</string>
@@ -334,4 +334,18 @@
     </plurals>
     <string name="drag_drop_here">שחרור כאן</string>
     <string name="menu_uninstall">הסרת התקנה</string>
+    <string name="voice_reply_greeting">שלום! במה אפשר לעזור?</string>
+    <string name="voice_reply_greeting_morning">בוקר טוב! במה אפשר לעזור?</string>
+    <string name="voice_reply_greeting_evening">ערב טוב! במה אפשר לעזור?</string>
+    <string name="voice_reply_how_are_you">אני כאן לעזור. מה אפשר לעשות בשבילך?</string>
+    <string name="voice_reply_thanks">בשמחה!</string>
+    <string name="voice_reply_name">אני Blink AI, העוזר של מסך הבית שלך.</string>
+    <string name="voice_reply_help">אפשר לבקש לפתוח אפליקציה, להתקשר למישהו, להפעיל טיימר, לבדוק מה השעה או לנגן מוזיקה. מה תרצה לעשות?</string>
+    <string name="settings_privacy_policy">מדיניות פרטיות</string>
+    <string name="settings_privacy_policy_hint">שימוש בנתונים, הרשאות, שמירה ומחיקה</string>
+    <string name="settings_app_license">רישיון האפליקציה</string>
+    <string name="settings_app_license_hint">רישיון קנייני · כל הזכויות שמורות</string>
+    <string name="settings_third_party">רישיונות צד שלישי</string>
+    <string name="settings_third_party_hint">רישיונות ספריות וייחוס נתוני האימון של מודל v12</string>
+    <string name="settings_support_contact">תמיכה ופרטיות של Blink AI: sudopydev@gmail.com</string>
 </resources>

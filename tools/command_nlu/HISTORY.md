@@ -30,3 +30,21 @@ Lessons:
   with fixed rules regardless of the model.
 - Colab's T4 trains in minutes; Colab's TensorFlow (2.21) differs from the app's export
   version, so phone files are exported locally from the weights (`export.py`).
+
+## v12 deployment
+
+v12-b adds four small-talk intents (31 supported plus unknown). On the fresh test,
+correct coverage rose from 63.0% to 75.5%; precision was 86.1% versus 86.7%, and
+unknown rejection 94.9% versus 97.0%. Shipped with explicit user approval of this
+tradeoff, unchanged evaluated thresholds and parser safeguards. Release gate and
+97 phone-suite entries passed. See `V12-RESULTS.md`.
+
+## v14 conversation training prepared
+
+Added 3,101 train-only examples (1,725 conversation variants, 1,296 labeled command
+wrappers, 80 unsupported near misses). Teacher weighting and joint development
+checkpoint selection improve the training signal for rare chat labels; students
+retain v12 coverage rewards, use filtered distillation and modest chat sampling.
+Validation/test bytes are unchanged, and deployment still requires calibration
+and fresh evaluation. This is a prepared recipe, not measured accuracy improvement.
+See [V14-HANDOFF.md](V14-HANDOFF.md).

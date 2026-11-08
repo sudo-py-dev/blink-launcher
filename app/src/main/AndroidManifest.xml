@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The command model ships in assets; LiteRT's optional Play model downloader is unused. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+        tools:node="remove" />
+
     <!-- No INTERNET permission, on purpose: nothing Blink learns can leave the device. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
@@ -173,6 +178,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Merge-removal marker only: this service must not exist in the final manifest. -->
+        <service
+            android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
 
         <!-- WorkManager is initialised by BlinkApplication with the Hilt worker factory. -->
         <provider

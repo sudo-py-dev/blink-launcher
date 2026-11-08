@@ -2,7 +2,6 @@ package com.blink.launcher.core.prediction.voice
 
 import com.blink.launcher.core.model.Messenger
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class VoiceAnswersTest {
@@ -50,12 +49,5 @@ class VoiceAnswersTest {
             VoiceCommand.Message("אמא", Messenger.WhatsApp),
             VoiceAnswers.correction(VoiceTopic.Person(call = false, messenger = Messenger.WhatsApp), "לאמא"),
         )
-    }
-
-    @Test fun fullCommandsAreNotCorrections() {
-        assertNull(VoiceAnswers.correction(VoiceTopic.Alarm, "תפתח וואטסאפ"))
-        assertNull(VoiceAnswers.correction(VoiceTopic.Person(call = true), "תדליק פנס"))
-        assertNull(VoiceAnswers.correction(VoiceTopic.Timer, "מה השעה"))
-        assertNull(VoiceAnswers.correction(VoiceTopic.Other, "בשמונה"))
     }
 }

@@ -405,6 +405,16 @@ internal fun SettingsContent(
     onUpdate: ((BlinkSettings) -> BlinkSettings) -> Unit,
     onEvent: (SettingsEvent) -> Unit,
 ) {
+    var legalDocument by rememberSaveable { mutableStateOf<String?>(null) }
+    legalDocument?.let { asset ->
+        val title =
+            when (asset) {
+                "privacy.txt" -> R.string.settings_privacy_policy
+                "app-license.txt" -> R.string.settings_app_license
+                else -> R.string.settings_third_party
+            }
+        LegalDocument(title, asset, onDismiss = { legalDocument = null })
+    }
     SettingsLayout(category, onCategory, onBack) { shown ->
         Group(R.string.settings_group_launch, visible = shown == SettingsCategory.Launch) {
             DropdownRow(
@@ -681,6 +691,20 @@ internal fun SettingsContent(
 
         Group(R.string.settings_group_about, visible = shown == SettingsCategory.About) {
             LanguageChoice()
+            ClickRow(Icons.Rounded.Info, R.string.settings_privacy_policy, R.string.settings_privacy_policy_hint) {
+                legalDocument = "privacy.txt"
+            }
+            ClickRow(Icons.Rounded.Info, R.string.settings_app_license, R.string.settings_app_license_hint) {
+                legalDocument = "app-license.txt"
+            }
+            ClickRow(Icons.Rounded.Info, R.string.settings_third_party, R.string.settings_third_party_hint) {
+                legalDocument = "third-party.txt"
+            }
+            Text(
+                stringResource(R.string.settings_support_contact),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = BlinkTheme.tokens.spaceL, vertical = BlinkTheme.tokens.spaceS),
+            )
             ClickRow(Icons.Rounded.Backup, R.string.settings_backup, R.string.settings_backup_hint) {
                 onEvent(SettingsEvent.Backup)
             }

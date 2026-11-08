@@ -101,7 +101,17 @@ class VoiceMicController internal constructor(
     private var answerStarted = false
     private var promptSequence = 0L
     private var utterance: String? = null
-    private val voice = SpokenVoice(context) { id -> if (id == utterance) listenForAnswer() }
+
+    /** The reply after which a new request is heard ("Hi! What can I do for you?"). */
+    private var followUp: String? = null
+
+    /** Listening right after such a reply: silence then just closes the card, it is not an error. */
+    private var followingUp = false
+    private val voice =
+        SpokenVoice(context) { id ->
+            if (id == utterance) listenForAnswer()
+            if (id == followUp) listenAfterReply()
+        }
 
     internal val speech =
         SpeechInput(
@@ -110,12 +120,17 @@ class VoiceMicController internal constructor(
             onText = { text, final ->
                 heard = text
                 if (final) {
+                    followingUp = false
                     if (answering) answer(text) else vm.run(text)
                 }
             },
             reportError = {
-                // No answer heard: the question and its buttons stay.
-                if (answering) answering = false else error = it
+                // No answer heard: the question and its buttons stay; after a reply, silence closes the card.
+                when {
+                    answering -> answering = false
+                    followingUp -> dismiss()
+                    else -> error = it
+                }
             },
             onLevel = { level = it },
         )
@@ -134,9 +149,22 @@ class VoiceMicController internal constructor(
         listenForAnswer()
     }
 
-    /** Says an answer aloud; it is not a question, so no listening follows. */
-    internal fun say(text: String) {
-        voice.speak(text, "answer-" + ++promptSequence)
+    /** Says an answer aloud; with [listenAfter], a new request is heard once it is said. */
+    internal fun say(
+        text: String,
+        listenAfter: Boolean = false,
+    ) {
+        val id = "answer-" + ++promptSequence
+        followUp = if (listenAfter) id else null
+        if (!voice.speak(text, id) && listenAfter) listenAfterReply()
+    }
+
+    private fun listenAfterReply() {
+        followUp = null
+        if (!visible || listening) return
+        followingUp = true
+        heard = ""
+        listen()
     }
 
     private fun listenForAnswer() {
@@ -192,6 +220,8 @@ class VoiceMicController internal constructor(
         heard = ""
         asked = null
         utterance = null
+        followUp = null
+        followingUp = false
         answering = false
         voice.stop()
         speech.cancel()
@@ -216,6 +246,8 @@ class VoiceMicController internal constructor(
         voice.stop()
         asked = null
         utterance = null
+        followUp = null
+        followingUp = false
         answering = false
         speech.cancel()
         vm.reset()
@@ -263,12 +295,12 @@ fun rememberVoiceMic(
     // Something found and waiting for a yes: ask aloud.
     LaunchedEffect(state.confirm) { state.confirm?.let { controller.ask(it.prompt) } }
     // "What time is it": the answer is shown and said.
-    LaunchedEffect(state.answer) { state.answer?.let(controller::say) }
+    LaunchedEffect(state.answer, state.listenAfter) { state.answer?.let { controller.say(it, state.listenAfter) } }
     // A note with nothing to choose fades by itself; choices and questions wait for an answer.
     val note = controller.error ?: state.message
     LaunchedEffect(note, state.answer, state.choices, state.confirm, controller.listening, state.busy) {
         val shown = note != null || state.answer != null
-        if (shown && state.choices.isEmpty() && state.confirm == null && !controller.listening && !state.busy) {
+        if (shown && state.choices.isEmpty() && state.confirm == null && !controller.listening && !state.busy && !state.listenAfter) {
             delay(if (state.answer != null) ANSWER_MS else NOTE_MS)
             controller.dismiss()
         }

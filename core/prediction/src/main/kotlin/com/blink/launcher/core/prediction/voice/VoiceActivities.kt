@@ -28,39 +28,9 @@ sealed interface VoiceActivity {
     ) : VoiceActivity
 }
 
-/**
- * Recognizes a small fixed set of activities in Hebrew and English. Triggers are specific words
- * ("סלפי", "טיימר", "flashlight"), so "open Camera" stays an app launch. Anything negated
- * ("don't…", "אל…") is left alone.
- */
+/** Time and duration conversion for model-selected alarm and timer entities. */
 object VoiceActivities {
     private fun k(s: String) = VoiceCommands.key(s)
-
-    private val negations = setOf("don't", "dont", "do not", "never", "אל", "אסור").map(::k).toSet()
-    private val selfie = listOf("selfie", "selfy", "front camera", "סלפי", "מצלמה קדמית", "מצלמת סלפי", "המצלמה הקדמית").map(::k)
-    private val shootVerbs =
-        listOf(
-            "take",
-            "record",
-            "film",
-            "shoot",
-            "capture",
-            "start",
-            "צלם",
-            "תצלם",
-            "צלמי",
-            "תצלמי",
-            "הקלט",
-            "תקליט",
-            "הקליטי",
-            "לצלם",
-        ).map(::k).toSet()
-    private val videoWords = listOf("video", "וידאו", "וידיאו", "סרטון", "וידאו קליפ").map(::k)
-    private val photoWords = listOf("photo", "picture", "pic", "תמונה", "צילום").map(::k)
-    private val alarmWords = listOf("alarm", "wake me", "wake me up", "שעון מעורר", "מעורר", "השכמה", "תעיר אותי", "תעירי אותי").map(::k)
-    private val timerWords = listOf("timer", "countdown", "טיימר", "טיימר של", "שעון עצר").map(::k)
-    private val flashWords = listOf("flashlight", "flash light", "torch", "פנס", "הפנס").map(::k)
-    private val offWords = listOf("off", "turn off", "switch off", "כבה", "תכבה", "תכבי", "כבי", "לכבות").map(::k).toSet()
 
     private val numberWords =
         mapOf(
@@ -128,43 +98,6 @@ object VoiceActivities {
         text: String,
         phrases: Collection<String>,
     ) = phrases.any { containsPhrase(text, it) }
-
-    fun match(input: String): VoiceActivity? {
-        val text = k(VoiceCommands.stripFillers(input))
-        if (text.isEmpty()) return null
-        val words = text.split(' ')
-        if (hasAny(text, negations)) return null
-        val verb = words.any { it in shootVerbs }
-        return when {
-            hasAny(text, flashWords) -> {
-                VoiceActivity.Flashlight(on = words.none { it in offWords } && !hasAny(text, offWords))
-            }
-
-            hasAny(text, selfie) -> {
-                VoiceActivity.Selfie
-            }
-
-            hasAny(text, timerWords) -> {
-                VoiceActivity.Timer(duration(text))
-            }
-
-            hasAny(text, alarmWords) -> {
-                alarm(text)
-            }
-
-            hasAny(text, videoWords) && (verb || containsPhrase(text, k("video camera")) || containsPhrase(text, k("מצלמת וידאו"))) -> {
-                VoiceActivity.Video
-            }
-
-            hasAny(text, photoWords) && verb -> {
-                VoiceActivity.Photo
-            }
-
-            else -> {
-                null
-            }
-        }
-    }
 
     /** "5 minutes", "חמש דקות", "half an hour", "שעה וחצי" → seconds; null when no length is said. */
     internal fun duration(text: String): Int? {
