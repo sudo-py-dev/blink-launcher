@@ -1,0 +1,30 @@
+{
+  "arguments": {
+    "model": "xlm-roberta-base",
+    "epochs": 2,
+    "batch": 64,
+    "learning_rate": 3e-05,
+    "length": 64,
+    "seed": 11,
+    "limit": 0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.8486564765543188,
+      "dev_accuracy": 0.9299093655589123,
+      "dev_known_accuracy": 0.8672248803827751,
+      "seconds": 397
+    },
+    {
+      "epoch": 2,
+      "loss": 0.3747303819458074,
+      "dev_accuracy": 0.9685800604229607,
+      "dev_known_accuracy": 0.9425837320574163,
+      "seconds": 771
+    }
+  ],
+  "rows": 85365,
+  "device": "cuda",
+  "seconds": 852
+}

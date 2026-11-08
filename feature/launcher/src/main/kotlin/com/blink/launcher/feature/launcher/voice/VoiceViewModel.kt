@@ -399,6 +399,12 @@ class VoiceViewModel
             // Known settings aliases such as "Wi-Fi" are useful without the extra word "settings".
             val links = settingMatches(name)
             val list = apps.apps.value
+            // Everything said is exactly one app's name ("Play Store"): open it, however the model
+            // split the words (it may keep only "store" as the name).
+            VoiceCommands.exact(VoiceCommands.stripFillers(pending), list) { it.label }.singleOrNull()?.let {
+                finish(launcher.launch(it.key, LaunchSource.Voice))
+                return
+            }
             // An app picked from the list after these same words before opens at once.
             learned(name, list)?.let {
                 finish(launcher.launch(it.key, LaunchSource.Voice))

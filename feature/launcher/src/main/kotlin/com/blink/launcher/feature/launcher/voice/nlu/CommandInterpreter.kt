@@ -77,7 +77,10 @@ class CommandInterpreter
                 policy: CommandPolicy?,
             ): Interpretation {
                 // "אל תתקשר לאמא" / "don't call mom": never act, whatever the model says.
-                if (leadsWithNegation(text)) return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
+                // "…, שכח מזה" / "…, never mind": the request takes itself back.
+                if (leadsWithNegation(text) || cancelsItself(text)) {
+                    return Interpretation(VoiceCommand.Unknown, CommandSource.Rejected, analysis)
+                }
                 if (analysis != null && analysis.accepted) {
                     toCommand(analysis, text)?.let { return Interpretation(it, CommandSource.Model, analysis) }
                 }
@@ -100,8 +103,71 @@ class CommandInterpreter
             }
 
             private val negations =
-                listOf("אל", "לא", "אסור", "בשום אופן", "don't", "dont", "do not", "never", "не", "ne", "jamais", "surtout pas")
-                    .map(VoiceCommands::key)
+                listOf(
+                    "אל",
+                    "לא",
+                    "אסור",
+                    "בשום אופן",
+                    "אין צורך",
+                    "אני לא רוצה",
+                    "don't",
+                    "dont",
+                    "do not",
+                    "never",
+                    "no need to",
+                    "there's no need to",
+                    "i don't want",
+                    "i do not want",
+                    "не",
+                    "ne",
+                    "jamais",
+                    "surtout pas",
+                    "pas besoin",
+                ).map(VoiceCommands::key)
+
+            /** Spoken endings that withdraw the request just made. */
+            private val cancellations =
+                listOf(
+                    "never mind",
+                    "nevermind",
+                    "no wait",
+                    "actually cancel",
+                    "forget it",
+                    "forget that",
+                    "scratch that",
+                    "cancel that",
+                    "actually no",
+                    "no stop",
+                    "לא משנה",
+                    "רגע לא",
+                    "בעצם לא",
+                    "עזוב",
+                    "עזוב את זה",
+                    "תבטל",
+                    "בעצם תבטל",
+                    "שכח מזה",
+                    "תשכח מזה",
+                    "תשכחי מזה",
+                    "отмена",
+                    "не надо",
+                    "отмени",
+                    "передумал",
+                    "annule",
+                    "non laisse",
+                    "en fait non",
+                    "oublie ça",
+                    "non stop",
+                ).map(VoiceCommands::key)
+            private val chineseCancellations = listOf("算了", "不要了", "取消吧", "不用", "还是算了")
+
+            /** The request ends by taking itself back; a cancellation said alone is not a request at all. */
+            fun cancelsItself(text: String): Boolean {
+                val stripped = VoiceCommands.stripFillers(text).trim()
+                if (chineseCancellations.any { stripped.endsWith(it) && stripped.length > it.length + 1 }) return true
+                val words = VoiceCommands.key(stripped)
+                return cancellations.any { words.endsWith(" $it") }
+            }
+
             private val chineseNegations = listOf("不要", "别", "请不要", "千万别", "不用")
 
             /** The request starts by negating itself (after wake words and "please"). */

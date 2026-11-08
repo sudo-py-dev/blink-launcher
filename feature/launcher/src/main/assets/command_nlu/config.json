@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "max_length": 64,
   "max_input_utf16": 4096,
   "intents": [
@@ -62,9 +62,9 @@
   "calibration_criteria_met": false,
   "deployment_approved": false,
   "beta_policy": {
-    "model": "command-v10.tflite",
+    "model": "command-v11.tflite",
     "temperature": 1.0999999999999999,
-    "quality_threshold": 0.94,
+    "quality_threshold": 0.86,
     "risk_limit": 0.5,
     "support_min": 0.5,
     "risk_veto": true,

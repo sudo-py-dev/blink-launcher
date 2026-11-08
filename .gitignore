@@ -83,3 +83,7 @@ checkpoint.index
 /tools/command_nlu/v10/student-*/
 /tools/command_nlu/v10/bundle/
 /tools/command_nlu/v10/vocabulary.json
+/tools/command_nlu/v11/student-*/
+/tools/command_nlu/v11/bundle/
+/tools/command_nlu/v11/vocabulary.json
+/tools/command_nlu/v11/teacher/*.npy

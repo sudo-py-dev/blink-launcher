@@ -108,6 +108,25 @@ class CommandInterpreterTest {
         }
     }
 
+    @Test fun aRequestThatTakesItselfBackNeverActs() {
+        for (text in listOf(
+            "תראה את ההגדרות של בלינק, שכח מזה",
+            "תסביר לי מה אפשר להגיד לך, שכח מזה",
+            "תתקשר לאמא בעצם לא",
+            "open WhatsApp, never mind",
+            "call mom scratch that",
+            "no need to are there any hairdresser near me",
+            "אין צורך לחפש מסעדות",
+            "I don't want you to call mom",
+            "给妈妈打电话，算了",
+        )) {
+            assertEquals(text, CommandSource.Rejected, CommandInterpreter.decide(text, analysis("help"), policy).source)
+        }
+        // A command that only contains such words still acts.
+        assertEquals(VoiceCommand.Help, CommandInterpreter.decide("עזרה", analysis("help"), policy).command)
+        assertEquals(CommandSource.Model, CommandInterpreter.decide("open never mind app", analysis("help"), policy).source)
+    }
+
     @Test fun leadingNegationNeverActs() {
         for (text in listOf(
             "אל תתקשר לאמא",
