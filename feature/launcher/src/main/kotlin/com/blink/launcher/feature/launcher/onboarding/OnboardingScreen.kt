@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +66,7 @@ import com.blink.launcher.feature.launcher.settings.SettingsViewModel
 import com.blink.launcher.feature.launcher.settings.labelRes
 import kotlinx.collections.immutable.ImmutableList
 
-/** Four steps: default home, usage access (optional), app drawer, layout preset — then a try of the arc. */
+/** Five steps: default home, usage access and digital assistant (both optional), app drawer, layout preset — then a try of the arc. */
 @Composable
 fun OnboardingScreen(vm: SettingsViewModel) {
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -73,6 +74,7 @@ fun OnboardingScreen(vm: SettingsViewModel) {
     var drawer by rememberSaveable(stateSaver = DrawerChoices.Saver) { mutableStateOf(DrawerChoices()) }
     var isDefault by rememberSaveable { mutableStateOf(vm.isDefaultHome()) }
     var usageOn by rememberSaveable { mutableStateOf(vm.usageAccessGranted()) }
+    var assistantOn by rememberSaveable { mutableStateOf(vm.isDefaultAssistant()) }
     val context = LocalContext.current
     val roleLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -81,6 +83,7 @@ fun OnboardingScreen(vm: SettingsViewModel) {
     LifecycleResumeEffect(Unit) {
         isDefault = vm.isDefaultHome()
         usageOn = vm.usageAccessGranted()
+        assistantOn = vm.isDefaultAssistant()
         onPauseOrDispose { }
     }
     val practice by vm.practiceSlots.collectAsStateWithLifecycle()
@@ -97,6 +100,13 @@ fun OnboardingScreen(vm: SettingsViewModel) {
             // Blink's own row when the device supports it, the full list otherwise.
             runCatching { context.startActivity(vm.usageAccessIntent()) }
                 .recoverCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        },
+        assistantOn = assistantOn,
+        onOpenAssistant = {
+            // The phone's "Digital assistant app" page; the default apps list where it has none.
+            vm.assistantSettingsIntents().firstNotNullOfOrNull { intent ->
+                runCatching { context.startActivity(intent) }.getOrNull()
+            }
         },
         onFinish = { vm.completeOnboarding(preset, drawer.layout, drawer.keyboard, drawer.suggestions) },
         drawer = drawer,
@@ -134,6 +144,8 @@ fun OnboardingContent(
     onFinish: () -> Unit,
     drawer: DrawerChoices = DrawerChoices(),
     onDrawer: (DrawerChoices) -> Unit = {},
+    assistantOn: Boolean = false,
+    onOpenAssistant: () -> Unit = {},
 ) {
     val tokens = BlinkTheme.tokens
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -164,7 +176,8 @@ fun OnboardingContent(
                                 when (shown) {
                                     0 -> Icons.Rounded.Home
                                     1 -> Icons.Rounded.Insights
-                                    2 -> Icons.Rounded.Apps
+                                    2 -> Icons.Rounded.Mic
+                                    3 -> Icons.Rounded.Apps
                                     else -> Icons.Rounded.GridView
                                 },
                                 contentDescription = null,
@@ -206,6 +219,21 @@ fun OnboardingContent(
                             }
 
                             2 -> {
+                                Title(R.string.onboarding_assistant_title)
+                                Body(R.string.onboarding_assistant_body)
+                                Spacer(Modifier.height(tokens.spaceXl))
+                                if (assistantOn) {
+                                    Body(R.string.onboarding_assistant_done)
+                                } else {
+                                    Body(R.string.onboarding_assistant_how)
+                                    Spacer(Modifier.height(tokens.spaceL))
+                                    OutlinedButton(onClick = onOpenAssistant, modifier = Modifier.fillMaxWidth()) {
+                                        Text(stringResource(R.string.onboarding_assistant_action))
+                                    }
+                                }
+                            }
+
+                            3 -> {
                                 Title(R.string.onboarding_drawer_title)
                                 Body(R.string.onboarding_drawer_body)
                                 Spacer(Modifier.height(tokens.spaceL))
@@ -250,7 +278,7 @@ fun OnboardingContent(
                     Spacer(Modifier.weight(1f))
                     val next = { if (step < STEPS - 1) onStep(step + 1) else onFinish() }
                     // While the step's own button is still waiting, it stays the only filled one: "Skip" is secondary.
-                    val pending = (step == 0 && !isDefault) || (step == 1 && !usageOn)
+                    val pending = (step == 0 && !isDefault) || (step == 1 && !usageOn) || (step == 2 && !assistantOn)
                     if (pending) {
                         TextButton(onClick = next) { Text(stringResource(R.string.onboarding_skip)) }
                     } else {
@@ -304,4 +332,4 @@ private fun DrawerLayout.drawerLabelRes(): Int =
         DrawerLayout.Pages -> R.string.layout_pages
     }
 
-private const val STEPS = 4
+private const val STEPS = 5

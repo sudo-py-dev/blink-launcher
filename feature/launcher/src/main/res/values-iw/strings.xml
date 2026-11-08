@@ -79,6 +79,11 @@
     <string name="onboarding_usage_title">הצעות טובות יותר מהיום הראשון</string>
     <string name="onboarding_usage_body">אופציונלי: גישה לנתוני שימוש מאפשרת ל-Blink ללמוד גם מאפליקציות שנפתחות מחוץ לו, למשל מהתראות. הכול נשאר במכשיר.</string>
     <string name="onboarding_usage_action">פתיחת הגישה לנתוני שימוש</string>
+    <string name="onboarding_assistant_title">Blink בתור העוזר שלך</string>
+    <string name="onboarding_assistant_body">אופציונלי: לוחצים לחיצה ארוכה על כפתור ההפעלה בכל אפליקציה ואומרים פקודה, כמו „להתקשר לאמא” או „טיימר 5 דקות”. כשהטלפון נעול, Blink מבקש לבטל את הנעילה קודם.</string>
+    <string name="onboarding_assistant_how">במסך הבא, מקישים על „אפליקציית עוזר דיגיטלי” ובוחרים ב-Blink.</string>
+    <string name="onboarding_assistant_action">פתיחת הגדרות העוזר</string>
+    <string name="onboarding_assistant_done">זהו — Blink הוא העוזר שלך. לחיצה ארוכה על כפתור ההפעלה כדי לנסות.</string>
     <string name="onboarding_layout_title">בחירת פריסה</string>
     <string name="onboarding_layout_body">כמה אפליקציות ייכנסו בעמוד של מסך הבית. אפשר לשנות אחר כך בהגדרות.</string>
     <string name="onboarding_arc_hint">טיפ: לוחצים לחיצה ארוכה בכל מקום במסך הבית, מחליקים לאפליקציה ומרימים את האצבע.</string>

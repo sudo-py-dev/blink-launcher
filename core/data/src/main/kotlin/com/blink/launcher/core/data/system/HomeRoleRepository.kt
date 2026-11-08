@@ -3,11 +3,12 @@ package com.blink.launcher.core.data.system
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Whether Blink is the default home app, and the system dialog that makes it so. */
+/** Whether Blink is the default home app and digital assistant, and the system screens that make it so. */
 @Singleton
 class HomeRoleRepository
     @Inject
@@ -25,4 +26,16 @@ class HomeRoleRepository
             } else {
                 null
             }
+
+        fun isDefaultAssistant(): Boolean = roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+
+        /**
+         * The assistant role cannot be asked for in a dialog (Android keeps it for the user to
+         * pick), so this opens the phone's "Digital assistant app" page.
+         */
+        fun assistantSettingsIntents(): List<Intent> =
+            listOf(
+                Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
+                Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+            )
     }

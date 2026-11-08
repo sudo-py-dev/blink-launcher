@@ -447,7 +447,7 @@ class ScreenGalleryTest {
     }
 
     @Test fun onboardingScreens() {
-        for (step in 0..2) {
+        for (step in 0..3) {
             shot("3${step}_onboarding_${step + 1}") {
                 OnboardingContent(step, {}, GridPreset.Standard, {}, false, false, slots, {}, {}, {})
             }

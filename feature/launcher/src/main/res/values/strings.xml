@@ -79,6 +79,11 @@
     <string name="onboarding_usage_title">Better suggestions from day one</string>
     <string name="onboarding_usage_body">Optional: usage access lets Blink learn from apps you open outside it, like from notifications. It stays on this device.</string>
     <string name="onboarding_usage_action">Open usage access</string>
+    <string name="onboarding_assistant_title">Blink as your assistant</string>
+    <string name="onboarding_assistant_body">Optional: hold the power button in any app and say a command, like “Call Mom” or “Timer 5 minutes”. On a locked phone, Blink asks you to unlock first.</string>
+    <string name="onboarding_assistant_how">On the next screen, tap Digital assistant app and choose Blink.</string>
+    <string name="onboarding_assistant_action">Open assistant settings</string>
+    <string name="onboarding_assistant_done">Done — Blink is your assistant. Hold the power button to try it.</string>
     <string name="onboarding_layout_title">Pick a layout</string>
     <string name="onboarding_layout_body">How many apps fit on a home page. You can change it later in Settings.</string>
     <string name="onboarding_arc_hint">Tip: press and hold anywhere on home, glide to an app, and let go.</string>

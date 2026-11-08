@@ -186,6 +186,10 @@ class SettingsViewModel
 
         fun requestDefaultHomeIntent(): Intent? = homeRole.requestDefaultHomeIntent()
 
+        fun isDefaultAssistant(): Boolean = homeRole.isDefaultAssistant()
+
+        fun assistantSettingsIntents(): List<Intent> = homeRole.assistantSettingsIntents()
+
         fun completeOnboarding(
             preset: GridPreset,
             drawerLayout: DrawerLayout = DrawerLayout.List,
