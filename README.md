@@ -1,4 +1,4 @@
-# Blink Launcher
+# Blink AI
 
 Open the app you want in one touch: press and hold anywhere on home, glide to one of 5 predicted
 apps, release. On-device learning only, no INTERNET permission. English and Hebrew with full RTL.

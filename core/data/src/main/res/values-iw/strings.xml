@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dots_service_label">נקודות התראה של Blink</string>
+    <string name="dots_service_label">נקודות התראה של Blink AI</string>
     <string name="link_wifi">הגדרות Wi‑Fi</string>
     <string name="link_bluetooth">הגדרות Bluetooth</string>
     <string name="link_battery">סוללה</string>

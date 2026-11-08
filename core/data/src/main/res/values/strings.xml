@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dots_service_label">Blink notification dots</string>
+    <string name="dots_service_label">Blink AI notification dots</string>
     <string name="link_wifi">Wi‑Fi settings</string>
     <string name="link_bluetooth">Bluetooth settings</string>
     <string name="link_battery">Battery</string>

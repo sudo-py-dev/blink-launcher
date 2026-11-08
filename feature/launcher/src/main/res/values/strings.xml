@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_default_title">Make Blink your home screen</string>
-    <string name="home_default_body">Blink can only open apps in one touch when it is your default home app.</string>
+    <string name="home_default_title">Make Blink AI your home screen</string>
+    <string name="home_default_body">Blink AI can only open apps in one touch when it is your default home app.</string>
     <string name="home_default_action">Set as default</string>
 
     <string name="drawer_search_hint">Search phone</string>
@@ -49,7 +49,7 @@
     <string name="settings_left_handed_hint">Mirror the arc and move the letter rail to the left edge</string>
     <string name="settings_reset_learning">Reset learning</string>
     <string name="settings_reset_learning_hint">Forget launches and search picks; suggestions start over</string>
-    <string name="settings_reset_confirm">Blink will forget what it learned about your launches. Pins, hidden apps and home stay as they are.</string>
+    <string name="settings_reset_confirm">Blink AI will forget what it learned about your launches. Pins, hidden apps and home stay as they are.</string>
     <string name="settings_grid">Home grid</string>
     <string name="grid_comfortable">Comfortable</string>
     <string name="grid_standard">Standard</string>
@@ -57,7 +57,7 @@
     <string name="settings_contacts">Contacts in search</string>
     <string name="settings_contacts_hint">Call or message people from the search box</string>
     <string name="settings_call_directly">Call without the dialer</string>
-    <string name="settings_call_directly_hint">Allow Blink to place calls directly; otherwise the dialer opens pre-filled</string>
+    <string name="settings_call_directly_hint">Allow Blink AI to place calls directly; otherwise the dialer opens pre-filled</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
@@ -71,19 +71,19 @@
     <string name="settings_dots_hint">A dot on apps with notifications; needs notification access</string>
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="settings_unhide">Unhide</string>
-    <string name="settings_about_body">Blink learns only on this device and has no internet access. Nothing it learns leaves your phone.</string>
+    <string name="settings_about_body">Blink AI learns only on this device and has no internet access. Nothing it learns leaves your phone.</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
-    <string name="onboarding_home_title">Make Blink your home</string>
-    <string name="onboarding_home_body">Blink opens apps in one touch from the home screen, so it needs to be your default home app.</string>
-    <string name="onboarding_home_done">Done — Blink is your home app.</string>
+    <string name="onboarding_home_title">Make Blink AI your home</string>
+    <string name="onboarding_home_body">Blink AI opens apps in one touch from the home screen, so it needs to be your default home app.</string>
+    <string name="onboarding_home_done">Done — Blink AI is your home app.</string>
     <string name="onboarding_usage_title">Better suggestions from day one</string>
-    <string name="onboarding_usage_body">Optional: usage access lets Blink learn from apps you open outside it, like from notifications. It stays on this device.</string>
+    <string name="onboarding_usage_body">Optional: usage access lets Blink AI learn from apps you open outside it, like from notifications. It stays on this device.</string>
     <string name="onboarding_usage_action">Open usage access</string>
-    <string name="onboarding_assistant_title">Blink as your assistant</string>
-    <string name="onboarding_assistant_body">Optional: hold the power button in any app and say a command, like “Call Mom” or “Timer 5 minutes”. On a locked phone, Blink asks you to unlock first.</string>
-    <string name="onboarding_assistant_how">On the next screen, tap Digital assistant app and choose Blink.</string>
+    <string name="onboarding_assistant_title">Blink AI as your assistant</string>
+    <string name="onboarding_assistant_body">Optional: hold the power button in any app and say a command, like “Call Mom” or “Timer 5 minutes”. On a locked phone, Blink AI asks you to unlock first.</string>
+    <string name="onboarding_assistant_how">On the next screen, tap Digital assistant app and choose Blink AI.</string>
     <string name="onboarding_assistant_action">Open assistant settings</string>
-    <string name="onboarding_assistant_done">Done — Blink is your assistant. Hold the power button to try it.</string>
+    <string name="onboarding_assistant_done">Done — Blink AI is your assistant. Hold the power button to try it.</string>
     <string name="onboarding_layout_title">Pick a layout</string>
     <string name="onboarding_layout_body">How many apps fit on a home page. You can change it later in Settings.</string>
     <string name="onboarding_arc_hint">Tip: press and hold anywhere on home, glide to an app, and let go.</string>
@@ -91,8 +91,8 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Start</string>
     <string name="home_arc_hint">Hold anywhere and glide to an app · hold still for widgets</string>
-    <string name="usage_reask_title">Let Blink learn from all your launches?</string>
-    <string name="usage_reask_body">Right now it only learns from apps opened in Blink. Usage access adds launches from notifications and other apps; it never leaves this device.</string>
+    <string name="usage_reask_title">Let Blink AI learn from all your launches?</string>
+    <string name="usage_reask_body">Right now it only learns from apps opened in Blink AI. Usage access adds launches from notifications and other apps; it never leaves this device.</string>
     <string name="usage_reask_no">Not now</string>
     <string name="usage_reask_yes">Allow</string>
     <string name="drawer_private">Private</string>
@@ -100,8 +100,8 @@
     <string name="drawer_private_locked">Private space is locked</string>
     <string name="drawer_private_unlock">Unlock</string>
     <string name="settings_usage">Usage access</string>
-    <string name="settings_usage_on">On: learns from launches outside Blink too</string>
-    <string name="settings_usage_off">Off: learns from Blink launches only</string>
+    <string name="settings_usage_on">On: learns from launches outside Blink AI too</string>
+    <string name="settings_usage_off">Off: learns from Blink AI launches only</string>
     <string name="settings_stats">Your stats</string>
     <string name="settings_stats_hint">Time to launch, suggestion hit rate, slot changes</string>
     <string name="icon_pack_none">App icons</string>
@@ -110,12 +110,12 @@
     <string name="settings_backup">Back up layout</string>
     <string name="settings_backup_hint">Save home, dock and settings to a file</string>
     <string name="settings_restore">Restore layout</string>
-    <string name="settings_restore_hint">Load a Blink layout file</string>
+    <string name="settings_restore_hint">Load a Blink AI layout file</string>
     <string name="backup_done">Layout saved.</string>
     <string name="restore_done">Layout restored.</string>
     <string name="restore_failed">That file could not be used.</string>
     <string name="settings_crash_log">Bug reports</string>
-    <string name="settings_crash_log_hint">See, share or delete errors Blink recorded on this phone</string>
+    <string name="settings_crash_log_hint">See, share or delete errors Blink AI recorded on this phone</string>
     <string name="dialog_ok">OK</string>
     <string name="stats_median">Median time to launch</string>
     <string name="stats_p95">95th percentile</string>
@@ -129,7 +129,7 @@
     <string name="stats_fit_kept">kept previous</string>
     <string name="stats_source_value">%1$d · median %2$s · P95 %3$s</string>
     <string name="stats_seconds">%1$.2f s</string>
-    <string name="source_gesture">Blink gesture</string>
+    <string name="source_gesture">Blink AI gesture</string>
     <string name="source_rail">Letter rail</string>
     <string name="source_dock">Home &amp; dock</string>
     <string name="source_search">Search</string>
@@ -137,7 +137,7 @@
     <string name="source_widget">Widget</string>
     <string name="source_shortcut">Shortcut</string>
     <string name="source_row">Suggestion row</string>
-    <string name="source_usage">Outside Blink</string>
+    <string name="source_usage">Outside Blink AI</string>
     <string name="onboarding_practice">Try it here: press and hold, glide to an app, let go</string>
     <string name="onboarding_practice_done">That’s all it takes.</string>
     <string name="search_clear">Clear search</string>
@@ -157,7 +157,7 @@
         <item quantity="one">%1$d launch</item>
         <item quantity="other">%1$d launches</item>
     </plurals>
-    <string name="contacts_prompt">Find people too: allow Blink to search your contacts. They stay on this phone.</string>
+    <string name="contacts_prompt">Find people too: allow Blink AI to search your contacts. They stay on this phone.</string>
     <string name="search_setting_panel">Quick panel, opens over home</string>
     <string name="chip_notifications">Notifications</string>
     <string name="settings_auto_open">Open while typing</string>
@@ -187,8 +187,8 @@
     <string name="voice_confirm_message">Choose a person and number to open a message draft.</string>
     <string name="voice_contacts_denied">Contacts access was not granted. Say a phone number, or allow access in app settings.</string>
     <string name="voice_mic_denied">Microphone access was not granted. Allow it in app settings to use voice commands.</string>
-    <string name="voice_model_missing">The offline speech model for this language is missing. Download it in Speech settings, or turn on the phone speech service in Blink settings.</string>
-    <string name="voice_unavailable">Offline speech is not available on this phone. Turn on the phone speech service in Blink settings.</string>
+    <string name="voice_model_missing">The offline speech model for this language is missing. Download it in Speech settings, or turn on the phone speech service in Blink AI settings.</string>
+    <string name="voice_unavailable">Offline speech is not available on this phone. Turn on the phone speech service in Blink AI settings.</string>
     <string name="voice_no_speech">No speech was recognized. Tap the mic and try again.</string>
     <string name="voice_speech_failed">Speech recognition could not finish. Try again.</string>
     <string name="voice_speech_settings_hint">Choose the speech service and download offline languages</string>
@@ -199,9 +199,9 @@
     <string name="voice_device_mode_hint">More languages, but audio may be sent online. Off: speech is heard by an offline model on this phone.</string>
     <string name="voice_device_unavailable">No speech service is available. Enable a speech recognition service in device settings.</string>
     <string name="voice_device_language_missing">The speech service does not support this language. Choose another service in Speech settings.</string>
-    <string name="voice_network_failed">The speech service could not connect. Check the connection, or turn off the phone speech service in Blink settings to use an offline model.</string>
+    <string name="voice_network_failed">The speech service could not connect. Check the connection, or turn off the phone speech service in Blink AI settings to use an offline model.</string>
     <string name="rename_restore">Restore original name</string>
-    <string name="settings_learned">What Blink learned</string>
+    <string name="settings_learned">What Blink AI learned</string>
     <string name="settings_learned_hint">Launches per app, pins, and apps never to suggest</string>
     <string name="learned_empty">Nothing learned yet. Open a few apps and check back.</string>
     <plurals name="learned_launches">
@@ -211,7 +211,7 @@
     <string name="learned_pinned">Pinned to slot %1$d</string>
     <string name="learned_unpin">Unpin %1$s</string>
     <string name="learned_suggest">Suggest %1$s</string>
-    <string name="onboarding_usage_done">Usage access is on. Blink can learn from all your launches.</string>
+    <string name="onboarding_usage_done">Usage access is on. Blink AI can learn from all your launches.</string>
     <string name="edit_theme">Theme</string>
     <string name="stats_group_time">Time to launch</string>
     <string name="stats_group_suggestions">Suggestions</string>
@@ -287,8 +287,8 @@
     <string name="bug_reports_title">Bug reports</string>
     <string name="bug_report_title">Bug report</string>
     <string name="bug_reports_empty_title">No bug reports</string>
-    <string name="bug_reports_empty_body">If Blink crashes or recovers from an error, the details show up here so you can send them.</string>
-    <string name="bug_reports_privacy">Reports stay on this phone until you share them. They include the phone model and the Android and Blink versions, never your name, contacts, messages or apps.</string>
+    <string name="bug_reports_empty_body">If Blink AI crashes or recovers from an error, the details show up here so you can send them.</string>
+    <string name="bug_reports_privacy">Reports stay on this phone until you share them. They include the phone model and the Android and Blink AI versions, never your name, contacts, messages or apps.</string>
     <string name="bug_report_kind">Type</string>
     <string name="bug_report_kind_crash">Crash</string>
     <string name="bug_report_kind_handled">Recovered error</string>
@@ -307,7 +307,7 @@
     <string name="bug_report_delete">Delete</string>
     <string name="bug_reports_delete_all">Delete all</string>
     <string name="bug_reports_delete_all_confirm">Delete every bug report on this phone? This can’t be undone.</string>
-    <string name="bug_report_app">Blink version</string>
+    <string name="bug_report_app">Blink AI version</string>
     <string name="bug_report_installer">Installed from</string>
     <string name="bug_report_voice_model">Voice model</string>
     <string name="bug_report_android">Android</string>
@@ -316,7 +316,7 @@
     <string name="bug_report_rom">System build</string>
     <string name="bug_report_abi">Processor</string>
     <string name="bug_report_memory">Memory</string>
-    <string name="bug_report_heap">Blink memory</string>
+    <string name="bug_report_heap">Blink AI memory</string>
     <string name="bug_report_storage">Free storage</string>
     <string name="bug_report_screen">Screen</string>
     <string name="bug_report_theme">Theme</string>

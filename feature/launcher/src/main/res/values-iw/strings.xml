@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_default_title">הגדרת Blink כמסך הבית</string>
-    <string name="home_default_body">‏Blink יכול לפתוח אפליקציות בנגיעה אחת רק כשהוא אפליקציית הבית שמוגדרת כברירת מחדל.</string>
+    <string name="home_default_title">הגדרת Blink AI כמסך הבית</string>
+    <string name="home_default_body">‏Blink AI יכול לפתוח אפליקציות בנגיעה אחת רק כשהוא אפליקציית הבית שמוגדרת כברירת מחדל.</string>
     <string name="home_default_action">הגדרה כברירת מחדל</string>
 
     <string name="drawer_search_hint">חיפוש בטלפון</string>
@@ -49,7 +49,7 @@
     <string name="settings_left_handed_hint">היפוך הקשת והעברת פס האותיות לקצה השמאלי</string>
     <string name="settings_reset_learning">איפוס הלמידה</string>
     <string name="settings_reset_learning_hint">מחיקת היסטוריית הפתיחות והבחירות בחיפוש; ההצעות מתחילות מחדש</string>
-    <string name="settings_reset_confirm">‏Blink ישכח את מה שלמד על הפתיחות שלך. הצמדות, אפליקציות מוסתרות ומסך הבית יישארו כמו שהם.</string>
+    <string name="settings_reset_confirm">‏Blink AI ישכח את מה שלמד על הפתיחות שלך. הצמדות, אפליקציות מוסתרות ומסך הבית יישארו כמו שהם.</string>
     <string name="settings_grid">רשת מסך הבית</string>
     <string name="grid_comfortable">מרווחת</string>
     <string name="grid_standard">רגילה</string>
@@ -57,7 +57,7 @@
     <string name="settings_contacts">אנשי קשר בחיפוש</string>
     <string name="settings_contacts_hint">שיחה או הודעה לאנשים ישירות מתיבת החיפוש</string>
     <string name="settings_call_directly">שיחה בלי החייגן</string>
-    <string name="settings_call_directly_hint">לאפשר ל-Blink לחייג ישירות; אחרת החייגן נפתח עם המספר</string>
+    <string name="settings_call_directly_hint">לאפשר ל-Blink AI לחייג ישירות; אחרת החייגן נפתח עם המספר</string>
     <string name="settings_theme">ערכת נושא</string>
     <string name="theme_system">מערכת</string>
     <string name="theme_light">בהירה</string>
@@ -71,19 +71,19 @@
     <string name="settings_dots_hint">נקודה על אפליקציות עם התראות; נדרשת גישה להתראות</string>
     <string name="settings_hidden_apps">אפליקציות מוסתרות</string>
     <string name="settings_unhide">ביטול הסתרה</string>
-    <string name="settings_about_body">‏Blink לומד רק במכשיר הזה ואין לו גישה לאינטרנט. שום דבר שהוא לומד לא יוצא מהטלפון.</string>
+    <string name="settings_about_body">‏Blink AI לומד רק במכשיר הזה ואין לו גישה לאינטרנט. שום דבר שהוא לומד לא יוצא מהטלפון.</string>
     <string name="onboarding_step">שלב %1$d מתוך %2$d</string>
-    <string name="onboarding_home_title">הגדרת Blink כמסך הבית</string>
-    <string name="onboarding_home_body">‏Blink פותח אפליקציות בנגיעה אחת ממסך הבית, ולכן הוא צריך להיות אפליקציית הבית שלך.</string>
-    <string name="onboarding_home_done">זהו — Blink הוא אפליקציית הבית שלך.</string>
+    <string name="onboarding_home_title">הגדרת Blink AI כמסך הבית</string>
+    <string name="onboarding_home_body">‏Blink AI פותח אפליקציות בנגיעה אחת ממסך הבית, ולכן הוא צריך להיות אפליקציית הבית שלך.</string>
+    <string name="onboarding_home_done">זהו — Blink AI הוא אפליקציית הבית שלך.</string>
     <string name="onboarding_usage_title">הצעות טובות יותר מהיום הראשון</string>
-    <string name="onboarding_usage_body">אופציונלי: גישה לנתוני שימוש מאפשרת ל-Blink ללמוד גם מאפליקציות שנפתחות מחוץ לו, למשל מהתראות. הכול נשאר במכשיר.</string>
+    <string name="onboarding_usage_body">אופציונלי: גישה לנתוני שימוש מאפשרת ל-Blink AI ללמוד גם מאפליקציות שנפתחות מחוץ לו, למשל מהתראות. הכול נשאר במכשיר.</string>
     <string name="onboarding_usage_action">פתיחת הגישה לנתוני שימוש</string>
-    <string name="onboarding_assistant_title">Blink בתור העוזר שלך</string>
-    <string name="onboarding_assistant_body">אופציונלי: לוחצים לחיצה ארוכה על כפתור ההפעלה בכל אפליקציה ואומרים פקודה, כמו „להתקשר לאמא” או „טיימר 5 דקות”. כשהטלפון נעול, Blink מבקש לבטל את הנעילה קודם.</string>
-    <string name="onboarding_assistant_how">במסך הבא, מקישים על „אפליקציית עוזר דיגיטלי” ובוחרים ב-Blink.</string>
+    <string name="onboarding_assistant_title">Blink AI בתור העוזר שלך</string>
+    <string name="onboarding_assistant_body">אופציונלי: לוחצים לחיצה ארוכה על כפתור ההפעלה בכל אפליקציה ואומרים פקודה, כמו „להתקשר לאמא” או „טיימר 5 דקות”. כשהטלפון נעול, Blink AI מבקש לבטל את הנעילה קודם.</string>
+    <string name="onboarding_assistant_how">במסך הבא, מקישים על „אפליקציית עוזר דיגיטלי” ובוחרים ב-Blink AI.</string>
     <string name="onboarding_assistant_action">פתיחת הגדרות העוזר</string>
-    <string name="onboarding_assistant_done">זהו — Blink הוא העוזר שלך. לחיצה ארוכה על כפתור ההפעלה כדי לנסות.</string>
+    <string name="onboarding_assistant_done">זהו — Blink AI הוא העוזר שלך. לחיצה ארוכה על כפתור ההפעלה כדי לנסות.</string>
     <string name="onboarding_layout_title">בחירת פריסה</string>
     <string name="onboarding_layout_body">כמה אפליקציות ייכנסו בעמוד של מסך הבית. אפשר לשנות אחר כך בהגדרות.</string>
     <string name="onboarding_arc_hint">טיפ: לוחצים לחיצה ארוכה בכל מקום במסך הבית, מחליקים לאפליקציה ומרימים את האצבע.</string>
@@ -91,7 +91,7 @@
     <string name="onboarding_next">הבא</string>
     <string name="onboarding_start">מתחילים</string>
     <string name="home_arc_hint">לחיצה ארוכה והחלקה לאפליקציה · החזקה ללא תזוזה לווידג׳טים</string>
-    <string name="usage_reask_title">לאפשר ל-Blink ללמוד מכל הפתיחות?</string>
+    <string name="usage_reask_title">לאפשר ל-Blink AI ללמוד מכל הפתיחות?</string>
     <string name="usage_reask_body">כרגע הוא לומד רק מאפליקציות שנפתחו דרכו. גישה לנתוני שימוש מוסיפה פתיחות מהתראות ומאפליקציות אחרות; המידע לא יוצא מהמכשיר.</string>
     <string name="usage_reask_no">לא עכשיו</string>
     <string name="usage_reask_yes">אישור</string>
@@ -100,8 +100,8 @@
     <string name="drawer_private_locked">המרחב הפרטי נעול</string>
     <string name="drawer_private_unlock">ביטול נעילה</string>
     <string name="settings_usage">גישה לנתוני שימוש</string>
-    <string name="settings_usage_on">מופעל: לומד גם מפתיחות מחוץ ל-Blink</string>
-    <string name="settings_usage_off">כבוי: לומד רק מפתיחות ב-Blink</string>
+    <string name="settings_usage_on">מופעל: לומד גם מפתיחות מחוץ ל-Blink AI</string>
+    <string name="settings_usage_off">כבוי: לומד רק מפתיחות ב-Blink AI</string>
     <string name="settings_stats">הנתונים שלך</string>
     <string name="settings_stats_hint">זמן עד פתיחה, דיוק ההצעות, שינויי משבצות</string>
     <string name="icon_pack_none">סמלי האפליקציות</string>
@@ -110,12 +110,12 @@
     <string name="settings_backup">גיבוי הפריסה</string>
     <string name="settings_backup_hint">שמירת מסך הבית, המעגן וההגדרות לקובץ</string>
     <string name="settings_restore">שחזור הפריסה</string>
-    <string name="settings_restore_hint">טעינת קובץ פריסה של Blink</string>
+    <string name="settings_restore_hint">טעינת קובץ פריסה של Blink AI</string>
     <string name="backup_done">הפריסה נשמרה.</string>
     <string name="restore_done">הפריסה שוחזרה.</string>
     <string name="restore_failed">לא ניתן להשתמש בקובץ הזה.</string>
     <string name="settings_crash_log">דוחות תקלות</string>
-    <string name="settings_crash_log_hint">צפייה, שיתוף או מחיקה של שגיאות ש-Blink תיעד בטלפון</string>
+    <string name="settings_crash_log_hint">צפייה, שיתוף או מחיקה של שגיאות ש-Blink AI תיעד בטלפון</string>
     <string name="dialog_ok">אישור</string>
     <string name="stats_median">זמן חציוני עד פתיחה</string>
     <string name="stats_p95">אחוזון 95</string>
@@ -129,7 +129,7 @@
     <string name="stats_fit_kept">נשמרו הקודמים</string>
     <string name="stats_source_value">%1$d · חציון %2$s · P95 %3$s</string>
     <string name="stats_seconds">%1$.2f שנ׳</string>
-    <string name="source_gesture">מחוות Blink</string>
+    <string name="source_gesture">מחוות Blink AI</string>
     <string name="source_rail">פס האותיות</string>
     <string name="source_dock">מסך הבית ומגש היישומים</string>
     <string name="source_search">חיפוש</string>
@@ -137,7 +137,7 @@
     <string name="source_widget">ווידג׳ט</string>
     <string name="source_shortcut">קיצור דרך</string>
     <string name="source_row">שורת ההצעות</string>
-    <string name="source_usage">מחוץ ל-Blink</string>
+    <string name="source_usage">מחוץ ל-Blink AI</string>
     <string name="onboarding_practice">נסו כאן: לחיצה ארוכה, החלקה לאפליקציה והרמת האצבע</string>
     <string name="onboarding_practice_done">זה כל מה שצריך.</string>
     <string name="search_clear">ניקוי החיפוש</string>
@@ -159,7 +159,7 @@
         <item quantity="two">%1$d פתיחות</item>
         <item quantity="other">%1$d פתיחות</item>
     </plurals>
-    <string name="contacts_prompt">למצוא גם אנשים: אפשר ל-Blink לחפש באנשי הקשר. הם נשארים בטלפון.</string>
+    <string name="contacts_prompt">למצוא גם אנשים: אפשר ל-Blink AI לחפש באנשי הקשר. הם נשארים בטלפון.</string>
     <string name="search_setting_panel">חלונית מהירה, נפתחת מעל מסך הבית</string>
     <string name="chip_notifications">התראות</string>
     <string name="settings_auto_open">פתיחה בזמן הקלדה</string>
@@ -189,8 +189,8 @@
     <string name="voice_confirm_message">בחר אדם ומספר לפתיחת טיוטת הודעה.</string>
     <string name="voice_contacts_denied">לא ניתנה גישה לאנשי קשר. אמור מספר טלפון, או אפשר גישה בהגדרות היישום.</string>
     <string name="voice_mic_denied">לא ניתנה גישה למיקרופון. אפשר אותה בהגדרות היישום כדי להשתמש בפקודות קוליות.</string>
-    <string name="voice_model_missing">מודל הדיבור הלא מקוון לשפה זו חסר. הורד אותו בהגדרות הדיבור, או הפעל את שירות הדיבור של הטלפון בהגדרות בלינק.</string>
-    <string name="voice_unavailable">דיבור לא מקוון אינו זמין בטלפון זה. הפעל את שירות הדיבור של הטלפון בהגדרות בלינק.</string>
+    <string name="voice_model_missing">מודל הדיבור הלא מקוון לשפה זו חסר. הורד אותו בהגדרות הדיבור, או הפעל את שירות הדיבור של הטלפון בהגדרות Blink AI.</string>
+    <string name="voice_unavailable">דיבור לא מקוון אינו זמין בטלפון זה. הפעל את שירות הדיבור של הטלפון בהגדרות Blink AI.</string>
     <string name="voice_no_speech">לא זוהה דיבור. הקש על המיקרופון ונסה שוב.</string>
     <string name="voice_speech_failed">זיהוי הדיבור לא הושלם. נסה שוב.</string>
     <string name="voice_speech_settings_hint">בחירת שירות הדיבור והורדת שפות לא מקוונות</string>
@@ -201,9 +201,9 @@
     <string name="voice_device_mode_hint">שפות נוספות, אך ייתכן שהשמע יישלח לאינטרנט. כבוי: הדיבור מזוהה במודל לא מקוון בטלפון.</string>
     <string name="voice_device_unavailable">אין שירות דיבור זמין. אפשר שירות זיהוי דיבור בהגדרות המכשיר.</string>
     <string name="voice_device_language_missing">שירות הדיבור אינו תומך בשפה זו. בחר שירות אחר בהגדרות הדיבור.</string>
-    <string name="voice_network_failed">שירות הדיבור לא הצליח להתחבר. בדוק את החיבור, או כבה את שירות הדיבור של הטלפון בהגדרות בלינק כדי להשתמש במודל לא מקוון.</string>
+    <string name="voice_network_failed">שירות הדיבור לא הצליח להתחבר. בדוק את החיבור, או כבה את שירות הדיבור של הטלפון בהגדרות Blink AI כדי להשתמש במודל לא מקוון.</string>
     <string name="rename_restore">שחזור השם המקורי</string>
-    <string name="settings_learned">מה Blink למד</string>
+    <string name="settings_learned">מה Blink AI למד</string>
     <string name="settings_learned_hint">פתיחות לכל אפליקציה, הצמדות ואפליקציות שלא יוצעו</string>
     <string name="learned_empty">עדיין לא נלמד דבר. פתח כמה אפליקציות וחזור לכאן.</string>
     <plurals name="learned_launches">
@@ -214,7 +214,7 @@
     <string name="learned_pinned">מוצמד למשבצת %1$d</string>
     <string name="learned_unpin">ביטול הצמדה של %1$s</string>
     <string name="learned_suggest">להציע את %1$s</string>
-    <string name="onboarding_usage_done">גישה לנתוני שימוש פעילה. Blink יכול ללמוד מכל הפתיחות שלך.</string>
+    <string name="onboarding_usage_done">גישה לנתוני שימוש פעילה. Blink AI יכול ללמוד מכל הפתיחות שלך.</string>
     <string name="edit_theme">ערכת נושא</string>
     <string name="stats_group_time">זמן עד פתיחה</string>
     <string name="stats_group_suggestions">הצעות</string>
@@ -290,8 +290,8 @@
     <string name="bug_reports_title">דוחות תקלות</string>
     <string name="bug_report_title">דוח תקלה</string>
     <string name="bug_reports_empty_title">אין דוחות תקלות</string>
-    <string name="bug_reports_empty_body">אם Blink קורס או מתאושש משגיאה, הפרטים יופיעו כאן כדי שתוכלו לשלוח אותם.</string>
-    <string name="bug_reports_privacy">הדוחות נשמרים בטלפון הזה עד שתשתפו אותם. הם כוללים את דגם הטלפון ואת גרסאות Android ו-Blink, אף פעם לא את השם, אנשי הקשר, ההודעות או האפליקציות שלכם.</string>
+    <string name="bug_reports_empty_body">אם Blink AI קורס או מתאושש משגיאה, הפרטים יופיעו כאן כדי שתוכלו לשלוח אותם.</string>
+    <string name="bug_reports_privacy">הדוחות נשמרים בטלפון הזה עד שתשתפו אותם. הם כוללים את דגם הטלפון ואת גרסאות Android ו-Blink AI, אף פעם לא את השם, אנשי הקשר, ההודעות או האפליקציות שלכם.</string>
     <string name="bug_report_kind">סוג</string>
     <string name="bug_report_kind_crash">קריסה</string>
     <string name="bug_report_kind_handled">שגיאה שטופלה</string>
@@ -310,7 +310,7 @@
     <string name="bug_report_delete">מחיקה</string>
     <string name="bug_reports_delete_all">מחיקת הכול</string>
     <string name="bug_reports_delete_all_confirm">למחוק את כל דוחות התקלות בטלפון? אי אפשר לבטל את הפעולה.</string>
-    <string name="bug_report_app">גרסת Blink</string>
+    <string name="bug_report_app">גרסת Blink AI</string>
     <string name="bug_report_installer">הותקן מ</string>
     <string name="bug_report_voice_model">מודל קולי</string>
     <string name="bug_report_android">Android</string>
@@ -319,7 +319,7 @@
     <string name="bug_report_rom">גרסת מערכת</string>
     <string name="bug_report_abi">מעבד</string>
     <string name="bug_report_memory">זיכרון</string>
-    <string name="bug_report_heap">זיכרון Blink</string>
+    <string name="bug_report_heap">זיכרון Blink AI</string>
     <string name="bug_report_storage">אחסון פנוי</string>
     <string name="bug_report_screen">מסך</string>
     <string name="bug_report_theme">ערכת נושא</string>
