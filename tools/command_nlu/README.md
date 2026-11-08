@@ -24,6 +24,7 @@ take themselves back are refused by the app in any case. Current version: **v11*
 | `data/` | the dataset: train (85k rows), validation (development + calibration folds), test |
 | `vocabulary.json` | word ids (the app reads the copy in its assets) |
 | `requirements.lock.txt` | the local environment (Python 3.12, TensorFlow 2.16.1) |
+| `phone/` | the phone check: `suite.sh` runs `commands.txt` (80 commands) and `refused.txt` (requests that must do nothing) through a debug build; `resign.sh` signs it with the release key |
 
 Local only (git-ignored): `.venv/`, `data/`, `runs/<name>/` (trained weights and model files),
 `bundle/`, `teacher/*.npy`.
@@ -42,8 +43,9 @@ cp testspec_v11.py testspec_v12.py      # write NEW phrasings, names and near mi
 .venv/bin/python evaluate.py v12-a                   # one-time: shipped vs bundle on the fresh test
 ```
 
-Ship only if the new bundle beats what ships on the fresh test and on the phone suite (80 commands
-via `CommandModelDebugActivity`, see the `phone-model-testing` notes); then copy `bundle/` into
+Ship only if the new bundle beats what ships on the fresh test and on the phone suite (debug build
+with the bundle in its assets, `phone/resign.sh`, `adb install -r`, then `phone/suite.sh` on both
+lists: every command right, every refused request refused); then copy `bundle/` into
 `feature/launcher/src/main/assets/command_nlu/` (removing the old `command-v*.tflite`).
 
 Rules that keep comparisons honest: training never reads the test set; epochs are chosen on the
