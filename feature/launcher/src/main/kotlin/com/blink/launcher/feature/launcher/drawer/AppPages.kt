@@ -189,7 +189,7 @@ internal fun AppPages(
                             )
                         }
                         ordered.forEachIndexed { originalIndex, app ->
-                            val lifted = active && app.key == draggedApp?.key
+                            val lifted = active && app.key == draggedApp.key
                             val shownIndex = if (lifted) originalIndex else positions.getValue(app.key.flatten())
                             // Keep the lifted source mounted on its original page until pointer release.
                             if (shownIndex / capacity == page) {
