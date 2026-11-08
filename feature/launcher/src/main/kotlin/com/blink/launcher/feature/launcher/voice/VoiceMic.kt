@@ -170,6 +170,8 @@ class VoiceMicController internal constructor(
     }
 
     internal fun shutdown() {
+        // The launcher belongs to the activity; drop it so nothing outliving it holds the activity.
+        askMicrophone = {}
         asked = null
         utterance = null
         main.removeCallbacksAndMessages(null)

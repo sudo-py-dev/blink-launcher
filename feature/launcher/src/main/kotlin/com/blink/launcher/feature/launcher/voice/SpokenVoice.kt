@@ -17,8 +17,14 @@ import java.util.Locale
  */
 class SpokenVoice(
     context: Context,
-    private val onFinished: (utteranceId: String) -> Unit = {},
+    onFinished: (utteranceId: String) -> Unit = {},
 ) {
+    /**
+     * Cleared on [shutdown]: the system TTS service keeps its binder callback (and through it this
+     * listener) alive past shutdown, so holding the caller here would leak the screen that made it.
+     */
+    private var onFinished: ((utteranceId: String) -> Unit)? = onFinished
+
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var gender = VoiceGender.Female
@@ -41,7 +47,7 @@ class SpokenVoice(
                     override fun onStart(utteranceId: String?) = Unit
 
                     override fun onDone(utteranceId: String?) {
-                        if (utteranceId != null) main.post { onFinished(utteranceId) }
+                        if (utteranceId != null) finished(utteranceId)
                     }
 
                     override fun onError(
@@ -49,12 +55,12 @@ class SpokenVoice(
                         errorCode: Int,
                     ) {
                         Log.w(TAG, "utterance $utteranceId failed: $errorCode")
-                        if (utteranceId != null) main.post { onFinished(utteranceId) }
+                        if (utteranceId != null) finished(utteranceId)
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        if (utteranceId != null) main.post { onFinished(utteranceId) }
+                        if (utteranceId != null) finished(utteranceId)
                     }
                 },
             )
@@ -90,7 +96,14 @@ class SpokenVoice(
     }
 
     fun shutdown() {
+        onFinished = null
+        main.removeCallbacksAndMessages(null)
+        tts.setOnUtteranceProgressListener(null)
         tts.shutdown()
+    }
+
+    private fun finished(utteranceId: String) {
+        main.post { onFinished?.invoke(utteranceId) }
     }
 
     /** The installed voices of the current language; for diagnostics. */
