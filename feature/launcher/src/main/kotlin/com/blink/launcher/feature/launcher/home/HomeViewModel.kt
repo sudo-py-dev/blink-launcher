@@ -304,7 +304,7 @@ class HomeViewModel
 
                 is HomeAction.AddFromDrawer -> {
                     io {
-                        if (workspace.addAppAt(action.app.key, action.page, action.x, action.y, relocateExisting = action.fromDock) &&
+                        if (workspace.addAppAt(action.app.key, action.page, action.x, action.y, relocateExisting = true) &&
                             action.fromDock
                         ) {
                             dock.remove(action.app.key)

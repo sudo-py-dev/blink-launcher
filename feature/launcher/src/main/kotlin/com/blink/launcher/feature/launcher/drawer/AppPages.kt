@@ -5,8 +5,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +61,7 @@ import kotlin.math.roundToInt
  * Pages start in A–Z order and remember manual rearrangements. Swipe left and right (mirrored in RTL), with
  * page dots. No letters or rail: you browse by page.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppPages(
     sections: ImmutableList<DrawerSection>,
@@ -160,7 +165,20 @@ internal fun AppPages(
                     key = { it },
                 ) { page ->
                     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = BlinkTheme.tokens.spaceS)) {
-                        val iconSize = (maxHeight / grid.rows - TILE_LABEL - TILE_PADDING).coerceIn(MIN_PAGE_ICON, BlinkTheme.tokens.iconM)
+                        // Size icons for the height once the keyboard settles: following every frame of its slide
+                        // squeezes them and reloads each bitmap at a new pixel size, which stutters.
+                        val density = LocalDensity.current
+                        val imeInFlight =
+                            with(density) {
+                                (WindowInsets.imeAnimationTarget.getBottom(this) - WindowInsets.ime.getBottom(this)).toDp()
+                            }
+                        val settledHeight = (maxHeight - imeInFlight).coerceAtLeast(0.dp)
+                        val iconSize =
+                            (settledHeight / grid.rows - TILE_LABEL - TILE_PADDING)
+                                .coerceIn(MIN_PAGE_ICON, BlinkTheme.tokens.iconM)
+                                .value
+                                .roundToInt()
+                                .dp
                         val cellWidth = maxWidth / grid.columns
                         val cellHeight = maxHeight / grid.rows
                         previewCell?.takeIf { it.page == page }?.let { cell ->

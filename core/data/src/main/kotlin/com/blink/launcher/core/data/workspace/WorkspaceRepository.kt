@@ -109,10 +109,10 @@ class WorkspaceRepository
                 if (existing != null) {
                     return@withTransaction relocateExisting && move(existing.id, page, x, y)
                 }
+                // Only where it was dropped: falling back to another page hides it from the user.
                 val requested = Cell(page, x, y)
-                val cell = if (makeRoom(requested, ignore = -1)) requested else freeCell(all, 1, 1, page)
-                if (cell == null) return@withTransaction false
-                dao.insert(WorkspaceItemEntity(type = TYPE_APP, appKey = key.flatten()).at(cell))
+                if (!makeRoom(requested, ignore = -1)) return@withTransaction false
+                dao.insert(WorkspaceItemEntity(type = TYPE_APP, appKey = key.flatten()).at(requested))
                 true
             }
 
