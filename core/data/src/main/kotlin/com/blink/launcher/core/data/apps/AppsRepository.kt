@@ -83,6 +83,10 @@ class AppsRepository
         private var infos: Map<AppKey, LauncherActivityInfo> = emptyMap()
 
         private val _packageChanges = MutableSharedFlow<String>(extraBufferCapacity = 64)
+
+        // Changed packages wait here until the app list (and its LauncherActivityInfos) is re-read,
+        // so icon reloads never see the info of an APK that was just replaced.
+        private val pendingChanges = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
         /** Read every profile again, e.g. when Blink comes back from the private space unlock screen. */
@@ -98,7 +102,7 @@ class AppsRepository
                 val callback =
                     object : LauncherApps.Callback() {
                         fun changed(vararg packages: String) {
-                            packages.forEach { _packageChanges.tryEmit(it) }
+                            pendingChanges += packages
                             trySend(Unit)
                         }
 
@@ -172,8 +176,13 @@ class AppsRepository
                 }
             }.conflate()
                 // A failed read (Binder overflow, a profile going away) keeps the last good list.
-                .map { runCatching { loadAll() }.getOrNull() }
-                .filterNotNull()
+                .map {
+                    val loaded = runCatching { loadAll() }.getOrNull()
+                    val changed = pendingChanges.toList()
+                    pendingChanges.removeAll(changed.toSet())
+                    changed.forEach { _packageChanges.tryEmit(it) }
+                    loaded
+                }.filterNotNull()
                 .flowOn(Dispatchers.Default)
                 .stateIn(scope, SharingStarted.Eagerly, Snapshot(emptyList(), emptyList()))
 

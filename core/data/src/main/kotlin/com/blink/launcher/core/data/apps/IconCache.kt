@@ -1,6 +1,9 @@
 package com.blink.launcher.core.data.apps
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -34,6 +37,9 @@ import com.blink.launcher.core.model.ShortcutKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -65,6 +71,16 @@ class IconCache
         private val packageManager = context.packageManager
         private val densityDpi = context.resources.displayMetrics.densityDpi
 
+        private val launcherApps = context.getSystemService(LauncherApps::class.java)
+
+        /** Android's stand-in icon, returned when an app's own icon can't be read (e.g. mid-update). */
+        private val defaultIconState by lazy { runCatching { packageManager.defaultActivityIcon.constantState }.getOrNull() }
+
+        private val _generation = MutableStateFlow(0)
+
+        /** Bumped whenever cached icons are dropped, so shown icons reload. */
+        val generation: StateFlow<Int> = _generation.asStateFlow()
+
         @Volatile
         private var style = IconStyle(IconShape.Squircle, IconLook.Original)
 
@@ -90,6 +106,7 @@ class IconCache
                     .collect {
                         style = it
                         cache.evictAll()
+                        _generation.value++
                     }
             }
         }
@@ -108,8 +125,15 @@ class IconCache
                 // An app with broken icon resources (or one uninstalled mid-way) shows no icon, not a crash.
                 runCatching {
                     val packIcon = style.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
-                    if (packIcon != null) renderPack(packIcon, sizePx, info.user) else render(info.getIcon(densityDpi), sizePx, info.user)
-                }.getOrNull()?.also { cache.put(appKey(key, sizePx), it) }
+                    if (packIcon != null) {
+                        renderPack(packIcon, sizePx, info.user) to true
+                    } else {
+                        val (icon, real) = appIcon(info)
+                        render(icon, sizePx, info.user) to real
+                    }
+                }.getOrNull()
+                    ?.also { (bitmap, real) -> if (real) cache.put(appKey(key, sizePx), bitmap) }
+                    ?.first
             }
 
         /**
@@ -129,7 +153,7 @@ class IconCache
                     if (packIcon != null) {
                         renderPack(packIcon, sizePx, info.user)
                     } else {
-                        render(info.getIcon(densityDpi), sizePx, info.user, style.copy(look = look, pack = null))
+                        render(appIcon(info).first, sizePx, info.user, style.copy(look = look, pack = null))
                     }
                 }.getOrNull()
             }
@@ -151,6 +175,33 @@ class IconCache
                         ?: return@withContext null
                 runCatching { render(drawable, sizePx, info.userHandle) }.getOrNull()?.also { cache.put(shortcutKey(key, sizePx), it) }
             }
+
+        /**
+         * [info]'s icon, and whether it is the app's own. An app that declares an icon but comes back
+         * with Android's default one was read from a stale info (its APK just replaced) or mid-update:
+         * ask the system for a fresh info, and if that fails too, report it so it isn't cached.
+         */
+        private fun appIcon(info: LauncherActivityInfo): Pair<Drawable, Boolean> {
+            val icon = info.getIcon(densityDpi)
+            if (!isDefaultIcon(icon) || !declaresIcon(info)) return icon to true
+            val fresh =
+                runCatching {
+                    val intent =
+                        Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setComponent(info.componentName)
+                    launcherApps.resolveActivity(intent, info.user)?.getIcon(densityDpi)
+                }.getOrNull()
+            return if (fresh != null && !isDefaultIcon(fresh)) fresh to true else icon to false
+        }
+
+        private fun isDefaultIcon(icon: Drawable): Boolean {
+            val default = defaultIconState ?: return false
+            return icon.constantState === default
+        }
+
+        private fun declaresIcon(info: LauncherActivityInfo): Boolean =
+            info.activityInfo.icon != 0 || info.applicationInfo.icon != 0
 
         private fun render(
             drawable: Drawable,
@@ -480,6 +531,7 @@ class IconCache
                 .keys
                 .filter { k -> prefixes.any(k::startsWith) }
                 .forEach(cache::remove)
+            _generation.value++
         }
 
         private fun appKey(

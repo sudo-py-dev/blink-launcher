@@ -68,6 +68,33 @@ internal fun AppPages(
     menu: AppMenuHandler,
     grid: AppsGrid,
 ) {
+    // With the keyboard up (and the suggestions row above) the grid's rows can't all fit with their
+    // labels: show fewer rows per page instead of squeezing tiles until the names are cut off.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val imeInFlight =
+            with(LocalDensity.current) {
+                (WindowInsets.imeAnimationTarget.getBottom(this) - WindowInsets.ime.getBottom(this)).toDp()
+            }
+        val gridHeight = maxHeight - imeInFlight - PAGE_INDICATOR
+        val label = TILE_LABEL * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val fitRows = (gridHeight / (MIN_PAGE_ICON + label + TILE_PADDING)).toInt().coerceIn(1, grid.rows)
+        AppPagesGrid(sections, menu, Grid(grid.columns, fitRows))
+    }
+}
+
+/** Columns and rows a page shows: the chosen grid, with fewer rows when the height is short. */
+private data class Grid(
+    val columns: Int,
+    val rows: Int,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppPagesGrid(
+    sections: ImmutableList<DrawerSection>,
+    menu: AppMenuHandler,
+    grid: Grid,
+) {
     val ordered =
         remember(sections, menu.state.drawerOrder) {
             val rank =
@@ -174,7 +201,7 @@ internal fun AppPages(
                             }
                         val settledHeight = (maxHeight - imeInFlight).coerceAtLeast(0.dp)
                         val iconSize =
-                            (settledHeight / grid.rows - TILE_LABEL - TILE_PADDING)
+                            (settledHeight / grid.rows - TILE_LABEL * density.fontScale.coerceAtLeast(1f) - TILE_PADDING)
                                 .coerceIn(MIN_PAGE_ICON, BlinkTheme.tokens.iconM)
                                 .value
                                 .roundToInt()
@@ -259,4 +286,5 @@ internal fun AppPages(
 private val TILE_LABEL = 22.dp
 private val TILE_PADDING = 14.dp
 private val MIN_PAGE_ICON = 32.dp
+private val PAGE_INDICATOR = 24.dp
 private const val REORDER_HOVER_MS = 140L

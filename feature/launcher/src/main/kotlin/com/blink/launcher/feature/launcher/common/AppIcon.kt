@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -80,8 +81,10 @@ internal fun rememberIconBitmap(
     // While a new size loads (the drawer grid resizing as the keyboard slides in), keep drawing the
     // last bitmap scaled instead of a blank box, so icons never flash.
     val last = remember(cache, identity) { arrayOfNulls<ImageBitmap>(1) }
+    // A package update or style change drops cached icons; reload then (a still-cached one is a peek).
+    val generation = cache?.generation?.collectAsState()?.value ?: 0
     val current =
-        key(cache, identity, sizePx) {
+        key(cache, identity, sizePx, generation) {
             val bitmap by produceState(peek()) {
                 if (value == null) value = load()
             }
