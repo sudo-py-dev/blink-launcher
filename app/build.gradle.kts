@@ -10,6 +10,7 @@ android {
     namespace = "com.blink.launcher"
     defaultConfig {
         applicationId = "com.blink.launcher"
+        manifestPlaceholders["blinkAppLabel"] = "@string/app_name"
         versionCode = 6
         versionName = "0.3.1-beta"
     }
@@ -42,6 +43,11 @@ android {
     }
     buildTypes {
         debug {
+            if (providers.gradleProperty("blinkPreview").orNull == "true") {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview"
+                manifestPlaceholders["blinkAppLabel"] = "Blink AI Preview"
+            }
             // en-XA / ar-XB pseudolocales catch truncation and RTL bugs before translators do.
             isPseudoLocalesEnabled = true
         }

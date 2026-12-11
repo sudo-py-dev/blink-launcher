@@ -1,0 +1,80 @@
+name: Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blink-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Record the exact preview commit
+        id: source
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: sdkmanager --install 'platforms;android-37.2' 'build-tools;37.0.0'
+      - name: Build and verify isolated debug APK
+        run: |
+          ./gradlew -PblinkPreview=true :app:assembleDebug
+          mkdir preview
+          cp app/build/outputs/apk/debug/app-debug.apk preview/Blink-AI-preview.apk
+          cd preview
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging Blink-AI-preview.apk > apk-info
+          grep -q "^package: name='com.blink.launcher.preview' " apk-info
+          rm apk-info
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs Blink-AI-preview.apk
+          sha256sum Blink-AI-preview.apk > Blink-AI-preview.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blink-preview
+          path: preview/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: blink-preview
+      - name: Replace the preview prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          sha256sum --check Blink-AI-preview.apk.sha256
+          if gh release view preview --repo "$GITHUB_REPOSITORY"; then
+            gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh release create preview Blink-AI-preview.apk Blink-AI-preview.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --prerelease --target "$COMMIT" \
+            --title 'Blink AI Preview' \
+            --notes "Debug build of $COMMIT. Installs separately as Blink AI Preview; select your preferred default Home app after testing."
