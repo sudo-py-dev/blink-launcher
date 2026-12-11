@@ -221,13 +221,8 @@ private fun VoiceWave(
             MaterialTheme.colorScheme.primary,
         )
     val voice by animateFloatAsState(if (listening) level.coerceIn(0f, 1f) else 0f, spring(stiffness = 700f), label = "wave-level")
-    val ripple = rememberInfiniteTransition(label = "wave")
-    val phase by ripple.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(WAVE_MS), RepeatMode.Restart),
-        label = "wave-phase",
-    )
+    // Still dots need no frames: the wave only runs while listening or working.
+    val phase = if (listening || working) wavePhase() else 0f
     Row(
         Modifier
             .height(48.dp)
@@ -261,6 +256,17 @@ private fun VoiceWave(
             )
         }
     }
+}
+
+@Composable
+private fun wavePhase(): Float {
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(WAVE_MS), RepeatMode.Restart),
+        label = "wave-phase",
+    )
+    return phase
 }
 
 private val DOT = 10.dp

@@ -107,10 +107,31 @@ class VoiceMicController internal constructor(
 
     /** Listening right after such a reply: silence then just closes the card, it is not an error. */
     private var followingUp = false
-    private val voice =
-        SpokenVoice(context) { id ->
-            if (id == utterance) listenForAnswer()
-            if (id == followUp) listenAfterReply()
+    private var gender = VoiceGender.Female
+
+    /**
+     * The speech engine is bound only while the card is in use: made when listening starts (ready
+     * by the time a question is asked) and released [IDLE_RELEASE_MS] after the card closes, so a
+     * launcher that sits on screen for weeks does not keep the TTS service running.
+     */
+    private var spoken: SpokenVoice? = null
+
+    private val voice: SpokenVoice
+        get() =
+            spoken ?: SpokenVoice(context) { id ->
+                if (id == utterance) listenForAnswer()
+                if (id == followUp) listenAfterReply()
+            }.also {
+                it.setGender(gender)
+                spoken = it
+            }
+
+    private val releaseIdle =
+        Runnable {
+            if (visible || listening) return@Runnable
+            spoken?.shutdown()
+            spoken = null
+            speech.releaseIdle()
         }
 
     internal val speech =
@@ -135,7 +156,10 @@ class VoiceMicController internal constructor(
             onLevel = { level = it },
         )
 
-    internal fun setGender(value: VoiceGender) = voice.setGender(value)
+    internal fun setGender(value: VoiceGender) {
+        gender = value
+        spoken?.setGender(value)
+    }
 
     /** Says [prompt] aloud, then listens for the answer; without a voice, listens at once. */
     internal fun ask(prompt: String) {
@@ -192,7 +216,7 @@ class VoiceMicController internal constructor(
         asked = null
         utterance = null
         answering = false
-        voice.stop()
+        spoken?.stop()
         speech.cancel()
         vm.confirm()
     }
@@ -204,7 +228,8 @@ class VoiceMicController internal constructor(
         utterance = null
         main.removeCallbacksAndMessages(null)
         speech.destroy()
-        voice.shutdown()
+        spoken?.shutdown()
+        spoken = null
     }
 
     /** Tap: start listening, or stop and use what was heard so far. */
@@ -223,6 +248,8 @@ class VoiceMicController internal constructor(
         followUp = null
         followingUp = false
         answering = false
+        main.removeCallbacks(releaseIdle)
+        // Also binds the speech engine if it was released, so it is ready for the question.
         voice.stop()
         speech.cancel()
         vm.reset()
@@ -243,7 +270,7 @@ class VoiceMicController internal constructor(
     }
 
     fun dismiss() {
-        voice.stop()
+        spoken?.stop()
         asked = null
         utterance = null
         followUp = null
@@ -254,6 +281,8 @@ class VoiceMicController internal constructor(
         heard = ""
         error = null
         visible = false
+        main.removeCallbacks(releaseIdle)
+        main.postDelayed(releaseIdle, IDLE_RELEASE_MS)
     }
 }
 
@@ -483,6 +512,9 @@ fun VoiceMicPopup(controller: VoiceMicController) {
 }
 
 private const val NOTE_MS = 3_500L
+
+/** How long the speech services stay bound after the voice card closes. */
+private const val IDLE_RELEASE_MS = 60_000L
 
 /** Long enough to hear the answer out before the card closes. */
 private const val ANSWER_MS = 6_000L

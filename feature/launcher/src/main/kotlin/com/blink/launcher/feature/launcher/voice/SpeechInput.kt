@@ -319,6 +319,15 @@ internal class SpeechInput(
         onListening(false)
     }
 
+    /**
+     * Unbinds the recognizer between uses; the next [start] builds it again. Nothing happens while
+     * a session is active or about to begin.
+     */
+    fun releaseIdle() {
+        if (active || pendingBegin != null) return
+        release()
+    }
+
     fun destroy() {
         handler.removeCallbacks(finishUtterance)
         handler.removeCallbacks(giveUp)

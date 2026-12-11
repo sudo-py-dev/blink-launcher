@@ -196,6 +196,25 @@ class SpeechInputTest {
         input.destroy()
     }
 
+    @Test fun idleReleaseKeepsAnActiveSessionAndRebuildsTheRecognizerLater() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val first = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        input.releaseIdle()
+        // Still listening: nothing is released under the user.
+        shadowOf(first).triggerOnResults(
+            Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("hi")) },
+        )
+        input.releaseIdle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(first === ShadowSpeechRecognizer.getLatestSpeechRecognizer(), "a released recognizer is built again")
+        input.destroy()
+    }
+
     @Implements(className = "android.speech.SpeechRecognizerProxy", isInAndroidSdk = false)
     class CountingSpeechRecognizer : ShadowSpeechRecognizerProxy() {
         var stops = 0
