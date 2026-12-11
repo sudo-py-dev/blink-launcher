@@ -136,7 +136,8 @@ class LaunchUseCase
             timeToLaunch: Long?,
             normalizedQuery: String?,
         ) {
-            val context = contextSignals.read()
+            // Kept current by its listeners: no audio or battery system calls on the launch path.
+            val context = contextSignals.current.value
             scope.launch {
                 log.recordId(id, source, timeToLaunch, normalizedQuery, context)
                 if (source == LaunchSource.Gesture || source == LaunchSource.LetterRail) {
