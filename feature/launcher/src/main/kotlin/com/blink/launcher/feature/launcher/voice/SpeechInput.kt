@@ -31,6 +31,12 @@ internal class SpeechInput(
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val finishUtterance = Runnable { stop() }
+
+    /**
+     * Some recognizers never answer after the speech ended or a stop: without this the session
+     * stayed active, the card said "listening" for good and every later tap was ignored.
+     */
+    private val giveUp = Runnable { abandon() }
     private var stopping = false
     private var active = false
     private var session = 0L
@@ -75,6 +81,7 @@ internal class SpeechInput(
                 if (!active || session != expectedSession) return
                 stopping = true
                 handler.removeCallbacks(finishUtterance)
+                awaitResult()
             }
 
             override fun onEvent(
@@ -86,6 +93,7 @@ internal class SpeechInput(
                 if (!active || session != expectedSession) return
                 active = false
                 handler.removeCallbacks(finishUtterance)
+                handler.removeCallbacks(giveUp)
                 onLevel(0f)
                 // The phone's speech service can still be shutting down from a previous session
                 // (e.g. right after an app update); one quiet retry hides that.
@@ -149,6 +157,7 @@ internal class SpeechInput(
                 if (!active || session != expectedSession) return
                 active = false
                 handler.removeCallbacks(finishUtterance)
+                handler.removeCallbacks(giveUp)
                 onLevel(0f)
                 ended()
                 onListening(false)
@@ -235,6 +244,7 @@ internal class SpeechInput(
             }
         recognizer = engine
         recognizerDeviceSpeech = deviceSpeech
+        handler.removeCallbacks(giveUp)
         active = true
         stopping = false
         lastPartial = ""
@@ -271,11 +281,32 @@ internal class SpeechInput(
         if (active && !stopping) {
             stopping = true
             recognizer?.stopListening()
+            awaitResult()
         }
+    }
+
+    /** The recognizer was told to finish: it gets [RESULT_WAIT_MS] to answer. */
+    private fun awaitResult() {
+        handler.removeCallbacks(giveUp)
+        handler.postDelayed(giveUp, RESULT_WAIT_MS)
+    }
+
+    /** No answer after the speech ended: end the session and use what was heard so far. */
+    private fun abandon() {
+        if (!active) return
+        active = false
+        handler.removeCallbacks(finishUtterance)
+        onLevel(0f)
+        // Cancelled, not destroyed: rebuilding it right away is what makes the service answer "busy".
+        recognizer?.cancel()
+        ended()
+        onListening(false)
+        if (lastPartial.isNotBlank()) onText(lastPartial, true) else reportError(R.string.voice_no_speech)
     }
 
     fun cancel() {
         handler.removeCallbacks(finishUtterance)
+        handler.removeCallbacks(giveUp)
         clearPending()
         onLevel(0f)
         session++
@@ -290,6 +321,7 @@ internal class SpeechInput(
 
     fun destroy() {
         handler.removeCallbacks(finishUtterance)
+        handler.removeCallbacks(giveUp)
         clearPending()
         session++
         active = false
@@ -301,5 +333,6 @@ internal class SpeechInput(
         const val MAX_LISTEN_MS = 8_000L
         const val RETRY_MS = 600L
         const val RESTART_GAP_MS = 400L
+        const val RESULT_WAIT_MS = 3_000L
     }
 }
