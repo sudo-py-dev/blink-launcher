@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+val useSelectiveLiteRt = providers.gradleProperty("blinkSelectiveLiteRt").isPresent
 val isBlinkPreview = providers.gradleProperty("blinkPreview").orNull == "true"
 
 android {
@@ -15,6 +16,13 @@ android {
         manifestPlaceholders["blinkAppLabel"] = "@string/app_name"
         versionCode = 6
         versionName = "0.3.1-beta"
+    }
+    if (useSelectiveLiteRt) {
+        packaging.dex.useLegacyPackaging = true
+        packaging.jniLibs.useLegacyPackaging = true
+        defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testBuildType = "release"
+        sourceSets.getByName("androidTest").java.srcDir("src/selectiveLiteRtTest/kotlin")
     }
     androidResources.generateLocaleConfig = true
 
@@ -56,7 +64,7 @@ android {
             isPseudoLocalesEnabled = true
         }
         release {
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = if (useSelectiveLiteRt) signingConfigs.getByName("debug") else signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -74,6 +82,10 @@ dependencies {
     debugImplementation(libs.timber)
     if (!isBlinkPreview) {
         debugImplementation(libs.leakcanary)
+    }
+    if (useSelectiveLiteRt) {
+        androidTestImplementation(libs.androidx.test.ext.junit)
+        androidTestImplementation(libs.androidx.test.runner)
     }
     baselineProfile(projects.benchmark)
 }

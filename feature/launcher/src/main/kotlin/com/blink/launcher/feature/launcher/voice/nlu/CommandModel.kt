@@ -3,7 +3,7 @@ package com.blink.launcher.feature.launcher.voice.nlu
 import android.content.res.AssetManager
 import android.os.Looper
 import org.json.JSONObject
-import org.tensorflow.lite.Interpreter
+import org.tensorflow.lite.InterpreterApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.exp
@@ -61,7 +61,7 @@ class CommandModel(
     private val kinds = config.getJSONArray("entity_kinds").let { a -> List(a.length()) { a.getString(it) } }
     private val riskLabels = config.getJSONArray("risk_labels").let { a -> List(a.length()) { a.getString(it) } }
     val policy: CommandPolicy
-    private val interpreter: Interpreter
+    private val interpreter: InterpreterApi
 
     /** v4 models take a second input of hashed character n-grams per token; v3 models do not. */
     private var tokenInput = 0
@@ -88,7 +88,7 @@ class CommandModel(
         require(bytes.size <= MAX_MODEL_BYTES) { "Model asset exceeds the cap" }
         val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes)
         buffer.rewind()
-        interpreter = Interpreter(buffer, Interpreter.Options().setNumThreads(2))
+        interpreter = InterpreterApi.create(buffer, InterpreterApi.Options().setNumThreads(2))
         try {
             for (i in 0 until interpreter.inputTensorCount) {
                 val shape = interpreter.getInputTensor(i).shape()
