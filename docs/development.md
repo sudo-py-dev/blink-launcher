@@ -1,6 +1,6 @@
 # Developing Blink AI
 
-Blink AI is written in Kotlin with Jetpack Compose. GitHub CI runs the audit, formatting, lint,
+Blink AI is written in Kotlin with Jetpack Compose. GitHub Actions (`build.yml`) runs the audit, formatting, lint,
 tests, screenshot checks and a release build.
 
 ## Requirements
@@ -61,8 +61,13 @@ keyAlias=blink
 keyPassword=…
 ```
 
-CI (`.github/workflows/release.yml`, on `v*` tags) needs repository secrets
-`BLINK_KEYSTORE_BASE64` (`base64 -w0 keystore/release.jks`), `BLINK_KEYSTORE_PASSWORD`,
+## Release
+
+Push a tag that matches `versionName` (for example `v0.0.1`). The Release workflow runs the release
+gate, verifies the signatures, and publishes a GitHub release with one APK per CPU type
+(`arm64-v8a`, `armeabi-v7a`, `x86_64`), a universal APK, and a `.sha256` file for each.
+
+It needs these secrets in the `release` environment: `BLINK_KEYSTORE_BASE64` (`base64 -w0 keystore/release.jks`), `BLINK_KEYSTORE_PASSWORD`,
 `BLINK_KEY_ALIAS`, `BLINK_KEY_PASSWORD`, and optionally `PLAY_SERVICE_ACCOUNT_JSON` to upload to
 the Play internal track. Play listing text lives in `fastlane/metadata/android/` (en-US, iw-IL).
 See [Google Play release](google-play-release.md).
