@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.UserHandle
 import com.blink.launcher.core.data.apps.AppsRepository
 import com.blink.launcher.core.data.di.ApplicationScope
+import com.blink.launcher.core.data.flow.throttleLatest
 import com.blink.launcher.core.data.launch.LaunchOrigin
 import com.blink.launcher.core.data.system.systemCall
 import com.blink.launcher.core.model.AppKey
@@ -45,15 +46,23 @@ class ShortcutsRepository
     ) {
         private val infos = ConcurrentHashMap<ShortcutKey, ShortcutInfo>()
 
-        /** Dynamic + manifest shortcuts of all visible apps: the search index for shortcuts. */
+        /**
+         * Dynamic + manifest shortcuts of all visible apps: the search index for shortcuts.
+         * Messaging apps republish their conversation shortcuts on nearly every message, so
+         * changes are read at most once per [SETTLE_MS]: the latest change waits, none is lost,
+         * and a steady stream of messages cannot keep the list from updating.
+         */
         val all: StateFlow<ImmutableList<AppShortcut>> =
-            combine(changes(), apps.apps) { _, visible ->
+            combine(changes().throttleLatest(SETTLE_MS), apps.apps) { _, visible ->
                 val visibleKeys = visible.map { it.key }.toSet()
                 if (!hasHostPermission()) return@combine persistentListOf()
-                systemCall(emptyList()) { launcherApps.profiles }
-                    .flatMap { user -> query(ShortcutQuery().setQueryFlags(PUBLISHED), user) }
-                    .filter { it.appKey in visibleKeys }
-                    .toImmutableList()
+                val published =
+                    systemCall(emptyList()) { launcherApps.profiles }
+                        .flatMap { user -> query(ShortcutQuery().setQueryFlags(PUBLISHED), user) }
+                // Forget shortcuts the apps no longer publish (old conversations, removed apps);
+                // a pinned one dropped here is looked up again when its icon is next drawn.
+                infos.keys.retainAll(published.mapTo(hashSetOf()) { it.key })
+                published.filter { it.appKey in visibleKeys }.toImmutableList()
             }.conflate()
                 .flowOn(Dispatchers.Default)
                 .stateIn(scope, SharingStarted.Eagerly, persistentListOf())
@@ -202,5 +211,6 @@ class ShortcutsRepository
         private companion object {
             const val PUBLISHED = ShortcutQuery.FLAG_MATCH_DYNAMIC or ShortcutQuery.FLAG_MATCH_MANIFEST
             const val MAX_POPUP = 4
+            const val SETTLE_MS = 1_500L
         }
     }

@@ -328,14 +328,14 @@ class DrawerViewModel
                 }
                 Index(SearchMatcher(items))
             }.flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, Index(SearchMatcher(emptyList())))
+                .stateIn(viewModelScope, WHILE_SHOWN, Index(SearchMatcher(emptyList())))
 
         /** Contact matches from the provider, re-queried as you type (debounced, latest wins). */
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private val contactResults =
             combine(query.debounce(CONTACT_DEBOUNCE_MS), contacts.permissionTick, settings.settings) { q, _, _ -> q }
                 .mapLatest { q -> contacts.search(q) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+                .stateIn(viewModelScope, WHILE_SHOWN, emptyList())
 
         private val sections =
             apps.apps
@@ -348,13 +348,13 @@ class DrawerViewModel
                 }.flowOn(Dispatchers.Default)
                 .stateIn(
                     viewModelScope,
-                    SharingStarted.Eagerly,
+                    WHILE_SHOWN,
                     Triple(persistentListOf(), persistentListOf(), persistentListOf()),
                 )
 
         private val learning =
             combine(log.recentLaunchCounts(), log.learnedChoices(), ::Learning)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, Learning())
+                .stateIn(viewModelScope, WHILE_SHOWN, Learning())
 
         private val extras =
             combine(
@@ -368,16 +368,16 @@ class DrawerViewModel
                 apps.profiles,
                 contacts.lastActions,
                 ::Extras,
-            ).stateIn(viewModelScope, SharingStarted.Eagerly, Extras())
+            ).stateIn(viewModelScope, WHILE_SHOWN, Extras())
 
         private val contactsPrompt =
             combine(settings.settings, contacts.permissionTick) { s, _ -> s.contactsInSearch && !contacts.hasPermission() }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+                .stateIn(viewModelScope, WHILE_SHOWN, false)
 
         private val side =
             combine(extras, contactResults, arcSlots.slots, contactsPrompt, settings.settings) { x, c, s, prompt, st ->
                 Side(x, c, s.items, prompt, st.drawerOrder, st.drawerLayout, st.appsGrid, st.drawerSuggestions, st.keyboardOnOpen)
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, Side(Extras(), emptyList(), emptyList(), false))
+            }.stateIn(viewModelScope, WHILE_SHOWN, Side(Extras(), emptyList(), emptyList(), false))
 
         val uiState: StateFlow<DrawerUiState> =
             combine(query, index, sections, learning, side) { q, idx, (personal, work, private), l, sd ->
@@ -427,7 +427,7 @@ class DrawerViewModel
                             .toImmutableMap(),
                 )
             }.flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerUiState())
+                .stateIn(viewModelScope, WHILE_SHOWN, DrawerUiState())
 
         /** Called only after typing settles while the drawer is fully open. */
         suspend fun tryAutoOpen(typed: String): Boolean {
@@ -754,6 +754,13 @@ class DrawerViewModel
             const val NON_APP_PRIOR = -0.5
             const val MAX_ACTIONS = 4
             const val CONTACT_DEBOUNCE_MS = 60L
+
+            /**
+             * Computed only while home is started (plus a short grace for rotation-like blips): a
+             * launcher lives for weeks, and every chat message or launch would otherwise rebuild
+             * the search index while another app is in front.
+             */
+            val WHILE_SHOWN = SharingStarted.WhileSubscribed(5_000L)
         }
     }
 

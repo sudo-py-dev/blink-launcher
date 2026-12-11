@@ -196,6 +196,8 @@ class WidgetHostRepository
             appWidgetId: Int,
         ): Boolean {
             val deferred = CompletableDeferred<Boolean>()
+            // A configure still waiting (its result never came back) ends as cancelled, not forever.
+            pendingConfigure?.complete(false)
             pendingConfigure = deferred
             val started =
                 runCatching {
@@ -221,6 +223,21 @@ class WidgetHostRepository
         fun delete(appWidgetId: Int) {
             runCatching { host.deleteAppWidgetId(appWidgetId) }
         }
+
+        /**
+         * Releases widget ids the host still holds but no home item shows: left behind when Blink
+         * was killed between allocating an id and placing the widget. A bound id keeps receiving
+         * its provider's periodic updates, so a leaked one costs battery for nothing.
+         * Call only while no widget is being added. Returns how many were released.
+         */
+        suspend fun releaseOrphans(placed: Collection<Int>): Int =
+            withContext(Dispatchers.IO) {
+                val keep = placed.toHashSet()
+                systemCall(IntArray(0)) { host.appWidgetIds }
+                    .filter { it !in keep }
+                    .onEach(::delete)
+                    .size
+            }
 
         fun createView(
             context: Context,

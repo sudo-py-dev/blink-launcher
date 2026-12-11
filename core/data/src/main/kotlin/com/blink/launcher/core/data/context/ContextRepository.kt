@@ -61,10 +61,14 @@ class ContextRepository
                         }
                     }
                 audio.registerAudioDeviceCallback(audioCallback, Handler(Looper.getMainLooper()))
+                // isCharging() only turns true some time after the plug goes in (once the level
+                // rises); its changes come with CHARGING / DISCHARGING, so read it again then.
                 val filter =
                     IntentFilter().apply {
                         addAction(Intent.ACTION_POWER_CONNECTED)
                         addAction(Intent.ACTION_POWER_DISCONNECTED)
+                        addAction(BatteryManager.ACTION_CHARGING)
+                        addAction(BatteryManager.ACTION_DISCHARGING)
                     }
                 ContextCompat.registerReceiver(context, power, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
                 send(Unit)

@@ -154,6 +154,67 @@ class SpeechInputTest {
         input.destroy()
     }
 
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun aRecognizerThatNeverAnswersAfterStopStillDeliversWhatWasHeard() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val listening = mutableListOf<Boolean>()
+        val heard = mutableListOf<String>()
+        val input = SpeechInput(context, listening::add, { text, final -> if (final) heard += text }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        engine.triggerOnPartialResults(
+            Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("open maps")) },
+        )
+        // The pause after the words stops it; the recognizer then stays silent.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+        assertEquals(listOf("open maps"), heard)
+        assertEquals(false, listening.last())
+        assertEquals(1, engine.cancels)
+        // Not stuck: the next tap listens again, on the same recognizer.
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        assertEquals(2, engine.starts)
+        input.destroy()
+    }
+
+    @Test
+    @Config(shadows = [CountingSpeechRecognizer::class])
+    fun silenceAfterEndOfSpeechWithNothingHeardReportsNoSpeech() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val errors = mutableListOf<Int>()
+        val input = SpeechInput(context, {}, { _, _ -> }, errors::add)
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        engine.triggerOnEndOfSpeech()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        assertTrue(errors.isEmpty())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        assertEquals(listOf(R.string.voice_no_speech), errors)
+        input.destroy()
+    }
+
+    @Test fun idleReleaseKeepsAnActiveSessionAndRebuildsTheRecognizerLater() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val input = SpeechInput(context, {}, { _, _ -> }, {})
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        val first = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        input.releaseIdle()
+        // Still listening: nothing is released under the user.
+        shadowOf(first).triggerOnResults(
+            Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("hi")) },
+        )
+        input.releaseIdle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        input.start("en-US")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(first === ShadowSpeechRecognizer.getLatestSpeechRecognizer(), "a released recognizer is built again")
+        input.destroy()
+    }
+
     @Implements(className = "android.speech.SpeechRecognizerProxy", isInAndroidSdk = false)
     class CountingSpeechRecognizer : ShadowSpeechRecognizerProxy() {
         var stops = 0

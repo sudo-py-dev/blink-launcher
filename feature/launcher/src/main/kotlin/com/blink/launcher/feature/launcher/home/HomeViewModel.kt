@@ -74,6 +74,9 @@ sealed interface HomeAction {
     /** Home became visible (ON_RESUME): restart the time-to-launch clock, re-check the home role. */
     data object Resumed : HomeAction
 
+    /** Home left the screen (ON_PAUSE). */
+    data object Paused : HomeAction
+
     data object SetAsDefaultHomeClicked : HomeAction
 
     data class Launch(
@@ -224,10 +227,12 @@ class HomeViewModel
                     showArcHint = !app.arcUsed && age < HINT_DAYS_MS,
                     showUsageReask = !granted && !app.usageReasked && age >= REASK_DAYS_MS,
                 )
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), HomeUiState())
 
         init {
             viewModelScope.launch { appState.ensureFirstRun(System.currentTimeMillis()) }
+            // No widget is being added yet: any id the host holds beyond home's was leaked.
+            viewModelScope.launch { widgets.releaseOrphans(workspace.widgetIds()) }
         }
 
         fun usageAccessIntent(): Intent = usage.accessIntent()
@@ -244,8 +249,13 @@ class HomeViewModel
 
         fun onAction(action: HomeAction) {
             when (action) {
+                HomeAction.Paused -> {
+                    arcSlots.setHomeShown(false)
+                }
+
                 HomeAction.Resumed -> {
                     launcher.onHomeVisible()
+                    arcSlots.setHomeShown(true)
                     // Back from the private space unlock prompt: its apps may only be readable now.
                     if (apps.profiles.value.any { it.isPrivate || it.isWork }) apps.refresh()
                     usageGranted.value = usage.hasAccess()
@@ -453,6 +463,9 @@ class HomeViewModel
             pendingWidget = null
         }
 
+        /** The pending widget cannot go on (no activity to configure it in): release it. */
+        fun cancelPendingWidget() = cancelPending()
+
         private fun cancelPending() {
             val pending = pendingWidget ?: return
             pendingWidget = null
@@ -460,6 +473,8 @@ class HomeViewModel
         }
 
         private companion object {
+            /** Home state is only recomputed while home is started (dots, launches change it often). */
+            const val STOP_MS = 5_000L
             val HINT_DAYS_MS =
                 java.util.concurrent.TimeUnit.DAYS
                     .toMillis(3)

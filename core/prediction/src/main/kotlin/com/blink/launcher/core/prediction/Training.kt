@@ -38,12 +38,15 @@ object Training {
         current: Weights,
         zone: ZoneId = ZoneId.systemDefault(),
         holdoutDays: Int = 7,
+        stopped: () -> Boolean = { false },
     ): FitOutcome {
         val before = replay(history, current, zone, holdoutDays)
         val cutoff = (history.lastOrNull()?.timestamp ?: 0) - TimeUnit.DAYS.toMillis(holdoutDays.toLong())
         val training = history.filter { it.timestamp < cutoff }
-        if (training.size < MIN_TRAINING) return FitOutcome(current, false, before, before)
-        val candidate = fit(training, current, zone)
+        if (training.size < MIN_TRAINING || stopped()) return FitOutcome(current, false, before, before)
+        val candidate = fit(training, current, zone, stopped = stopped)
+        // A fit cut short is half-trained: keep the current weights.
+        if (stopped()) return FitOutcome(current, false, before, before)
         val after = replay(history, candidate, zone, holdoutDays)
         val accepted =
             after.launches > 0 && candidate.toArray().all { it.isFinite() } &&
@@ -60,11 +63,12 @@ object Training {
         l2: Double = 1e-3,
         iterations: Int = 50,
         maxExamples: Int = 3_000,
+        stopped: () -> Boolean = { false },
     ): Weights {
         val examples = examples(history, zone, maxExamples)
         if (examples.isEmpty()) return initial
         val objective = { w: DoubleArray -> negLogLikelihood(examples, w, l2) }
-        return Weights.of(lbfgs(initial.toArray(), objective, iterations))
+        return Weights.of(lbfgs(initial.toArray(), objective, iterations, stopped = stopped))
     }
 
     /** Replays the last [days] of [history]: slots computed before each launch, as on device. */
@@ -165,12 +169,15 @@ private fun lbfgs(
     f: (DoubleArray) -> Pair<Double, DoubleArray>,
     iterations: Int,
     memory: Int = 5,
+    stopped: () -> Boolean = { false },
 ): DoubleArray {
     var x = start.copyOf()
     var (fx, g) = f(x)
     val s = ArrayDeque<DoubleArray>()
     val y = ArrayDeque<DoubleArray>()
     repeat(iterations) {
+        // Checked once per step: the job is stopped when the phone is unplugged or used.
+        if (stopped()) return x
         // Two-loop recursion for the search direction.
         val q = g.copyOf()
         val alphas = DoubleArray(s.size)

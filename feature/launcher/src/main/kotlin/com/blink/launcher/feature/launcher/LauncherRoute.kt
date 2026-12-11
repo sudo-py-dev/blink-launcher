@@ -283,8 +283,14 @@ fun LauncherRoute(
     LaunchedEffect(homeViewModel) {
         homeViewModel.widgetRequests.collect { request ->
             when (request) {
-                is WidgetRequest.Bind -> bindLauncher.launch(request.intent)
-                WidgetRequest.Configure -> activity?.let(homeViewModel::configurePending)
+                is WidgetRequest.Bind -> {
+                    bindLauncher.launch(request.intent)
+                }
+
+                // Left pending, it would block every later widget add.
+                WidgetRequest.Configure -> {
+                    activity?.let(homeViewModel::configurePending) ?: homeViewModel.cancelPendingWidget()
+                }
             }
         }
     }
@@ -332,6 +338,7 @@ fun LauncherRoute(
         onPauseOrDispose {
             resumed = false
             autoOpenArmed = false
+            homeViewModel.onAction(HomeAction.Paused)
         }
     }
     LifecycleStartEffect(homeViewModel) {

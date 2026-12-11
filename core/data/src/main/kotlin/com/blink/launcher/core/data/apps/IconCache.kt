@@ -81,6 +81,13 @@ class IconCache
         /** Bumped whenever cached icons are dropped, so shown icons reload. */
         val generation: StateFlow<Int> = _generation.asStateFlow()
 
+        /**
+         * Guards [style], the cache and [generation] together: an icon drawn before a style
+         * change or an app update is still returned once, but never cached after the drop.
+         * Declared before `init`, whose coroutines use it.
+         */
+        private val lock = Any()
+
         @Volatile
         private var style = IconStyle(IconShape.Squircle, IconLook.Original)
 
@@ -104,11 +111,23 @@ class IconCache
                         )
                     }.distinctUntilChanged()
                     .collect {
-                        style = it
-                        cache.evictAll()
-                        _generation.value++
+                        synchronized(lock) {
+                            style = it
+                            cache.evictAll()
+                            _generation.value++
+                        }
                     }
             }
+        }
+
+        private fun current(): Pair<Int, IconStyle> = synchronized(lock) { _generation.value to style }
+
+        private fun putIfCurrent(
+            key: String,
+            bitmap: ImageBitmap,
+            generation: Int,
+        ) = synchronized(lock) {
+            if (_generation.value == generation) cache.put(key, bitmap)
         }
 
         fun peek(
@@ -121,18 +140,19 @@ class IconCache
             sizePx: Int,
         ): ImageBitmap? =
             peek(key, sizePx) ?: withContext(Dispatchers.Default) {
+                val (generation, with) = current()
                 val info = apps.activityInfo(key) ?: return@withContext null
                 // An app with broken icon resources (or one uninstalled mid-way) shows no icon, not a crash.
                 runCatching {
-                    val packIcon = style.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
+                    val packIcon = with.pack?.let { iconPacks.drawableFor(it, info.componentName, densityDpi) }
                     if (packIcon != null) {
                         renderPack(packIcon, sizePx, info.user) to true
                     } else {
                         val (icon, real) = appIcon(info)
-                        render(icon, sizePx, info.user) to real
+                        render(icon, sizePx, info.user, with) to real
                     }
                 }.getOrNull()
-                    ?.also { (bitmap, real) -> if (real) cache.put(appKey(key, sizePx), bitmap) }
+                    ?.also { (bitmap, real) -> if (real) putIfCurrent(appKey(key, sizePx), bitmap, generation) }
                     ?.first
             }
 
@@ -168,12 +188,15 @@ class IconCache
             sizePx: Int,
         ): ImageBitmap? =
             peekShortcut(key, sizePx) ?: withContext(Dispatchers.Default) {
+                val (generation, with) = current()
                 val info = shortcuts.info(key) ?: shortcuts.resolvePinned(key) ?: return@withContext null
                 val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
                 val drawable =
                     runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull()
                         ?: return@withContext null
-                runCatching { render(drawable, sizePx, info.userHandle) }.getOrNull()?.also { cache.put(shortcutKey(key, sizePx), it) }
+                runCatching { render(drawable, sizePx, info.userHandle, with) }
+                    .getOrNull()
+                    ?.also { putIfCurrent(shortcutKey(key, sizePx), it, generation) }
             }
 
         /**
@@ -525,12 +548,14 @@ class IconCache
 
         private fun evict(packageName: String) {
             val prefixes = listOf("a:$packageName/", "s:$packageName:")
-            cache
-                .snapshot()
-                .keys
-                .filter { k -> prefixes.any(k::startsWith) }
-                .forEach(cache::remove)
-            _generation.value++
+            synchronized(lock) {
+                cache
+                    .snapshot()
+                    .keys
+                    .filter { k -> prefixes.any(k::startsWith) }
+                    .forEach(cache::remove)
+                _generation.value++
+            }
         }
 
         private fun appKey(
