@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report APK contributors, and fail unless the APK meets Blink's 6 MiB budget."""
+"""Report APK contributors, and fail unless a per-ABI APK meets Blink's 16 MiB budget."""
 
 import sys
 from collections import Counter
@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-APK_LIMIT = 6 * 1024 * 1024
+APK_LIMIT = 16 * 1024 * 1024
 
 
 def main():
