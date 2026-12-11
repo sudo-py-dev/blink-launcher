@@ -43,7 +43,9 @@ android {
     }
     buildTypes {
         debug {
+            manifestPlaceholders["blinkDebugComponentsEnabled"] = "true"
             if (providers.gradleProperty("blinkPreview").orNull == "true") {
+                manifestPlaceholders["blinkDebugComponentsEnabled"] = "false"
                 applicationIdSuffix = ".preview"
                 versionNameSuffix = "-preview"
                 manifestPlaceholders["blinkAppLabel"] = "Blink AI Preview"
