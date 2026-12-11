@@ -202,7 +202,7 @@ internal fun HomeSearchButton(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalIconButton(onClick = onSearch, modifier = modifier.size(48.dp)) {
+    FilledTonalIconButton(onClick = onSearch, modifier = modifier.size(BlinkTheme.tokens.touchTarget)) {
         Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.home_search))
     }
 }

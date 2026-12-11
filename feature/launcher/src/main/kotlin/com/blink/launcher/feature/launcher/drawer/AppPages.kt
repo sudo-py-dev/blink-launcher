@@ -103,9 +103,10 @@ private fun AppPagesGrid(
                     .associate { it.value to it.index }
             sections.flatMap { it.apps }.sortedBy { rank[it.key.flatten()] ?: Int.MAX_VALUE }
         }
-    val pages = ordered.chunked(grid.columns * grid.rows)
-    if (pages.isEmpty()) return
-    val pager = rememberPagerState { pages.size }
+    if (ordered.isEmpty()) return
+    val capacity = grid.columns * grid.rows
+    val pageCount = (ordered.size + capacity - 1) / capacity
+    val pager = rememberPagerState { pageCount }
     val parentBridge = LocalDrawerAppDrag.current
     val drag = parentBridge?.state ?: remember { DragState() }
     var bounds by remember { mutableStateOf<Rect?>(null) }
@@ -119,7 +120,6 @@ private fun AppPagesGrid(
     val haptics = rememberBlinkHaptics()
     val draggedApp = (drag.item as? HomeItem.AppItem)?.app
     val active = draggedApp != null && drag.moved && !drag.fromDrawer
-    val capacity = grid.columns * grid.rows
 
     fun proposedCell(): Cell? {
         if (!drag.moved || drag.fromDrawer || pager.isScrollInProgress) return null
@@ -139,24 +139,32 @@ private fun AppPagesGrid(
         return settledCell?.takeIf { it.page == proposed.page } ?: proposed
     }
     val previewCell = if (proposal != null) settledCell?.takeIf { it.page == proposal.page } ?: proposal else null
-    val originalKeys = ordered.map { it.key.flatten() }
+    val originalKeys = remember(ordered) { ordered.map { it.key.flatten() } }
     LaunchedEffect(originalKeys, pendingKeys) {
         val pending = pendingKeys ?: return@LaunchedEffect
         if (pending != originalKeys) delay(1_500)
         if (pendingKeys == pending) pendingKeys = null
     }
     val previewKeys =
-        remember(originalKeys, previewCell, draggedApp?.key, pendingKeys) {
+        remember(originalKeys, previewCell, draggedApp?.key, pendingKeys, capacity, grid.columns) {
             val index = previewCell?.let { it.page * capacity + it.y * grid.columns + it.x }
             if (index != null &&
                 draggedApp != null
             ) {
                 IconOrder.place(originalKeys, draggedApp.key.flatten(), index) ?: originalKeys
             } else {
-                pendingKeys ?: originalKeys
+                pendingKeys?.takeIf { it.size == originalKeys.size && it.toSet() == originalKeys.toSet() } ?: originalKeys
             }
         }
     val positions = remember(previewKeys) { previewKeys.withIndex().associate { it.value to it.index } }
+    val appsByPage =
+        remember(ordered, positions, capacity, active, draggedApp?.key) {
+            ordered.withIndex().groupBy { (originalIndex, app) ->
+                val lifted = active && app.key == draggedApp?.key
+                val shownIndex = if (lifted) originalIndex else positions.getValue(app.key.flatten())
+                shownIndex / capacity
+            }
+        }
     val pageBridge =
         DrawerAppDrag(drag, revealHome = { point -> bounds?.let { point.y > it.bottom } == true }) {
             if (drag.fromDrawer) {
@@ -175,8 +183,11 @@ private fun AppPagesGrid(
                 drag.clear()
             }
         }
-    val sourcePage = ordered.indexOfFirst { it.key == draggedApp?.key }.coerceAtLeast(0) / capacity
-    val retainedPages = if (drag.item == null) 0 else maxOf(1, abs(pager.currentPage - sourcePage)).coerceAtMost(pages.lastIndex)
+    val sourcePage =
+        remember(ordered, draggedApp?.key, capacity) {
+            ordered.indexOfFirst { it.key == draggedApp?.key }.coerceAtLeast(0) / capacity
+        }
+    val retainedPages = if (drag.item == null) 0 else maxOf(1, abs(pager.currentPage - sourcePage)).coerceAtMost(pageCount - 1)
     CompositionLocalProvider(LocalDrawerAppDrag provides pageBridge) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { overlayOrigin = it.positionInRoot() }) {
             Column(Modifier.fillMaxSize()) {
@@ -215,43 +226,39 @@ private fun AppPagesGrid(
                                     .size(cellWidth, cellHeight),
                             )
                         }
-                        ordered.forEachIndexed { originalIndex, app ->
-                            val lifted = active && app.key == draggedApp.key
+                        // Keep the lifted source mounted on its original page until pointer release.
+                        appsByPage[page].orEmpty().forEach { (originalIndex, app) ->
+                            val lifted = active && app.key == draggedApp?.key
                             val shownIndex = if (lifted) originalIndex else positions.getValue(app.key.flatten())
-                            // Keep the lifted source mounted on its original page until pointer release.
-                            if (shownIndex / capacity == page) {
-                                key(app.key) {
-                                    // Animate the cell index, not dp: a reorder glides, while the grid
-                                    // resizing (keyboard sliding in) moves tiles in lockstep with it.
-                                    val col by animateFloatAsState(
-                                        (shownIndex % grid.columns).toFloat(),
-                                        spring(dampingRatio = 1f, stiffness = 380f),
-                                        label = "drawer-x",
-                                    )
-                                    val row by animateFloatAsState(
-                                        (shownIndex % capacity / grid.columns).toFloat(),
-                                        spring(dampingRatio = 1f, stiffness = 380f),
-                                        label = "drawer-y",
-                                    )
-                                    val x = cellWidth * col
-                                    val y = cellHeight * row
-                                    AppGridTile(
-                                        app,
-                                        menu,
-                                        Modifier
-                                            .offset { IntOffset(x.roundToPx(), y.roundToPx()) }
-                                            .size(cellWidth, cellHeight)
-                                            .alpha(if (lifted) 0f else 1f),
-                                        iconSize,
-                                        compact = true,
-                                    )
-                                }
+                            key(app.key) {
+                                // Animate the cell index, not dp: a reorder glides, while the grid
+                                // resizing (keyboard sliding in) moves tiles in lockstep with it.
+                                val col by animateFloatAsState(
+                                    (shownIndex % grid.columns).toFloat(),
+                                    spring(dampingRatio = 1f, stiffness = 380f),
+                                    label = "drawer-x",
+                                )
+                                val row by animateFloatAsState(
+                                    (shownIndex % capacity / grid.columns).toFloat(),
+                                    spring(dampingRatio = 1f, stiffness = 380f),
+                                    label = "drawer-y",
+                                )
+                                AppGridTile(
+                                    app,
+                                    menu,
+                                    Modifier
+                                        .offset { IntOffset((cellWidth * col).roundToPx(), (cellHeight * row).roundToPx()) }
+                                        .size(cellWidth, cellHeight)
+                                        .alpha(if (lifted) 0f else 1f),
+                                    iconSize,
+                                    compact = true,
+                                )
                             }
                         }
                     }
                 }
                 PageIndicator(
-                    pages = pages.size,
+                    pages = pageCount,
                     current = pager.currentPage,
                     activeColor = MaterialTheme.colorScheme.primary,
                     inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DIMMED),

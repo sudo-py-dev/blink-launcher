@@ -3,8 +3,8 @@ package com.blink.launcher.core.model
 /** Appearance chosen in Settings → Look. [System] follows the device's light/dark setting. */
 enum class ThemeMode { System, Light, Dark, Black }
 
-/** Where colors come from: the Google palette, or the wallpaper (dynamic color). */
-enum class Palette { Google, Wallpaper }
+/** Where colors come from: Blink, classic Google colors, or wallpaper (dynamic color). */
+enum class Palette { Blink, Google, Wallpaper }
 
 /** When search opens a result by itself, without Enter. */
 enum class AutoOpen {
