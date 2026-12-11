@@ -74,6 +74,9 @@ sealed interface HomeAction {
     /** Home became visible (ON_RESUME): restart the time-to-launch clock, re-check the home role. */
     data object Resumed : HomeAction
 
+    /** Home left the screen (ON_PAUSE). */
+    data object Paused : HomeAction
+
     data object SetAsDefaultHomeClicked : HomeAction
 
     data class Launch(
@@ -246,8 +249,13 @@ class HomeViewModel
 
         fun onAction(action: HomeAction) {
             when (action) {
+                HomeAction.Paused -> {
+                    arcSlots.setHomeShown(false)
+                }
+
                 HomeAction.Resumed -> {
                     launcher.onHomeVisible()
+                    arcSlots.setHomeShown(true)
                     // Back from the private space unlock prompt: its apps may only be readable now.
                     if (apps.profiles.value.any { it.isPrivate || it.isWork }) apps.refresh()
                     usageGranted.value = usage.hasAccess()

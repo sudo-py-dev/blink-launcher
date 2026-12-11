@@ -7,6 +7,7 @@ import com.blink.launcher.core.data.context.ContextRepository
 import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.dock.DockRepository
 import com.blink.launcher.core.data.dots.NotificationDotsRepository
+import com.blink.launcher.core.data.flow.Coalescer
 import com.blink.launcher.core.data.launch.LaunchLogRepository
 import com.blink.launcher.core.data.shortcuts.ShortcutsRepository
 import com.blink.launcher.core.data.state.AppStateRepository
@@ -31,8 +32,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -69,124 +68,134 @@ class ArcSlotsRepository
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val assigner = SlotAssigner()
-        private val mutex = Mutex()
         private val _slots = MutableStateFlow(ArcSlots())
         val slots: StateFlow<ArcSlots> = _slots.asStateFlow()
 
+        /** Quick home visits while a recompute works add one more, not one each. */
+        private val work = Coalescer(scope) { compute() }
+
+        @Volatile
+        private var homeShown = false
+
         init {
-            scope.launch { contextSignals.current.drop(1).collect { recompute() } }
+            // A headset or charger change with home off screen waits for the next home visit,
+            // which recomputes anyway: no database or contacts reads with the screen off.
+            scope.launch { contextSignals.current.drop(1).collect { if (homeShown) recompute() } }
         }
 
-        fun recompute() {
-            scope.launch {
-                mutex.withLock {
-                    val all =
-                        withTimeoutOrNull(APPS_TIMEOUT_MS) { apps.apps.first { it.isNotEmpty() } } ?: return@withLock
-                    runCatching { usage.importIncremental() }
-                    val targets = LinkedHashMap<String, SlotTarget>()
-                    all.filter { !it.isPrivate }.forEach { targets[it.key.flatten()] = SlotTarget.AppTarget(it) }
-                    val history = log.history()
-                    val shortcutCounts =
-                        history
-                            .filter {
-                                it.appId.startsWith(
-                                    "s:",
-                                )
-                            }.groupingBy { it.appId }
+        /** Home resumed (true) or paused (false). */
+        fun setHomeShown(shown: Boolean) {
+            homeShown = shown
+        }
+
+        fun recompute() = work.request()
+
+        private suspend fun compute() {
+            val all =
+                withTimeoutOrNull(APPS_TIMEOUT_MS) { apps.apps.first { it.isNotEmpty() } } ?: return
+            runCatching { usage.importIncremental() }
+            val targets = LinkedHashMap<String, SlotTarget>()
+            all.filter { !it.isPrivate }.forEach { targets[it.key.flatten()] = SlotTarget.AppTarget(it) }
+            val history = log.history()
+            val shortcutCounts =
+                history
+                    .filter {
+                        it.appId.startsWith(
+                            "s:",
+                        )
+                    }.groupingBy { it.appId }
+                    .eachCount()
+            shortcuts.all.value
+                .map { SlotTarget.ShortcutTarget(it) }
+                .filter { (shortcutCounts[it.id] ?: 0) >= MIN_SHORTCUT_LAUNCHES }
+                .forEach { targets[it.id] = it }
+            contactTargets(history).forEach { targets[it.id] = it }
+
+            // Live phone signals, keyed like the candidates (personal-profile apps for screen time).
+            val minutesByPackage = runCatching { usage.dailyMinutes() }.getOrDefault(emptyMap())
+            val notified = dots.notifiedAt.value
+            val signals =
+                Signals(
+                    notifiedAt =
+                        all
+                            .mapNotNull { app ->
+                                notified[NotificationDotsRepository.key(app.key.packageName, app.key.userSerial)]
+                                    ?.let { app.key.flatten() to it }
+                            }.toMap(),
+                    dailyMinutes =
+                        all
+                            .filter { !it.isWorkProfile && !it.isPrivate }
+                            .mapNotNull { app -> minutesByPackage[app.key.packageName]?.let { app.key.flatten() to it } }
+                            .toMap(),
+                )
+
+            val over = overrides.overrides.first()
+            val never =
+                over.values
+                    .filter { it.neverSuggest }
+                    .map { it.appKey }
+                    .toSet()
+            val pins = overrides.pins.first().filterValues { it in targets && it !in never }
+            val known = history.filter { it.appId in targets }
+            val picks: List<String?> =
+                if (known.size < MIN_LAUNCHES) {
+                    val mostUsed =
+                        known
+                            .groupingBy { it.appId }
                             .eachCount()
-                    shortcuts.all.value
-                        .map { SlotTarget.ShortcutTarget(it) }
-                        .filter { (shortcutCounts[it.id] ?: 0) >= MIN_SHORTCUT_LAUNCHES }
-                        .forEach { targets[it.id] = it }
-                    contactTargets(history).forEach { targets[it.id] = it }
-
-                    // Live phone signals, keyed like the candidates (personal-profile apps for screen time).
-                    val minutesByPackage = runCatching { usage.dailyMinutes() }.getOrDefault(emptyMap())
-                    val notified = dots.notifiedAt.value
-                    val signals =
-                        Signals(
-                            notifiedAt =
-                                all
-                                    .mapNotNull { app ->
-                                        notified[NotificationDotsRepository.key(app.key.packageName, app.key.userSerial)]
-                                            ?.let { app.key.flatten() to it }
-                                    }.toMap(),
-                            dailyMinutes =
-                                all
-                                    .filter { !it.isWorkProfile && !it.isPrivate }
-                                    .mapNotNull { app -> minutesByPackage[app.key.packageName]?.let { app.key.flatten() to it } }
-                                    .toMap(),
-                        )
-
-                    val over = overrides.overrides.first()
-                    val never =
-                        over.values
-                            .filter { it.neverSuggest }
-                            .map { it.appKey }
-                            .toSet()
-                    val pins = overrides.pins.first().filterValues { it in targets && it !in never }
-                    val known = history.filter { it.appId in targets }
-                    val picks: List<String?> =
-                        if (known.size < MIN_LAUNCHES) {
-                            val mostUsed =
-                                known
-                                    .groupingBy { it.appId }
-                                    .eachCount()
-                                    .entries
-                                    .sortedByDescending { it.value }
-                                    .map { it.key }
-                            // Week 1: the dock, what you opened in Blink, then the phone's own screen time.
-                            val screenTime =
-                                signals.dailyMinutes.entries
-                                    .sortedByDescending { it.value }
-                                    .map { it.key }
-                            // Notifications make new messaging apps useful before enough
-                            // launches exist to train. Fill remaining slots with installed apps.
-                            val now = System.currentTimeMillis()
-                            val recentNotifications =
-                                signals.notifiedAt.entries
-                                    .filter { now - it.value in 0..TimeUnit.MINUTES.toMillis(45) }
-                                    .sortedByDescending { it.value }
-                                    .map { it.key }
-                            val defaults = dock.dock.first().map { it.key.flatten() }
-                            val fill =
-                                (recentNotifications + defaults + mostUsed + screenTime + targets.keys).distinct().filter {
-                                    it in targets &&
-                                        it !in
-                                        never &&
-                                        it !in pins.values
-                                }
-                            val iterator = fill.iterator()
-                            (0 until SLOT_COUNT).map { i ->
-                                pins[i] ?: if (iterator.hasNext()) iterator.next() else null
-                            }
-                        } else {
-                            val predictor = Predictor(state.weights.first())
-                            val probabilities =
-                                predictor.probabilities(
-                                    known,
-                                    targets.keys,
-                                    System.currentTimeMillis(),
-                                    contextSignals.read(),
-                                    signals,
-                                )
-                            assigner.update(probabilities, pinned = pins, excluded = never)
+                            .entries
+                            .sortedByDescending { it.value }
+                            .map { it.key }
+                    // Week 1: the dock, what you opened in Blink, then the phone's own screen time.
+                    val screenTime =
+                        signals.dailyMinutes.entries
+                            .sortedByDescending { it.value }
+                            .map { it.key }
+                    // Notifications make new messaging apps useful before enough
+                    // launches exist to train. Fill remaining slots with installed apps.
+                    val now = System.currentTimeMillis()
+                    val recentNotifications =
+                        signals.notifiedAt.entries
+                            .filter { now - it.value in 0..TimeUnit.MINUTES.toMillis(45) }
+                            .sortedByDescending { it.value }
+                            .map { it.key }
+                    val defaults = dock.dock.first().map { it.key.flatten() }
+                    val fill =
+                        (recentNotifications + defaults + mostUsed + screenTime + targets.keys).distinct().filter {
+                            it in targets &&
+                                it !in
+                                never &&
+                                it !in pins.values
                         }
-                    val shown = picks.mapIndexedNotNull { i, id -> id?.let(targets::get)?.let { i to it } }
-                    _slots.value =
-                        ArcSlots(
-                            items = shown.map { it.second }.toImmutableList(),
-                            pinned =
-                                shown
-                                    .mapIndexedNotNull {
-                                        position,
-                                        (slot, _),
-                                        ->
-                                        position.takeIf { slot in pins }
-                                    }.toImmutableSet(),
+                    val iterator = fill.iterator()
+                    (0 until SLOT_COUNT).map { i ->
+                        pins[i] ?: if (iterator.hasNext()) iterator.next() else null
+                    }
+                } else {
+                    val predictor = Predictor(state.weights.first())
+                    val probabilities =
+                        predictor.probabilities(
+                            known,
+                            targets.keys,
+                            System.currentTimeMillis(),
+                            contextSignals.current.value,
+                            signals,
                         )
+                    assigner.update(probabilities, pinned = pins, excluded = never)
                 }
-            }
+            val shown = picks.mapIndexedNotNull { i, id -> id?.let(targets::get)?.let { i to it } }
+            _slots.value =
+                ArcSlots(
+                    items = shown.map { it.second }.toImmutableList(),
+                    pinned =
+                        shown
+                            .mapIndexedNotNull {
+                                position,
+                                (slot, _),
+                                ->
+                                position.takeIf { slot in pins }
+                            }.toImmutableSet(),
+                )
         }
 
         /**
