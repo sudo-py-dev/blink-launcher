@@ -60,11 +60,7 @@ class UsageImporter
             last: Long,
             now: Long,
             interval: Long,
-        ): Boolean {
-            val age = now - last
-            if (age < interval) return false
-            return !power.isPowerSaveMode || age > SAVER_MAX_AGE_MS
-        }
+        ): Boolean = refreshDue(last, now, interval, power.isPowerSaveMode, SAVER_MAX_AGE_MS)
 
         /**
          * Average foreground minutes a day per package over the last week (screen time), read with
@@ -113,8 +109,10 @@ class UsageImporter
             mutex.withLock {
                 withContext(Dispatchers.IO) {
                     val now = System.currentTimeMillis()
-                    val last = state.current().lastUsageImport
-                    if (!force && last != 0L && !due(last, now, IMPORT_INTERVAL_MS)) return@withContext
+                    val stored = state.current().lastUsageImport
+                    if (!force && stored != 0L && !due(stored, now, IMPORT_INTERVAL_MS)) return@withContext
+                    // A clock set back leaves the last import in the future: carry on from now.
+                    val last = stored.coerceAtMost(now)
                     val since = maxOf(last, now - LearningLimits.LAUNCH_KEEP_MS)
                     val events = readResumes(since, now)
                     // Personal profile only: work and private apps never enter the log this way.
@@ -181,3 +179,21 @@ class UsageImporter
             val SAVER_MAX_AGE_MS = TimeUnit.HOURS.toMillis(6)
         }
     }
+
+/**
+ * Whether data refreshed at [last] should be read again at [now]: at most every [interval], and
+ * in Battery Saver only past [saverMaxAge]. A [last] in the future (the clock was set back) is
+ * due at once; otherwise nothing would refresh until the clock caught up, possibly for days.
+ */
+internal fun refreshDue(
+    last: Long,
+    now: Long,
+    interval: Long,
+    powerSave: Boolean,
+    saverMaxAge: Long,
+): Boolean {
+    val age = now - last
+    if (age < 0) return true
+    if (age < interval) return false
+    return !powerSave || age > saverMaxAge
+}
