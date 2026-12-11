@@ -179,10 +179,17 @@ class AppsRepository
             }.conflate()
                 // A failed read (Binder overflow, a profile going away) keeps the last good list.
                 .map {
+                    // Taken before the read, so every package reported here was changed before
+                    // loadAll started. One that changes during the read stays pending: its callback
+                    // queues another pass, which reads it again and reports it then.
+                    val changed = takePendingChanges()
                     val loaded = runCatching { loadAll() }.getOrNull()
-                    val changed = pendingChanges.toList()
-                    pendingChanges.removeAll(changed.toSet())
-                    changed.forEach { _packageChanges.tryEmit(it) }
+                    if (loaded == null) {
+                        // Kept for the next successful read, so their icons still reload.
+                        pendingChanges += changed
+                    } else {
+                        changed.forEach { _packageChanges.tryEmit(it) }
+                    }
                     loaded
                 }.filterNotNull()
                 .flowOn(Dispatchers.Default)
@@ -213,6 +220,12 @@ class AppsRepository
                 all.filter { it.key.flatten() !in hidden && it.key.userSerial !in paused }.toImmutableList()
             }.flowOn(Dispatchers.Default)
                 .stateIn(scope, SharingStarted.Eagerly, persistentListOf())
+
+        private fun takePendingChanges(): List<String> {
+            val changed = pendingChanges.toList()
+            pendingChanges.removeAll(changed.toSet())
+            return changed
+        }
 
         fun activityInfo(key: AppKey): LauncherActivityInfo? = infos[key]
 
