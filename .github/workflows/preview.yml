@@ -41,7 +41,7 @@ jobs:
         run: |
           ./gradlew -PblinkPreview=true :app:assembleDebug
           mkdir preview
-          cp app/build/outputs/apk/debug/app-debug.apk preview/Blink-AI-preview.apk
+          cp app/build/outputs/apk/debug/app-universal-debug.apk preview/Blink-AI-preview.apk
           cd preview
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging Blink-AI-preview.apk > apk-info
           grep -q "^package: name='com.blink.launcher.preview' " apk-info

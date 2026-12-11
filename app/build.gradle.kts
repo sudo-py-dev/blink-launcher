@@ -24,6 +24,14 @@ android {
         testBuildType = "release"
         sourceSets.getByName("androidTest").java.srcDir("src/selectiveLiteRtTest/kotlin")
     }
+    // One APK per CPU type keeps each download small: the LiteRT voice runtime is several MB per
+    // ABI. The universal APK still fits every phone. The selective LiteRT spike needs one APK.
+    splits.abi {
+        isEnable = !useSelectiveLiteRt
+        reset()
+        include("arm64-v8a", "armeabi-v7a", "x86_64")
+        isUniversalApk = true
+    }
     androidResources.generateLocaleConfig = true
 
     // Local: keystore.properties (gitignored). CI: BLINK_KEYSTORE_* environment variables.

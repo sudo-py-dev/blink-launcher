@@ -8,7 +8,7 @@
 
 Hold an empty spot on Home, glide to a suggestion, and lift your finger to open it.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/sudo-py-dev/blink-ai/ci.yml?branch=main&label=CI&logo=github)](https://github.com/sudo-py-dev/blink-ai/actions/workflows/ci.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/sudo-py-dev/blink-ai/build.yml?branch=main&label=build&logo=github)](https://github.com/sudo-py-dev/blink-ai/actions/workflows/build.yml)
 ![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
 [![License: proprietary](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 

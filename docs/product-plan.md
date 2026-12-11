@@ -297,7 +297,7 @@ Not requested, on purpose: `READ_CALL_LOG` (Play allows it only for default dial
 | Slot recompute | ≤ 5 ms |
 | Cold start to first home frame (rare) | ≤ 600 ms |
 | Memory (PSS, idle on home) | ≤ 120 MB, icon cache capped at 24 MB |
-| Release APK (R8 full mode) | ≤ 6 MB |
+| Release APK per ABI (R8 full mode) | ≤ 16 MiB |
 
 How: app list, icons and search index stay warm in memory; index rebuilt only on change; stable keys in lazy layouts; no allocation in draw or gesture callbacks; Baseline Profiles for the home → arc → launch and home → search → launch journeys.
 
