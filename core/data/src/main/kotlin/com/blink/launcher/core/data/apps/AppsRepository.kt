@@ -86,7 +86,9 @@ class AppsRepository
 
         // Changed packages wait here until the app list (and its LauncherActivityInfos) is re-read,
         // so icon reloads never see the info of an APK that was just replaced.
-        private val pendingChanges = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val pendingChanges =
+            java.util.concurrent.ConcurrentHashMap
+                .newKeySet<String>()
         private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
         /** Read every profile again, e.g. when Blink comes back from the private space unlock screen. */

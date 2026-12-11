@@ -200,8 +200,7 @@ class IconCache
             return icon.constantState === default
         }
 
-        private fun declaresIcon(info: LauncherActivityInfo): Boolean =
-            info.activityInfo.icon != 0 || info.applicationInfo.icon != 0
+        private fun declaresIcon(info: LauncherActivityInfo): Boolean = info.activityInfo.icon != 0 || info.applicationInfo.icon != 0
 
         private fun render(
             drawable: Drawable,
