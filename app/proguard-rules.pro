@@ -25,3 +25,10 @@
     public static int v(...);
     public static int d(...);
 }
+
+# The experimental selective AAR does not inherit the Maven artifact's consumer rules.
+-keep class org.tensorflow.lite.annotations.UsedByReflection
+-keep @org.tensorflow.lite.annotations.UsedByReflection class *
+-keepclassmembers class * {
+    @org.tensorflow.lite.annotations.UsedByReflection *;
+}

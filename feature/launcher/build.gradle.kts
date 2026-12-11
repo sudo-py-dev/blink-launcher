@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+val selectiveLiteRt = providers.gradleProperty("blinkSelectiveLiteRt").orNull
+
 android {
     namespace = "com.blink.launcher.feature.launcher"
     testOptions.unitTests.isIncludeAndroidResources = true
@@ -19,7 +21,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation(libs.androidx.appcompat)
-    implementation(libs.litert)
+    if (selectiveLiteRt == null) {
+        implementation(libs.litert)
+    } else {
+        implementation("com.blink.experimental:litert-voice:2.3.0-spike")
+    }
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
