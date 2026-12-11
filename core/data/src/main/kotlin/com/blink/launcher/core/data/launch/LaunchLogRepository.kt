@@ -9,6 +9,8 @@ import com.blink.launcher.core.model.LearningLimits
 import com.blink.launcher.core.prediction.LaunchContext
 import com.blink.launcher.core.prediction.LaunchRecord
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -21,11 +23,15 @@ class LaunchLogRepository
         private val launches: LaunchEventDao,
         private val choices: QueryChoiceDao,
     ) {
-        /** Launches per app (flattened [AppKey]) over the last 28 days. */
-        fun recentLaunchCounts(): Flow<Map<String, Int>> {
-            val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(FREQUENCY_WINDOW_DAYS)
-            return launches.countsSince(since).map { rows -> rows.associate { it.appKey to it.count } }
-        }
+        /**
+         * Launches per app (flattened [AppKey]) over the last 28 days. The window starts from the
+         * time of each collection, not of this call: a launcher's screens live for weeks.
+         */
+        fun recentLaunchCounts(): Flow<Map<String, Int>> =
+            flow {
+                val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(FREQUENCY_WINDOW_DAYS)
+                emitAll(launches.countsSince(since))
+            }.map { rows -> rows.associate { it.appKey to it.count } }
 
         /** The last 28 days of launches, oldest first: the prediction engine's training data. */
         suspend fun history(): List<LaunchRecord> {
