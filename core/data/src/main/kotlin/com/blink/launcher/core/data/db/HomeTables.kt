@@ -1,6 +1,7 @@
 package com.blink.launcher.core.data.db
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
@@ -72,6 +73,9 @@ interface WorkspaceDao {
 
     @Query("SELECT appWidgetId FROM workspace_item WHERE type = 'widget' AND appWidgetId IS NOT NULL")
     suspend fun widgetIds(): List<Int>
+
+    @Delete
+    suspend fun delete(items: List<WorkspaceItemEntity>)
 
     @Query("DELETE FROM workspace_item")
     suspend fun deleteAll()

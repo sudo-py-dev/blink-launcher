@@ -57,6 +57,11 @@ private const val ACTION_PROFILE_INACCESSIBLE = "android.intent.action.PROFILE_I
 /** A profile that just unlocked can list its apps a little later; read again after these delays. */
 private val PROFILE_RETRY_MS = longArrayOf(400, 1_500, 4_000)
 
+data class PackageRemoval(
+    val packageName: String,
+    val userSerial: Long,
+)
+
 private data class Snapshot(
     val apps: List<App>,
     val profiles: List<ProfileState>,
@@ -99,6 +104,11 @@ class AppsRepository
         /** Package names whose activities or icons may have changed. */
         val packageChanges: SharedFlow<String> = _packageChanges.asSharedFlow()
 
+        private val _packageRemovals = MutableSharedFlow<PackageRemoval>(extraBufferCapacity = 64)
+
+        /** Packages uninstalled from a profile (not updates, not an unmounted SD card). */
+        val packageRemovals: SharedFlow<PackageRemoval> = _packageRemovals.asSharedFlow()
+
         private val snapshot: StateFlow<Snapshot> =
             callbackFlow {
                 val callback =
@@ -108,10 +118,15 @@ class AppsRepository
                             trySend(Unit)
                         }
 
+                        // Only a real uninstall: an update calls onPackageChanged instead.
                         override fun onPackageRemoved(
                             packageName: String,
                             user: UserHandle,
-                        ) = changed(packageName)
+                        ) {
+                            changed(packageName)
+                            val serial = serialOf(user)
+                            if (serial >= 0) _packageRemovals.tryEmit(PackageRemoval(packageName, serial))
+                        }
 
                         override fun onPackageAdded(
                             packageName: String,

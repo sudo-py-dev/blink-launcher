@@ -10,6 +10,7 @@ import com.blink.launcher.core.data.db.WorkspaceItemEntity.Companion.TYPE_APP
 import com.blink.launcher.core.data.db.WorkspaceItemEntity.Companion.TYPE_FOLDER
 import com.blink.launcher.core.data.db.WorkspaceItemEntity.Companion.TYPE_SHORTCUT
 import com.blink.launcher.core.data.db.WorkspaceItemEntity.Companion.TYPE_WIDGET
+import com.blink.launcher.core.data.di.ApplicationScope
 import com.blink.launcher.core.data.settings.SettingsRepository
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.model.AppShortcut
@@ -21,11 +22,13 @@ import com.blink.launcher.core.model.HomeItem
 import com.blink.launcher.core.model.ShortcutKey
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,7 +41,16 @@ class WorkspaceRepository
         private val dao: WorkspaceDao,
         private val apps: AppsRepository,
         private val settings: SettingsRepository,
+        @ApplicationScope scope: CoroutineScope,
     ) {
+        init {
+            scope.launch {
+                apps.packageRemovals.collect { removed ->
+                    db.withTransaction { removePackageItems(dao, removed.packageName, removed.userSerial) }
+                }
+            }
+        }
+
         /** Items resolved against visible apps: hidden, paused or uninstalled apps do not show. */
         val items: Flow<ImmutableList<HomeItem>> =
             combine(dao.observeAll(), apps.apps) { rows, visible ->
@@ -345,6 +357,56 @@ class WorkspaceRepository
             return HomeItem.Shortcut(row.id, cell, shortcut)
         }
     }
+
+/**
+ * Takes an uninstalled package's apps and pinned shortcuts off home for one profile, so they do
+ * not hold invisible cells. A folder left with one app turns back into that app at the folder's
+ * cell; an emptied folder goes. Run inside a transaction.
+ */
+internal suspend fun removePackageItems(
+    dao: WorkspaceDao,
+    packageName: String,
+    userSerial: Long,
+) {
+    val all = dao.all()
+    val gone =
+        all.filter { item ->
+            when (item.type) {
+                TYPE_APP -> {
+                    item.appKey?.let(AppKey::unflatten)?.let { it.packageName == packageName && it.userSerial == userSerial } == true
+                }
+
+                TYPE_SHORTCUT -> {
+                    item.shortcutPackage == packageName && item.userSerial == userSerial
+                }
+
+                else -> {
+                    false
+                }
+            }
+        }
+    if (gone.isEmpty()) return
+    dao.delete(gone)
+    val goneIds = gone.mapTo(hashSetOf()) { it.id }
+    val folders = all.filter { it.type == TYPE_FOLDER && gone.any { child -> child.container == it.id } }
+    for (folder in folders) {
+        val rest = all.filter { it.container == folder.id && it.id !in goneIds }
+        when (rest.size) {
+            0 -> {
+                dao.deleteWithChildren(folder.id)
+            }
+
+            1 -> {
+                dao.deleteWithChildren(folder.id)
+                dao.insert(rest.single().copy(id = 0, container = DESKTOP, rank = 0).at(folder.cell()))
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
+}
 
 private fun WorkspaceItemEntity.cell() = Cell(page, cellX, cellY, spanX, spanY)
 
