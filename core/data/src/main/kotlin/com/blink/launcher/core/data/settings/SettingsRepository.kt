@@ -21,7 +21,7 @@ import javax.inject.Singleton
 @Serializable
 data class BlinkSettings(
     val themeMode: ThemeMode = ThemeMode.System,
-    val palette: Palette = Palette.Google,
+    val palette: Palette = Palette.Blink,
     /** Older versions' themed-icons switch; read through [iconStyle]. */
     val themedIcons: Boolean = false,
     val iconLook: IconLook = IconLook.Original,

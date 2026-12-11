@@ -149,10 +149,21 @@ class ScreenshotTest {
         name: String,
         content: @Composable () -> Unit,
     ) {
+        val failures = mutableListOf<AssertionError>()
         for (dark in listOf(false, true)) {
             for (rtl in listOf(false, true)) {
                 val suffix = (if (dark) "dark" else "light") + "_" + (if (rtl) "he" else "en")
-                captureRoboImage("src/test/screenshots/${name}_$suffix.png") { Frame(dark, rtl, content) }
+                try {
+                    captureRoboImage("src/test/screenshots/${name}_$suffix.png") { Frame(dark, rtl, content) }
+                } catch (failure: AssertionError) {
+                    // Compare every variant so CI includes all actual images in one run.
+                    failures += failure
+                }
+            }
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError("${failures.size} screenshot variants changed for $name").apply {
+                failures.forEach(::addSuppressed)
             }
         }
     }

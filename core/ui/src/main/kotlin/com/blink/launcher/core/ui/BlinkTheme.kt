@@ -12,28 +12,29 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.blink.launcher.core.model.Palette
 import com.blink.launcher.core.model.ThemeMode
 
-/** Generous Google-style rounding: pill buttons and search bar, 24–32 dp cards and sheets. */
+private val Tokens = BlinkTokens()
+
+/** The same soft corners as the other apps, with a little more room for sheets. */
 private val BlinkShapes =
     Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
-        small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
-        large = RoundedCornerShape(24.dp),
-        extraLarge = RoundedCornerShape(32.dp),
+        extraSmall = RoundedCornerShape(Tokens.radiusXs),
+        small = RoundedCornerShape(Tokens.radiusS),
+        medium = RoundedCornerShape(Tokens.radiusM),
+        large = RoundedCornerShape(Tokens.radiusCard),
+        extraLarge = RoundedCornerShape(Tokens.radiusL),
     )
 
 /**
- * Material 3 with either Google's palette (default) or the wallpaper-derived dynamic scheme.
+ * Material 3 with Blink's palette, classic Google colors, or wallpaper colors.
  * Uses the system font; Blink bundles no fonts.
  */
 @Composable
 fun BlinkTheme(
     mode: ThemeMode = ThemeMode.System,
-    palette: Palette = Palette.Google,
+    palette: Palette = Palette.Blink,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -45,11 +46,12 @@ fun BlinkTheme(
         }
     val base =
         when (palette) {
+            Palette.Blink -> if (dark) BlinkDark else BlinkLight
             Palette.Google -> if (dark) GoogleDark else GoogleLight
             Palette.Wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
     val scheme = if (mode == ThemeMode.Black) base.toBlack() else base
-    CompositionLocalProvider(LocalBlinkTokens provides BlinkTokens()) {
+    CompositionLocalProvider(LocalBlinkTokens provides Tokens) {
         MaterialTheme(colorScheme = scheme, shapes = BlinkShapes, content = content)
     }
 }

@@ -92,7 +92,7 @@ fun AssistantScreen(
     // Slides up once, on the first frame; the panel then only grows or shrinks with its content.
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    BlinkTheme(mode = settings?.themeMode ?: ThemeMode.System, palette = settings?.palette ?: Palette.Google) {
+    BlinkTheme(mode = settings?.themeMode ?: ThemeMode.System, palette = settings?.palette ?: Palette.Blink) {
         Box(
             Modifier
                 .fillMaxSize()

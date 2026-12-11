@@ -636,7 +636,15 @@ internal fun SettingsContent(
                 R.string.settings_palette,
                 Palette.entries,
                 settings.palette,
-                label = { stringResource(if (it == Palette.Google) R.string.palette_google else R.string.palette_wallpaper) },
+                label = {
+                    stringResource(
+                        when (it) {
+                            Palette.Blink -> R.string.palette_blink
+                            Palette.Google -> R.string.palette_google
+                            Palette.Wallpaper -> R.string.palette_wallpaper
+                        },
+                    )
+                },
                 icon = Icons.Rounded.ColorLens,
                 onSelect = { p -> onUpdate { it.copy(palette = p) } },
             )

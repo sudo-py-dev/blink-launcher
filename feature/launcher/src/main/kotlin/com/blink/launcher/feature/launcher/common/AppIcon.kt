@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -17,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blink.launcher.core.data.apps.IconCache
 import com.blink.launcher.core.model.AppKey
 import com.blink.launcher.core.ui.GoogleColors
@@ -82,7 +82,7 @@ internal fun rememberIconBitmap(
     // last bitmap scaled instead of a blank box, so icons never flash.
     val last = remember(cache, identity) { arrayOfNulls<ImageBitmap>(1) }
     // A package update or style change drops cached icons; reload then (a still-cached one is a peek).
-    val generation = cache?.generation?.collectAsState()?.value ?: 0
+    val generation = cache?.generation?.collectAsStateWithLifecycle()?.value ?: 0
     val current =
         key(cache, identity, sizePx, generation) {
             val bitmap by produceState(peek()) {
