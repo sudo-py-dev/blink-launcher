@@ -1,0 +1,4 @@
+<resources>
+    <string name="nlu_diagnostics_title" translatable="false">Command model diagnostics</string>
+    <string name="nlu_diagnostics_loading" translatable="false">Analyzing locally. Command execution is disabled.</string>
+</resources>

@@ -1,0 +1,83 @@
+{
+  "version": 14,
+  "max_length": 64,
+  "max_input_utf16": 4096,
+  "intents": [
+    "open_app",
+    "open_setting",
+    "open_launcher_settings",
+    "call_contact",
+    "message_contact",
+    "search_web",
+    "home",
+    "help",
+    "take_selfie",
+    "take_photo",
+    "record_video",
+    "set_alarm",
+    "set_timer",
+    "flashlight_on",
+    "flashlight_off",
+    "open_device_settings",
+    "ask_time",
+    "ask_date",
+    "ask_battery",
+    "ask_alarm",
+    "play_media",
+    "weather",
+    "navigate",
+    "find_nearby",
+    "volume_up",
+    "volume_down",
+    "volume_mute",
+    "greeting",
+    "thanks",
+    "ask_name",
+    "how_are_you",
+    "unknown"
+  ],
+  "entity_kinds": [
+    "app",
+    "contact",
+    "setting",
+    "messenger",
+    "phone",
+    "query",
+    "time",
+    "duration"
+  ],
+  "risk_labels": [
+    "negation",
+    "cancellation",
+    "multi_action",
+    "unsupported",
+    "ambiguous"
+  ],
+  "tokenizer": "hebrew-word-v3",
+  "grams": {
+    "buckets": 4096,
+    "per_token": 8,
+    "hash": "fnv1a-utf16"
+  },
+  "pad_id": 0,
+  "unknown_id": 1,
+  "cls_id": 2,
+  "temperature": 1.0999999999999999,
+  "calibration_criteria_met": false,
+  "deployment_approved": true,
+  "beta_policy": {
+    "model": "command-v14.tflite",
+    "temperature": 1.0999999999999999,
+    "quality_threshold": 0.6,
+    "risk_limit": 0.5,
+    "support_min": 0.5,
+    "risk_veto": true,
+    "veto_risks": [
+      "negation",
+      "cancellation",
+      "multi_action"
+    ],
+    "parser_fallback": false
+  },
+  "deployment_note": "v14-c beats v12-b on all metrics: score +0.046, macro_f1 +0.032, cmd_exact +0.021, accepted_prec +0.023, coverage +0.045. Trained with conversation=true, chat_weight=1.3, teacher_alpha=0.0."
+}

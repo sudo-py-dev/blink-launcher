@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".nlu.CommandModelDebugActivity"
+            android:enabled="${blinkDebugComponentsEnabled}"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/nlu_diagnostics_title" />
+        <activity
+            android:name=".voice.SpokenVoiceDebugActivity"
+            android:enabled="${blinkDebugComponentsEnabled}"
+            android:exported="true"
+            android:excludeFromRecents="true" />
+        <receiver
+            android:name=".voice.SpeakReceiver"
+            android:enabled="${blinkDebugComponentsEnabled}"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.blink.launcher.SPEAK" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

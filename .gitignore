@@ -1,0 +1,55 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+captures/
+.DS_Store
+
+# Release signing: never commit
+keystore/
+keystore.properties
+*.jks
+
+# Python environments, installed libraries, and caches
+.venv/
+venv/
+env/
+site-packages/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.eggs/
+
+# Local AI training: downloaded models/datasets and generated experiments
+/tools/command_nlu/data/
+/tools/command_nlu/runs/
+/tools/command_nlu/bundle/
+/tools/command_nlu/teacher/
+*.npz
+*.npy
+*.safetensors
+*.tflite
+*.onnx
+*.pt
+*.pth
+*.ckpt
+checkpoint.data-*
+checkpoint.index
+
+# Local secrets and packaged build artifacts
+.env
+.env.*
+!.env.example
+*.keystore
+*.apk
+*.aab
+/tools/command_nlu/**/.cache/
+/tools/command_nlu/**/wandb/
+/tools/command_nlu/**/mlruns/
+# The shipped voice-command model is app source, not a training artifact.
+!/feature/launcher/src/main/assets/command_nlu/*.tflite

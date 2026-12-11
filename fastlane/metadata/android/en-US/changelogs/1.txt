@@ -1,0 +1,1 @@
+First release: the Blink gesture, stable predictions, fast search in English and Hebrew, home pages, folders, widgets and dock, and on-device voice commands (beta).

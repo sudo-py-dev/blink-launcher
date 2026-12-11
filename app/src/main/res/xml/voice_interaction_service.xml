@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Blink as the digital assistant: a session per press, and a recognizer (required by the
+     system) that hands audio on to the phone's own speech service. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="com.blink.launcher.feature.launcher.voice.BlinkRecognitionService"
+    android:sessionService="com.blink.launcher.assistant.BlinkAssistSessionService"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true"
+    android:supportsLocalInteraction="false" />
