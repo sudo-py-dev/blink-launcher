@@ -56,10 +56,13 @@ class ShortcutsRepository
             combine(changes().throttleLatest(SETTLE_MS), apps.apps) { _, visible ->
                 val visibleKeys = visible.map { it.key }.toSet()
                 if (!hasHostPermission()) return@combine persistentListOf()
-                systemCall(emptyList()) { launcherApps.profiles }
-                    .flatMap { user -> query(ShortcutQuery().setQueryFlags(PUBLISHED), user) }
-                    .filter { it.appKey in visibleKeys }
-                    .toImmutableList()
+                val published =
+                    systemCall(emptyList()) { launcherApps.profiles }
+                        .flatMap { user -> query(ShortcutQuery().setQueryFlags(PUBLISHED), user) }
+                // Forget shortcuts the apps no longer publish (old conversations, removed apps);
+                // a pinned one dropped here is looked up again when its icon is next drawn.
+                infos.keys.retainAll(published.mapTo(hashSetOf()) { it.key })
+                published.filter { it.appKey in visibleKeys }.toImmutableList()
             }.conflate()
                 .flowOn(Dispatchers.Default)
                 .stateIn(scope, SharingStarted.Eagerly, persistentListOf())
