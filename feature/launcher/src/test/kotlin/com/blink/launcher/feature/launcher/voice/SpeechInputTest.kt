@@ -164,7 +164,9 @@ class SpeechInputTest {
         input.start("en-US")
         shadowOf(Looper.getMainLooper()).idle()
         val engine = Shadow.extract<CountingSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
-        engine.triggerOnPartialResults(Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("open maps")) })
+        engine.triggerOnPartialResults(
+            Bundle().apply { putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("open maps")) },
+        )
         // The pause after the words stops it; the recognizer then stays silent.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
         assertEquals(listOf("open maps"), heard)
