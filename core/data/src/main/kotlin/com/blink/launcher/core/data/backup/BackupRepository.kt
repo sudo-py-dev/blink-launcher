@@ -28,6 +28,13 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val MAX_ROW_ID = Long.MAX_VALUE / 2
+private const val MAX_HOME_PAGES = 128
+private const val MAX_WORKSPACE_ITEMS = 4_096
+private const val MAX_APP_KEYS = 4_096
+private const val MAX_KEY_LENGTH = 512
+private const val MAX_LABEL = 512
+
 /** Everything about the layout; never the launch log or the learned model. */
 @Serializable
 data class BlinkBackup(
@@ -113,15 +120,6 @@ data class BlinkBackup(
     private fun validAppKey(value: String): Boolean =
         value.length <= MAX_KEY_LENGTH &&
             AppKey.unflatten(value)?.let { it.className.isNotBlank() && it.userSerial >= 0 } == true
-
-    private companion object {
-        const val MAX_ROW_ID = Long.MAX_VALUE / 2
-        const val MAX_HOME_PAGES = 128
-        const val MAX_WORKSPACE_ITEMS = 4_096
-        const val MAX_APP_KEYS = 4_096
-        const val MAX_KEY_LENGTH = 512
-        const val MAX_LABEL = 512
-    }
 }
 
 /** Backup and restore of the layout to a file the user picks (Storage Access Framework). */
