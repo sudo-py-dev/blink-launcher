@@ -3,6 +3,8 @@ package com.blink.launcher.core.data.dots
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.UserManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -61,18 +63,44 @@ class DotsListenerService : NotificationListenerService() {
 
     @Inject lateinit var userManager: UserManager
 
+    private val main = Handler(Looper.getMainLooper())
+    private val refreshTask = Runnable { refresh() }
+
+    /** Keys of the notifications behind the dots shown now. Main thread only. */
+    private var counted: Set<String> = emptySet()
+
     override fun onListenerConnected() = refresh()
 
-    override fun onListenerDisconnected() = repository.publish(emptyMap())
+    override fun onListenerDisconnected() {
+        main.removeCallbacks(refreshTask)
+        counted = emptySet()
+        repository.publish(emptyMap())
+    }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = refresh()
+    override fun onNotificationPosted(sbn: StatusBarNotification) = changed(sbn)
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) = refresh()
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = changed(sbn)
+
+    override fun onDestroy() {
+        main.removeCallbacks(refreshTask)
+        super.onDestroy()
+    }
+
+    /**
+     * Progress bars and media players repost every second: those changes cannot move a dot and
+     * are ignored. Real changes arriving together are read once, [COALESCE_MS] after the first.
+     */
+    private fun changed(sbn: StatusBarNotification) {
+        if (!affectsDots(sbn.isOngoing, sbn.key, counted)) return
+        if (!main.hasCallbacks(refreshTask)) main.postDelayed(refreshTask, COALESCE_MS)
+    }
 
     private fun refresh() {
+        main.removeCallbacks(refreshTask)
         val notifications = runCatching { activeNotifications }.getOrNull() ?: return
         val ranking = runCatching { currentRanking }.getOrNull()
         val latest = HashMap<String, Long>()
+        val keys = HashSet<String>()
         notifications
             .filter { !it.isOngoing && !it.notification.isGroupSummaryOrNull() }
             .filter { sbn ->
@@ -83,9 +111,25 @@ class DotsListenerService : NotificationListenerService() {
                 val serial = systemCall(-1L) { userManager.getSerialNumberForUser(sbn.user) }
                 if (serial < 0) return@forEach
                 latest.merge(NotificationDotsRepository.key(sbn.packageName, serial), sbn.postTime, ::maxOf)
+                keys += sbn.key
             }
+        counted = keys
         repository.publish(latest)
     }
+
+    private companion object {
+        const val COALESCE_MS = 500L
+    }
 }
+
+/**
+ * Whether a posted or removed notification can change the dots: an ongoing one only when it was
+ * counted before (a message that turned into an ongoing one, which must lose its dot).
+ */
+internal fun affectsDots(
+    ongoing: Boolean,
+    key: String,
+    counted: Set<String>,
+): Boolean = !ongoing || key in counted
 
 private fun android.app.Notification.isGroupSummaryOrNull(): Boolean = flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0
