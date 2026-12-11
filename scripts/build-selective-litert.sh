@@ -35,14 +35,19 @@ tflite_custom_android_library(
     include_xnnpack_delegate = True,
 )
 STAR
-"$work/bazel" build -c opt --config=android_arm64 \
-  --fat_apk_cpu=arm64-v8a,armeabi-v7a,x86_64 \
-  --cxxopt=--std=c++17 --repo_env=HERMETIC_PYTHON_VERSION=3.11 \
-  --define=android_dexmerger_tool=d8_dexmerger --define=android_incremental_dexing_tool=d8_dexbuilder \
-  //blink_selective:blink_voice_aar
+for pair in android_arm64:arm64-v8a android_arm:armeabi-v7a android_x86_64:x86_64; do
+  config=${pair%%:*}
+  abi=${pair#*:}
+  "$work/bazel" build -c opt --config="$config" \
+    --incompatible_enable_cc_toolchain_resolution --incompatible_enable_android_toolchain_resolution \
+    --fat_apk_cpu="$abi" --cxxopt=--std=c++17 --repo_env=HERMETIC_PYTHON_VERSION=3.11 \
+    --define=android_dexmerger_tool=d8_dexmerger --define=android_incremental_dexing_tool=d8_dexbuilder \
+    //blink_selective:blink_voice_aar
+  cp bazel-bin/blink_selective/blink_voice_aar.aar "$work/$abi.aar"
+done
 artifact="$repo/build/litert-spike/com/blink/experimental/litert-voice/2.3.0-spike"
 mkdir -p "$artifact"
-cp bazel-bin/blink_selective/blink_voice_aar.aar "$artifact/litert-voice-2.3.0-spike.aar"
+python3 "$repo/scripts/combine-selective-aar.py" "$work" "$artifact/litert-voice-2.3.0-spike.aar"
 cat > "$artifact/litert-voice-2.3.0-spike.pom" <<'XML'
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>

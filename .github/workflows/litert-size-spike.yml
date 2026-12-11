@@ -6,6 +6,8 @@ on:
       - '.github/workflows/litert-size-spike.yml'
       - 'scripts/build-selective-litert.sh'
       - 'scripts/check-apk-size.py'
+      - 'scripts/combine-selective-aar.py'
+      - 'scripts/check-selective-runtime.py'
       - 'feature/launcher/**'
       - 'app/**'
 
@@ -53,4 +55,5 @@ jobs:
           disable-animations: true
           script: ./gradlew -PblinkSelectiveLiteRt="$GITHUB_WORKSPACE/build/litert-spike" :app:connectedReleaseAndroidTest
       - name: Check the unchanged 6 MiB limit
+        if: ${{ !cancelled() }}
         run: python3 scripts/check-apk-size.py app/build/outputs/apk/release/*.apk
