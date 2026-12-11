@@ -224,7 +224,7 @@ class HomeViewModel
                     showArcHint = !app.arcUsed && age < HINT_DAYS_MS,
                     showUsageReask = !granted && !app.usageReasked && age >= REASK_DAYS_MS,
                 )
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), HomeUiState())
 
         init {
             viewModelScope.launch { appState.ensureFirstRun(System.currentTimeMillis()) }
@@ -460,6 +460,8 @@ class HomeViewModel
         }
 
         private companion object {
+            /** Home state is only recomputed while home is started (dots, launches change it often). */
+            const val STOP_MS = 5_000L
             val HINT_DAYS_MS =
                 java.util.concurrent.TimeUnit.DAYS
                     .toMillis(3)
