@@ -70,6 +70,9 @@ interface WorkspaceDao {
     @Query("DELETE FROM workspace_item WHERE type = 'app' AND appKey = :appKey")
     suspend fun deleteApp(appKey: String)
 
+    @Query("SELECT appWidgetId FROM workspace_item WHERE type = 'widget' AND appWidgetId IS NOT NULL")
+    suspend fun widgetIds(): List<Int>
+
     @Query("DELETE FROM workspace_item")
     suspend fun deleteAll()
 

@@ -284,7 +284,9 @@ fun LauncherRoute(
         homeViewModel.widgetRequests.collect { request ->
             when (request) {
                 is WidgetRequest.Bind -> bindLauncher.launch(request.intent)
-                WidgetRequest.Configure -> activity?.let(homeViewModel::configurePending)
+                // Left pending, it would block every later widget add.
+                WidgetRequest.Configure ->
+                    activity?.let(homeViewModel::configurePending) ?: homeViewModel.cancelPendingWidget()
             }
         }
     }

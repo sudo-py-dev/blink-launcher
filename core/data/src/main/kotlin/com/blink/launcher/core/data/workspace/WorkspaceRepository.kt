@@ -207,6 +207,9 @@ class WorkspaceRepository
                 true
             }
 
+        /** Widget ids of the widgets placed on home. */
+        suspend fun widgetIds(): List<Int> = dao.widgetIds()
+
         /** Removes the item (and a folder's contents). Returns the widget id to release, if any. */
         suspend fun remove(id: Long): Int? {
             val item = dao.get(id)

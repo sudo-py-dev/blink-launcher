@@ -228,6 +228,8 @@ class HomeViewModel
 
         init {
             viewModelScope.launch { appState.ensureFirstRun(System.currentTimeMillis()) }
+            // No widget is being added yet: any id the host holds beyond home's was leaked.
+            viewModelScope.launch { widgets.releaseOrphans(workspace.widgetIds()) }
         }
 
         fun usageAccessIntent(): Intent = usage.accessIntent()
@@ -452,6 +454,9 @@ class HomeViewModel
             }
             pendingWidget = null
         }
+
+        /** The pending widget cannot go on (no activity to configure it in): release it. */
+        fun cancelPendingWidget() = cancelPending()
 
         private fun cancelPending() {
             val pending = pendingWidget ?: return
