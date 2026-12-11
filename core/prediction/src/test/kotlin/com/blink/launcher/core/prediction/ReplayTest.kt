@@ -56,6 +56,16 @@ class ReplayTest {
         assertTrue(outcome.before.mrr > 0.0)
     }
 
+    @Test fun aFitStoppedMidwayKeepsTheCurrentWeights() {
+        val current = Weights()
+        var checks = 0
+        // Stops after a few optimizer steps, as when the phone is unplugged during the nightly job.
+        val outcome = Training.fitGated(fixtureLog(), current, zone, stopped = { ++checks > 3 })
+        assertTrue(!outcome.accepted)
+        assertTrue(outcome.weights.toArray().contentEquals(current.toArray()))
+        assertTrue(checks in 4..6, "the optimizer must stop at its next step, checked $checks times")
+    }
+
     @Test fun fitImprovesLikelihoodDirection() {
         // A log where only time of day matters: the fit must raise the time weight above recency.
         val w = Training.fit(fixtureLog(), Weights(time = 0.1, recency = 0.1), zone = zone, iterations = 30)

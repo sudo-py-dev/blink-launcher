@@ -42,7 +42,11 @@ class TrainingWorker
                 maintenance.compactIfUseful()
                 return Result.success()
             }
-            val outcome = Training.fitGated(history, state.weights.first())
+            // Fitting is plain CPU work that coroutine cancellation cannot interrupt: when the
+            // constraints end (unplugged, phone in use) it stops at the next step instead of
+            // running to the end on battery.
+            val outcome = Training.fitGated(history, state.weights.first(), stopped = { isStopped })
+            if (isStopped) return Result.retry()
             state.update {
                 it.copy(
                     weights = outcome.weights.toArray().toList(),
