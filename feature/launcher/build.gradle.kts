@@ -25,5 +25,7 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext.junit)
-    debugImplementation(libs.compose.ui.test.manifest)
+    if (providers.gradleProperty("blinkPreview").orNull != "true") {
+        debugImplementation(libs.compose.ui.test.manifest)
+    }
 }

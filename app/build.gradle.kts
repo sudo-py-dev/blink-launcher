@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+val isBlinkPreview = providers.gradleProperty("blinkPreview").orNull == "true"
+
 android {
     namespace = "com.blink.launcher"
     defaultConfig {
@@ -44,7 +46,7 @@ android {
     buildTypes {
         debug {
             manifestPlaceholders["blinkDebugComponentsEnabled"] = "true"
-            if (providers.gradleProperty("blinkPreview").orNull == "true") {
+            if (isBlinkPreview) {
                 manifestPlaceholders["blinkDebugComponentsEnabled"] = "false"
                 applicationIdSuffix = ".preview"
                 versionNameSuffix = "-preview"
@@ -70,6 +72,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.profileinstaller)
     debugImplementation(libs.timber)
-    debugImplementation(libs.leakcanary)
+    if (!isBlinkPreview) {
+        debugImplementation(libs.leakcanary)
+    }
     baselineProfile(projects.benchmark)
 }

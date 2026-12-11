@@ -60,7 +60,9 @@ class BlinkAndroidConventionPlugin : Plugin<Project> {
             dependencies {
                 add("implementation", platform(lib("compose-bom")))
                 add("implementation", lib("compose-ui-tooling-preview"))
-                add("debugImplementation", lib("compose-ui-tooling"))
+                if (providers.gradleProperty("blinkPreview").orNull != "true") {
+                    add("debugImplementation", lib("compose-ui-tooling"))
+                }
                 add("implementation", lib("hilt-android"))
                 add("ksp", lib("hilt-compiler"))
                 add("implementation", lib("kotlinx-coroutines-android"))
