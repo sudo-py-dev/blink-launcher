@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class DrawerReorderTest {
     @get:Rule val compose = createComposeRule()
 
@@ -89,6 +89,7 @@ class DrawerReorderTest {
     @Test fun holdingAtEdgeMovesIconToNextDrawerPageInRtl() = moveAcrossPages(LayoutDirection.Rtl)
 
     private fun moveAcrossPages(direction: LayoutDirection) {
+        // At this test viewport, the chosen 4 × 6 grid has room for 24 apps on page one.
         val apps =
             (0..24)
                 .map { i ->
